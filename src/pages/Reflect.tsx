@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { format, parseISO, isSameDay } from "date-fns";
-import { Heart, Shuffle, Sparkles, ChevronRight } from "lucide-react";
+import { format, parseISO, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, subMonths } from "date-fns";
+import { Heart, Shuffle, Sparkles, TrendingUp, Calendar, Award } from "lucide-react";
 import { useState } from "react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GratitudeCategory } from "@/types/gratitude";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, AreaChart, Area, XAxis, YAxis, CartesianGrid, BarChart, Bar } from "recharts";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': '#f59e0b',
@@ -19,7 +19,7 @@ const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
 };
 
 export default function ReflectPage() {
-  const { entries, getCategoryStats } = useGratitude();
+  const { entries, getCategoryStats, getPrayerRequests, getAnsweredPrayers } = useGratitude();
   
   const [randomEntryIndex, setRandomEntryIndex] = useState(0);
   
@@ -73,6 +73,62 @@ export default function ReflectPage() {
     
     return { days, counts, mostActiveDay, maxCount };
   }, [entries]);
+  
+  // Monthly trend data (last 6 months)
+  const monthlyTrend = useMemo(() => {
+    const now = new Date();
+    const months = [];
+    
+    for (let i = 5; i >= 0; i--) {
+      const monthStart = startOfMonth(subMonths(now, i));
+      const monthEnd = endOfMonth(monthStart);
+      const monthEntries = entries.filter(e => {
+        const date = parseISO(e.date);
+        return date >= monthStart && date <= monthEnd;
+      });
+      
+      months.push({
+        name: format(monthStart, 'MMM'),
+        entries: monthEntries.length,
+      });
+    }
+    
+    return months;
+  }, [entries]);
+  
+  // Consistency score (entries per day this month)
+  const consistencyData = useMemo(() => {
+    const now = new Date();
+    const monthStart = startOfMonth(now);
+    const monthEnd = endOfMonth(now);
+    const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+    
+    const daysWithEntries = new Set(
+      entries
+        .filter(e => isSameMonth(parseISO(e.date), now))
+        .map(e => e.date)
+    );
+    
+    const currentDay = now.getDate();
+    const consistency = currentDay > 0 ? Math.round((daysWithEntries.size / currentDay) * 100) : 0;
+    
+    return {
+      daysWithEntries: daysWithEntries.size,
+      totalDays: currentDay,
+      percentage: consistency,
+    };
+  }, [entries]);
+  
+  // Prayer stats
+  const prayerStats = useMemo(() => {
+    const prayers = getPrayerRequests();
+    const answered = getAnsweredPrayers();
+    return {
+      total: prayers.length,
+      answered: answered.length,
+      percentage: prayers.length > 0 ? Math.round((answered.length / prayers.length) * 100) : 0,
+    };
+  }, [getPrayerRequests, getAnsweredPrayers]);
 
   return (
     <div className="min-h-full">
@@ -175,6 +231,65 @@ export default function ReflectPage() {
                       />
                       <Legend />
                     </PieChart>
+                  </ResponsiveContainer>
+                </div>
+              </section>
+            )}
+            
+            {/* Stats Overview Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
+                <Calendar className="w-5 h-5 text-accent mx-auto mb-2" />
+                <p className="text-2xl font-display font-bold">{consistencyData.percentage}%</p>
+                <p className="text-xs text-muted-foreground">This month's consistency</p>
+              </div>
+              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
+                <TrendingUp className="w-5 h-5 text-accent mx-auto mb-2" />
+                <p className="text-2xl font-display font-bold">{entries.length}</p>
+                <p className="text-xs text-muted-foreground">Total gratitudes</p>
+              </div>
+              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
+                <Award className="w-5 h-5 text-accent mx-auto mb-2" />
+                <p className="text-2xl font-display font-bold">{prayerStats.answered}</p>
+                <p className="text-xs text-muted-foreground">Answered prayers</p>
+              </div>
+              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
+                <Sparkles className="w-5 h-5 text-accent mx-auto mb-2" />
+                <p className="text-2xl font-display font-bold">{prayerStats.percentage}%</p>
+                <p className="text-xs text-muted-foreground">Prayer answer rate</p>
+              </div>
+            </div>
+            
+            {/* Monthly Trend Chart */}
+            {monthlyTrend.some(m => m.entries > 0) && (
+              <section className="parchment-bg rounded-xl p-6 card-glow border border-border/30">
+                <h2 className="font-display text-lg font-semibold mb-4 flex items-center gap-2">
+                  <TrendingUp className="w-5 h-5 text-accent" />
+                  Your Journey (Last 6 Months)
+                </h2>
+                
+                <div className="h-48">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthlyTrend}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                      <Tooltip 
+                        contentStyle={{ 
+                          backgroundColor: 'hsl(var(--card))', 
+                          border: '1px solid hsl(var(--border))',
+                          borderRadius: '8px'
+                        }}
+                        formatter={(value: number) => [`${value} entries`, 'Gratitudes']}
+                      />
+                      <Area 
+                        type="monotone" 
+                        dataKey="entries" 
+                        stroke="hsl(var(--accent))" 
+                        fill="hsl(var(--accent) / 0.2)" 
+                        strokeWidth={2}
+                      />
+                    </AreaChart>
                   </ResponsiveContainer>
                 </div>
               </section>

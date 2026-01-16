@@ -9,6 +9,7 @@ import TodayPage from "./pages/Today";
 import StaffPage from "./pages/Staff";
 import EntriesPage from "./pages/Entries";
 import ReflectPage from "./pages/Reflect";
+import PrayersPage from "./pages/Prayers";
 import SettingsPage from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -27,6 +28,7 @@ const App = () => (
               <Route path="/staff" element={<StaffPage />} />
               <Route path="/entries" element={<EntriesPage />} />
               <Route path="/reflect" element={<ReflectPage />} />
+              <Route path="/prayers" element={<PrayersPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
