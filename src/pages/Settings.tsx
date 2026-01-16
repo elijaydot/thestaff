@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Settings as SettingsIcon, Bell, Palette, Shield, Info, Download, Trash2, Moon, Sun, Monitor } from "lucide-react";
+import { Settings as SettingsIcon, Bell, Palette, Shield, Info, Download, Trash2, Moon, Sun, Monitor, LogOut, User, Cloud } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -10,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export default function SettingsPage() {
-  const { settings, updateSettings, exportData, clearAllData, entries } = useGratitude();
+  const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
+  const { user, signOut } = useAuth();
   const { toast } = useToast();
   
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -208,8 +210,44 @@ export default function SettingsPage() {
           </div>
           
           <p className="text-xs text-muted-foreground">
-            Your data is stored locally on this device. Export regularly to back up your entries.
+            {user ? "Your data syncs to the cloud automatically." : "Your data is stored locally on this device."} Export regularly to back up your entries.
           </p>
+        </section>
+        
+        {/* Account Section */}
+        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+          <div className="flex items-center gap-3 mb-4">
+            <User className="w-5 h-5 text-accent" />
+            <h2 className="font-display text-lg font-semibold">Account</h2>
+          </div>
+          
+          {user && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
+                    <User className="w-5 h-5 text-accent" />
+                  </div>
+                  <div>
+                    <p className="font-medium">{user.email}</p>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Cloud className="w-3 h-3" />
+                      {syncing ? "Syncing..." : "Synced to cloud"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <Button
+                variant="outline"
+                className="w-full justify-start gap-2"
+                onClick={signOut}
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </Button>
+            </div>
+          )}
         </section>
         
         {/* About Section */}

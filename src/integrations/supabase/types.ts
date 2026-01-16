@@ -14,13 +14,205 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      gratitude_entries: {
+        Row: {
+          categories: string[] | null
+          content: string
+          created_at: string
+          date: string
+          id: string
+          is_answered: boolean | null
+          is_prayer_request: boolean | null
+          photo_url: string | null
+          scripture_reference: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          categories?: string[] | null
+          content: string
+          created_at?: string
+          date?: string
+          id?: string
+          is_answered?: boolean | null
+          is_prayer_request?: boolean | null
+          photo_url?: string | null
+          scripture_reference?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          categories?: string[] | null
+          content?: string
+          created_at?: string
+          date?: string
+          id?: string
+          is_answered?: boolean | null
+          is_prayer_request?: boolean | null
+          photo_url?: string | null
+          scripture_reference?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          invite_code: string | null
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string | null
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string | null
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          staff_design: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id: string
+          staff_design?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          staff_design?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shared_entries: {
+        Row: {
+          entry_id: string
+          group_id: string
+          id: string
+          shared_at: string
+        }
+        Insert: {
+          entry_id: string
+          group_id: string
+          id?: string
+          shared_at?: string
+        }
+        Update: {
+          entry_id?: string
+          group_id?: string
+          id?: string
+          shared_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shared_entries_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "gratitude_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shared_entries_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          appearance: Json | null
+          created_at: string
+          notifications: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          appearance?: Json | null
+          created_at?: string
+          notifications?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          appearance?: Json | null
+          created_at?: string
+          notifications?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      is_group_member: { Args: { group_uuid: string }; Returns: boolean }
+      is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

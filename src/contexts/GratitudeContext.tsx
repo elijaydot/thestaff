@@ -1,13 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { GratitudeEntry, UserSettings, StreakData, GratitudeCategory } from '@/types/gratitude';
 import { isToday, parseISO, differenceInCalendarDays, startOfDay, format } from 'date-fns';
-
-// Storage keys
-const STORAGE_KEYS = {
-  entries: 'gratitude_entries',
-  settings: 'user_settings',
-  streak: 'current_streak',
-};
+import { useCloudSync } from '@/hooks/useCloudSync';
 
 // Default settings
 const DEFAULT_SETTINGS: UserSettings = {
@@ -30,6 +24,8 @@ interface GratitudeContextType {
   entries: GratitudeEntry[];
   settings: UserSettings;
   streak: StreakData;
+  loading: boolean;
+  syncing: boolean;
   addEntry: (content: string, categories: GratitudeCategory[], scripture?: { reference: string }, photo?: string, isPrayerRequest?: boolean) => void;
   updateEntry: (id: string, updates: Partial<GratitudeEntry>) => void;
   deleteEntry: (id: string) => void;
@@ -46,20 +42,6 @@ interface GratitudeContextType {
 }
 
 const GratitudeContext = createContext<GratitudeContextType | undefined>(undefined);
-
-// Parse scripture reference string
-function parseScriptureReference(reference: string) {
-  const match = reference.match(/^(\d?\s?[A-Za-z]+)\s+(\d+):(\d+)$/);
-  if (match) {
-    return {
-      reference,
-      book: match[1],
-      chapter: parseInt(match[2], 10),
-      verse: parseInt(match[3], 10),
-    };
-  }
-  return { reference, book: '', chapter: 0, verse: 0 };
-}
 
 // Calculate streak from entries
 function calculateStreak(entries: GratitudeEntry[]): StreakData {
@@ -126,125 +108,27 @@ function calculateStreak(entries: GratitudeEntry[]): StreakData {
 }
 
 export function GratitudeProvider({ children }: { children: ReactNode }) {
-  const [entries, setEntries] = useState<GratitudeEntry[]>([]);
-  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  // Load data from localStorage on mount
-  useEffect(() => {
-    try {
-      const storedEntries = localStorage.getItem(STORAGE_KEYS.entries);
-      const storedSettings = localStorage.getItem(STORAGE_KEYS.settings);
-
-      if (storedEntries) {
-        setEntries(JSON.parse(storedEntries));
-      }
-      if (storedSettings) {
-        setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(storedSettings) });
-      }
-    } catch (error) {
-      console.error('Error loading data from localStorage:', error);
-    }
-    setIsLoaded(true);
-  }, []);
-
-  // Save entries to localStorage whenever they change
-  useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem(STORAGE_KEYS.entries, JSON.stringify(entries));
-    }
-  }, [entries, isLoaded]);
-
-  // Save settings to localStorage whenever they change
-  useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
-    }
-  }, [settings, isLoaded]);
-
+  const cloudSync = useCloudSync();
+  
   // Calculate streak
-  const streak = useMemo(() => calculateStreak(entries), [entries]);
-
-  // Add a new entry
-  const addEntry = useCallback((
-    content: string,
-    categories: GratitudeCategory[],
-    scripture?: { reference: string },
-    photo?: string,
-    isPrayerRequest: boolean = false
-  ) => {
-    const now = new Date();
-    const newEntry: GratitudeEntry = {
-      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      date: format(now, 'yyyy-MM-dd'),
-      timestamp: now.getTime(),
-      content,
-      categories,
-      scripture: scripture ? parseScriptureReference(scripture.reference) : undefined,
-      photo: photo || undefined,
-      isPrayerRequest,
-      isAnswered: false,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
-    };
-
-    setEntries(prev => [newEntry, ...prev]);
-  }, []);
-
-  // Get prayer requests
-  const getPrayerRequests = useCallback(() => {
-    return entries.filter(e => e.isPrayerRequest);
-  }, [entries]);
-
-  // Get answered prayers
-  const getAnsweredPrayers = useCallback(() => {
-    return entries.filter(e => e.isPrayerRequest && e.isAnswered);
-  }, [entries]);
-
-  // Mark prayer as answered
-  const markPrayerAnswered = useCallback((id: string, answered: boolean) => {
-    setEntries(prev => prev.map(entry => 
-      entry.id === id 
-        ? { ...entry, isAnswered: answered, updatedAt: new Date().toISOString() }
-        : entry
-    ));
-  }, []);
-
-  // Update an existing entry
-  const updateEntry = useCallback((id: string, updates: Partial<GratitudeEntry>) => {
-    setEntries(prev => prev.map(entry => 
-      entry.id === id 
-        ? { ...entry, ...updates, updatedAt: new Date().toISOString() }
-        : entry
-    ));
-  }, []);
-
-  // Delete an entry
-  const deleteEntry = useCallback((id: string) => {
-    setEntries(prev => prev.filter(entry => entry.id !== id));
-  }, []);
-
-  // Update settings
-  const updateSettings = useCallback((updates: Partial<UserSettings>) => {
-    setSettings(prev => ({ ...prev, ...updates }));
-  }, []);
+  const streak = useMemo(() => calculateStreak(cloudSync.entries), [cloudSync.entries]);
 
   // Get entries by date range
   const getEntriesByDateRange = useCallback((startDate: Date, endDate: Date) => {
     const start = startOfDay(startDate).getTime();
     const end = startOfDay(endDate).getTime() + 86400000;
     
-    return entries.filter(entry => {
+    return cloudSync.entries.filter(entry => {
       const entryTime = parseISO(entry.date).getTime();
       return entryTime >= start && entryTime < end;
     });
-  }, [entries]);
+  }, [cloudSync.entries]);
 
   // Get today's entries
   const getTodayEntries = useCallback(() => {
     const today = format(new Date(), 'yyyy-MM-dd');
-    return entries.filter(entry => entry.date === today);
-  }, [entries]);
+    return cloudSync.entries.filter(entry => entry.date === today);
+  }, [cloudSync.entries]);
 
   // Get entries count by time period
   const getEntriesCount = useCallback(() => {
@@ -264,13 +148,13 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
     const yearStart = new Date(now.getFullYear(), 0, 1);
 
     return {
-      daily: entries.filter(e => e.date === today).length,
-      weekly: entries.filter(e => parseISO(e.date) >= weekStart).length,
-      monthly: entries.filter(e => parseISO(e.date) >= monthStart).length,
-      yearly: entries.filter(e => parseISO(e.date) >= yearStart).length,
-      total: entries.length,
+      daily: cloudSync.entries.filter(e => e.date === today).length,
+      weekly: cloudSync.entries.filter(e => parseISO(e.date) >= weekStart).length,
+      monthly: cloudSync.entries.filter(e => parseISO(e.date) >= monthStart).length,
+      yearly: cloudSync.entries.filter(e => parseISO(e.date) >= yearStart).length,
+      total: cloudSync.entries.length,
     };
-  }, [entries]);
+  }, [cloudSync.entries]);
 
   // Get category statistics
   const getCategoryStats = useCallback(() => {
@@ -284,50 +168,61 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
       'Other': 0,
     };
 
-    entries.forEach(entry => {
+    cloudSync.entries.forEach(entry => {
       entry.categories.forEach(cat => {
         stats[cat]++;
       });
     });
 
     return stats;
-  }, [entries]);
+  }, [cloudSync.entries]);
+
+  // Get prayer requests
+  const getPrayerRequests = useCallback(() => {
+    return cloudSync.entries.filter(e => e.isPrayerRequest);
+  }, [cloudSync.entries]);
+
+  // Get answered prayers
+  const getAnsweredPrayers = useCallback(() => {
+    return cloudSync.entries.filter(e => e.isPrayerRequest && e.isAnswered);
+  }, [cloudSync.entries]);
 
   // Export all data as JSON
   const exportData = useCallback(() => {
     const data = {
-      entries,
-      settings,
+      entries: cloudSync.entries,
+      settings: cloudSync.settings,
       exportedAt: new Date().toISOString(),
-      version: '1.0',
+      version: '2.0',
     };
     return JSON.stringify(data, null, 2);
-  }, [entries, settings]);
+  }, [cloudSync.entries, cloudSync.settings]);
 
   // Clear all data
   const clearAllData = useCallback(() => {
-    setEntries([]);
-    setSettings(DEFAULT_SETTINGS);
-    localStorage.removeItem(STORAGE_KEYS.entries);
-    localStorage.removeItem(STORAGE_KEYS.settings);
-    localStorage.removeItem(STORAGE_KEYS.streak);
+    // This clears local storage - for cloud, user would need to delete entries individually
+    localStorage.removeItem('gratitude_entries');
+    localStorage.removeItem('user_settings');
+    localStorage.removeItem('current_streak');
   }, []);
 
   const value: GratitudeContextType = {
-    entries,
-    settings,
+    entries: cloudSync.entries,
+    settings: cloudSync.settings,
     streak,
-    addEntry,
-    updateEntry,
-    deleteEntry,
-    updateSettings,
+    loading: cloudSync.loading,
+    syncing: cloudSync.syncing,
+    addEntry: cloudSync.addEntry,
+    updateEntry: cloudSync.updateEntry,
+    deleteEntry: cloudSync.deleteEntry,
+    updateSettings: cloudSync.updateSettings,
     getEntriesByDateRange,
     getTodayEntries,
     getEntriesCount,
     getCategoryStats,
     getPrayerRequests,
     getAnsweredPrayers,
-    markPrayerAnswered,
+    markPrayerAnswered: cloudSync.markPrayerAnswered,
     exportData,
     clearAllData,
   };
