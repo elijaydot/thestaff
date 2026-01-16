@@ -30,7 +30,7 @@ interface GratitudeContextType {
   entries: GratitudeEntry[];
   settings: UserSettings;
   streak: StreakData;
-  addEntry: (content: string, categories: GratitudeCategory[], scripture?: { reference: string }) => void;
+  addEntry: (content: string, categories: GratitudeCategory[], scripture?: { reference: string }, photo?: string, isPrayerRequest?: boolean) => void;
   updateEntry: (id: string, updates: Partial<GratitudeEntry>) => void;
   deleteEntry: (id: string) => void;
   updateSettings: (updates: Partial<UserSettings>) => void;
@@ -38,6 +38,9 @@ interface GratitudeContextType {
   getTodayEntries: () => GratitudeEntry[];
   getEntriesCount: () => { daily: number; weekly: number; monthly: number; yearly: number; total: number };
   getCategoryStats: () => Record<GratitudeCategory, number>;
+  getPrayerRequests: () => GratitudeEntry[];
+  getAnsweredPrayers: () => GratitudeEntry[];
+  markPrayerAnswered: (id: string, answered: boolean) => void;
   exportData: () => string;
   clearAllData: () => void;
 }
@@ -166,7 +169,9 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
   const addEntry = useCallback((
     content: string,
     categories: GratitudeCategory[],
-    scripture?: { reference: string }
+    scripture?: { reference: string },
+    photo?: string,
+    isPrayerRequest: boolean = false
   ) => {
     const now = new Date();
     const newEntry: GratitudeEntry = {
@@ -176,13 +181,33 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
       content,
       categories,
       scripture: scripture ? parseScriptureReference(scripture.reference) : undefined,
-      isPrayerRequest: false,
+      photo: photo || undefined,
+      isPrayerRequest,
       isAnswered: false,
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
     };
 
     setEntries(prev => [newEntry, ...prev]);
+  }, []);
+
+  // Get prayer requests
+  const getPrayerRequests = useCallback(() => {
+    return entries.filter(e => e.isPrayerRequest);
+  }, [entries]);
+
+  // Get answered prayers
+  const getAnsweredPrayers = useCallback(() => {
+    return entries.filter(e => e.isPrayerRequest && e.isAnswered);
+  }, [entries]);
+
+  // Mark prayer as answered
+  const markPrayerAnswered = useCallback((id: string, answered: boolean) => {
+    setEntries(prev => prev.map(entry => 
+      entry.id === id 
+        ? { ...entry, isAnswered: answered, updatedAt: new Date().toISOString() }
+        : entry
+    ));
   }, []);
 
   // Update an existing entry
@@ -300,6 +325,9 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
     getTodayEntries,
     getEntriesCount,
     getCategoryStats,
+    getPrayerRequests,
+    getAnsweredPrayers,
+    markPrayerAnswered,
     exportData,
     clearAllData,
   };

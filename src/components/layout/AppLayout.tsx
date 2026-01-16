@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, Settings } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -14,6 +14,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/staff", label: "The Staff", icon: TrendingUp },
   { path: "/entries", label: "Entries", icon: BookOpen },
   { path: "/reflect", label: "Reflect", icon: Heart },
+  { path: "/prayers", label: "Prayers", icon: HandHeart },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 

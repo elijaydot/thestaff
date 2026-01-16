@@ -6,6 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { CategorySelector } from "@/components/CategorySelector";
 import { ScriptureInput } from "@/components/ScriptureInput";
 import { VerseOfTheDay } from "@/components/VerseOfTheDay";
+import { PhotoUpload } from "@/components/PhotoUpload";
+import { PrayerToggle } from "@/components/PrayerToggle";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { getRandomEncouragement } from "@/data/verses";
 import { GratitudeCategory } from "@/types/gratitude";
@@ -19,6 +21,8 @@ export default function TodayPage() {
   const [content, setContent] = useState("");
   const [categories, setCategories] = useState<GratitudeCategory[]>([]);
   const [scripture, setScripture] = useState("");
+  const [photo, setPhoto] = useState<string | undefined>();
+  const [isPrayerRequest, setIsPrayerRequest] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   
@@ -36,6 +40,8 @@ export default function TodayPage() {
           content,
           categories,
           scripture,
+          photo,
+          isPrayerRequest,
           savedAt: Date.now()
         }));
       }, 30000);
@@ -46,7 +52,7 @@ export default function TodayPage() {
         clearTimeout(draftTimeoutRef.current);
       }
     };
-  }, [content, categories, scripture]);
+  }, [content, categories, scripture, photo, isPrayerRequest]);
   
   // Load draft on mount
   useEffect(() => {
@@ -59,6 +65,8 @@ export default function TodayPage() {
           setContent(parsed.content || "");
           setCategories(parsed.categories || []);
           setScripture(parsed.scripture || "");
+          setPhoto(parsed.photo);
+          setIsPrayerRequest(parsed.isPrayerRequest || false);
         }
       } catch {
         // Ignore parse errors
@@ -78,7 +86,9 @@ export default function TodayPage() {
     addEntry(
       content.trim(),
       categories.length > 0 ? categories : ['Other'],
-      scripture.trim() ? { reference: scripture.trim() } : undefined
+      scripture.trim() ? { reference: scripture.trim() } : undefined,
+      photo,
+      isPrayerRequest
     );
     
     // Show success
@@ -88,6 +98,8 @@ export default function TodayPage() {
       setContent("");
       setCategories([]);
       setScripture("");
+      setPhoto(undefined);
+      setIsPrayerRequest(false);
       
       toast({
         title: "Thanks be to God! ✨",
@@ -157,6 +169,12 @@ export default function TodayPage() {
             value={scripture}
             onChange={setScripture}
           />
+          
+          {/* Photo Upload & Prayer Toggle */}
+          <div className="flex flex-wrap items-center gap-4">
+            <PhotoUpload value={photo} onChange={setPhoto} />
+            <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} />
+          </div>
           
           {/* Submit Button */}
           <div className="flex justify-end">
