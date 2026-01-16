@@ -183,12 +183,12 @@ export default function StaffPage() {
             icon={Tag}
             title="Top Category"
             value={topCategory[0]}
-            subtitle={topCategory[1] > 0 ? `${topCategory[1]} entries` : "No entries yet"}
+            subtitle={Number(topCategory[1]) > 0 ? `${topCategory[1]} entries` : "No entries yet"}
           />
         </div>
         
         {/* Longest Streak */}
-        {streak.longestStreak > streak.currentStreak && (streak.longestStreak as number) > 0 && (
+        {Number(streak.longestStreak) > streak.currentStreak && Number(streak.longestStreak) > 0 && (
           <div className="text-center py-4">
             <p className="text-sm text-muted-foreground">
               🏆 Longest streak: <span className="font-medium text-foreground">{streak.longestStreak} days</span>
