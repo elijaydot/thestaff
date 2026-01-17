@@ -1,10 +1,10 @@
 import { useState, useMemo } from "react";
-import { StaffIcon } from "@/components/StaffIcon";
 import { GratitudeEntry } from "@/components/GratitudeEntry";
 import { GratitudeList, GratitudeItem } from "@/components/GratitudeList";
 import { TimePeriodTabs } from "@/components/TimePeriodTabs";
 import { isToday, isThisWeek, isThisMonth, isThisYear } from "date-fns";
 import heroPastoral from "@/assets/hero-pastoral.jpg";
+import staffLogoImage from "@/assets/staff-logo.png";
 
 const Index = () => {
   const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([
@@ -60,9 +60,13 @@ const Index = () => {
         {/* Hero Content */}
         <div className="relative z-10 container mx-auto px-4 py-12 md:py-20">
           <div className="flex flex-col items-center text-center space-y-6">
-            {/* Logo/Staff Icon */}
-            <div className="w-20 h-32 md:w-24 md:h-40 animate-float">
-              <StaffIcon marks={counts.daily} maxMarks={7} animate />
+            {/* Logo/Staff Image */}
+            <div className="animate-float">
+              <img 
+                src={staffLogoImage} 
+                alt="The Staff" 
+                className="h-28 md:h-36 object-contain drop-shadow-lg"
+              />
             </div>
 
             {/* Title */}

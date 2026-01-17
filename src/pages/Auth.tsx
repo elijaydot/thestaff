@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import staffLogoImage from "@/assets/staff-logo.png";
 
 const authSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -76,26 +76,12 @@ export default function AuthPage() {
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
       {/* Logo */}
       <div className="mb-8 text-center">
-        <div className="w-16 h-24 mx-auto mb-4">
-          <svg viewBox="0 0 80 200" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M40 10 C60 10, 70 25, 70 45 C70 65, 55 75, 40 75"
-              stroke="url(#authStaffGradient)"
-              strokeWidth="8"
-              strokeLinecap="round"
-              fill="none"
-            />
-            <line x1="40" y1="75" x2="40" y2="190" stroke="url(#authStaffGradient)" strokeWidth="8" strokeLinecap="round" />
-            <defs>
-              <linearGradient id="authStaffGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="hsl(25 50% 30%)" />
-                <stop offset="50%" stopColor="hsl(30 40% 45%)" />
-                <stop offset="100%" stopColor="hsl(25 50% 30%)" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <h1 className="font-display text-3xl font-bold gold-text">THE STAFF</h1>
+        <img 
+          src={staffLogoImage} 
+          alt="THE STAFF Logo" 
+          className="h-32 mx-auto mb-4 object-contain"
+        />
+        <h1 className="font-display text-4xl font-extrabold gold-text tracking-wide">THE STAFF</h1>
         <p className="text-muted-foreground mt-2">Your gratitude journal</p>
       </div>
 
