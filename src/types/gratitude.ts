@@ -30,6 +30,8 @@ export interface GratitudeEntry {
   updatedAt: string;
 }
 
+export type StaffDesign = 'classic' | 'minimalist' | 'ornate';
+
 export interface UserSettings {
   notifications: {
     enabled: boolean;
@@ -40,6 +42,7 @@ export interface UserSettings {
   appearance: {
     theme: 'light' | 'dark' | 'auto';
     fontSize: 'small' | 'medium' | 'large';
+    staffDesign: StaffDesign;
   };
   privacy: {
     exportFormat: 'json' | 'pdf';
