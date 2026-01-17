@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   appearance: {
     theme: 'auto',
     fontSize: 'medium',
+    staffDesign: 'classic',
   },
   privacy: {
     exportFormat: 'json',

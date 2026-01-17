@@ -1,12 +1,15 @@
-import { useState } from "react";
-import { Settings as SettingsIcon, Bell, Palette, Shield, Info, Download, Trash2, Moon, Sun, Monitor, LogOut, User, Cloud } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Settings as SettingsIcon, Bell, Palette, Shield, Info, Download, Trash2, Moon, Sun, Monitor, LogOut, User, Cloud, BellRing } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { StaffDesignSelector, StaffDesign } from "@/components/StaffDesignSelector";
+import { StaffLogo } from "@/components/StaffLogo";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -14,8 +17,16 @@ export default function SettingsPage() {
   const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = usePushNotifications();
   
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  
+  // Schedule notifications when settings change
+  useEffect(() => {
+    if (settings.notifications.enabled && permission === 'granted') {
+      scheduleReminder(settings.notifications.reminderTime, true);
+    }
+  }, [settings.notifications.enabled, settings.notifications.reminderTime, permission, scheduleReminder]);
   
   const handleExport = () => {
     const data = exportData();
@@ -97,31 +108,53 @@ export default function SettingsPage() {
             <Switch
               id="notifications"
               checked={settings.notifications.enabled}
-              onCheckedChange={(checked) => 
+              onCheckedChange={async (checked) => {
+                if (checked && permission !== 'granted') {
+                  const granted = await requestPermission();
+                  if (!granted) return;
+                }
                 updateSettings({ 
                   notifications: { ...settings.notifications, enabled: checked } 
-                })
-              }
+                });
+              }}
             />
           </div>
           
           {settings.notifications.enabled && (
-            <div className="flex items-center justify-between pt-2 border-t border-border/30">
-              <div>
-                <Label className="font-medium">Reminder Time</Label>
-                <p className="text-sm text-muted-foreground">When to send the reminder</p>
+            <>
+              <div className="flex items-center justify-between pt-2 border-t border-border/30">
+                <div>
+                  <Label className="font-medium">Reminder Time</Label>
+                  <p className="text-sm text-muted-foreground">When to send the reminder</p>
+                </div>
+                <input
+                  type="time"
+                  value={settings.notifications.reminderTime}
+                  onChange={(e) => 
+                    updateSettings({ 
+                      notifications: { ...settings.notifications, reminderTime: e.target.value } 
+                    })
+                  }
+                  className="px-3 py-1 rounded-md border border-input bg-background text-sm"
+                />
               </div>
-              <input
-                type="time"
-                value={settings.notifications.reminderTime}
-                onChange={(e) => 
-                  updateSettings({ 
-                    notifications: { ...settings.notifications, reminderTime: e.target.value } 
-                  })
-                }
-                className="px-3 py-1 rounded-md border border-input bg-background text-sm"
-              />
-            </div>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={sendTestNotification}
+              >
+                <BellRing className="w-4 h-4" />
+                Send Test Notification
+              </Button>
+            </>
+          )}
+          
+          {!isSupported && (
+            <p className="text-xs text-muted-foreground">
+              Push notifications are not supported in this browser.
+            </p>
           )}
         </section>
         
@@ -158,6 +191,20 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
+          </div>
+          
+          {/* Staff Design Selection */}
+          <div className="pt-4 border-t border-border/30 space-y-3">
+            <Label className="font-medium">Staff Design</Label>
+            <p className="text-sm text-muted-foreground">Choose your shepherd's staff style</p>
+            <StaffDesignSelector
+              value={settings.appearance.staffDesign || 'classic'}
+              onChange={(design: StaffDesign) => 
+                updateSettings({ 
+                  appearance: { ...settings.appearance, staffDesign: design } 
+                })
+              }
+            />
           </div>
           
           <div className="pt-4 border-t border-border/30">
@@ -258,9 +305,12 @@ export default function SettingsPage() {
           </div>
           
           <div className="text-center space-y-4">
-            <div>
-              <h3 className="font-display text-xl font-bold gold-text">THE STAFF</h3>
-              <p className="text-sm text-muted-foreground">Version 1.0</p>
+            <div className="flex flex-col items-center gap-3">
+              <StaffLogo size="lg" />
+              <div>
+                <h3 className="font-display text-xl font-bold gold-text">THE STAFF</h3>
+                <p className="text-sm text-muted-foreground">Version 1.0</p>
+              </div>
             </div>
             
             <blockquote className="text-sm italic text-muted-foreground max-w-md mx-auto">

@@ -32,25 +32,11 @@ export function AppLayout({ children }: AppLayoutProps) {
         {/* Logo */}
         <div className="p-6 border-b border-border">
           <Link to="/" className="flex items-center gap-3">
-            <div className="w-8 h-12">
-              <svg viewBox="0 0 80 200" className="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M40 10 C60 10, 70 25, 70 45 C70 65, 55 75, 40 75"
-                  stroke="url(#sidebarStaffGradient)"
-                  strokeWidth="8"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-                <line x1="40" y1="75" x2="40" y2="190" stroke="url(#sidebarStaffGradient)" strokeWidth="8" strokeLinecap="round" />
-                <defs>
-                  <linearGradient id="sidebarStaffGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="hsl(25 50% 30%)" />
-                    <stop offset="50%" stopColor="hsl(30 40% 45%)" />
-                    <stop offset="100%" stopColor="hsl(25 50% 30%)" />
-                  </linearGradient>
-                </defs>
-              </svg>
-            </div>
+            <img 
+              src="/staff-favicon.png" 
+              alt="THE STAFF" 
+              className="h-12 object-contain"
+            />
             <div>
               <h1 className="font-display text-lg font-bold gold-text">THE STAFF</h1>
               <p className="text-xs text-muted-foreground">Gratitude Journal</p>
