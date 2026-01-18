@@ -201,10 +201,10 @@
 
   @keyframes glowPulse {
     0%, 100% {
-      box-shadow: 0 0 8px hsl(var(--gold-glow) / 0.5);
+      opacity: 0.4;
     }
     50% {
-      box-shadow: 0 0 16px hsl(var(--gold-glow) / 0.8);
+      opacity: 0.8;
     }
   }
 
@@ -219,5 +219,20 @@
     50% {
       transform: translateY(-10px);
     }
+  }
+}
+
+/* SVG marker animation */
+@keyframes markAppearSvg {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }
