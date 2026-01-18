@@ -126,6 +126,18 @@
     box-shadow: 0 0 8px hsl(var(--gold-glow) / 0.5);
   }
 
+  .ring-gold-glow {
+    --tw-ring-color: hsl(var(--gold-glow));
+  }
+
+  .bg-gold-glow {
+    background-color: hsl(var(--gold-glow));
+  }
+
+  .to-gold-glow {
+    --tw-gradient-to: hsl(var(--gold-glow));
+  }
+
   .staff-body {
     background: linear-gradient(
       90deg,
