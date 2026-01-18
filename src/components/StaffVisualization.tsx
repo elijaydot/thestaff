@@ -33,14 +33,15 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
   'Other': { fill: 'hsl(38, 70%, 50%)', glow: 'hsl(38, 80%, 65%)' },
 };
 
-// SVG path that traces the shepherd's staff - from bottom to top including the crook
-// This path follows the centerline of a traditional shepherd's staff
+// SVG path that traces the shepherd's staff - matching the traditional curved crook design
+// The crook has a pronounced curve that loops back toward the shaft
 const STAFF_PATH = `
-  M 50 380
-  L 50 100
-  Q 50 40, 90 35
-  Q 130 30, 140 60
-  Q 148 85, 120 95
+  M 60 390
+  L 60 120
+  C 60 60, 60 30, 100 25
+  C 140 20, 160 40, 160 80
+  C 160 120, 130 140, 100 130
+  C 80 124, 70 110, 75 95
 `;
 
 export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
