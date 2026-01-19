@@ -33,89 +33,8 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
   'Other': { fill: 'hsl(38, 70%, 50%)', glow: 'hsl(38, 80%, 65%)' },
 };
 
-// SVG path that traces the shepherd's staff - matching the traditional curved crook design
-const STAFF_PATH = `
-  M 100 760
-  L 100 300
-
-  C 100 260, 100 240, 110 220
-  C 120 200, 140 190, 160 200
-  C 175 208, 185 225, 185 245
-  C 185 270, 170 290, 150 300
-  C 130 310, 110 305, 100 290
-
-  C 92 278, 90 265, 92 250
-  C 95 230, 98 220, 100 210
-
-  C 102 200, 104 195, 106 190
-  C 110 180, 115 175, 120 170
-  C 130 160, 145 155, 160 158
-  C 180 162, 195 175, 202 195
-  C 210 220, 200 245, 180 265
-  C 165 280, 145 288, 125 285
-  C 115 283, 108 278, 102 270
-
-  C 98 265, 96 260, 95 255
-  C 94 250, 94 245, 95 240
-
-  C 96 235, 98 230, 100 225
-
-  C 102 220, 104 215, 106 210
-  C 108 205, 109 200, 110 195
-
-  C 112 185, 112 175, 110 165
-  C 108 155, 104 148, 98 142
-  C 92 136, 84 132, 75 130
-  C 60 127, 45 130, 33 140
-  C 20 150, 12 165, 10 182
-  C 8 200, 12 218, 22 233
-  C 35 252, 55 265, 78 268
-  C 92 270, 105 268, 116 262
-  C 126 257, 134 249, 140 240
-
-  C 145 232, 148 225, 150 218
-  C 152 210, 153 202, 152 195
-
-  C 150 180, 145 170, 135 162
-  C 125 154, 112 150, 100 150
-
-  C 90 150, 80 152, 72 156
-  C 64 160, 58 166, 54 173
-  C 50 180, 48 188, 48 196
-  C 48 205, 50 213, 55 220
-  C 60 228, 68 234, 78 238
-  C 88 242, 100 243, 112 240
-  C 124 237, 135 230, 143 220
-  C 152 210, 158 197, 160 182
-  C 162 168, 160 155, 154 144
-  C 148 133, 138 125, 126 120
-  C 114 115, 100 114, 86 116
-  C 72 118, 60 124, 50 133
-  C 40 142, 33 154, 30 168
-  C 27 182, 28 197, 34 210
-  C 40 223, 50 234, 63 242
-  C 76 250, 92 254, 108 252
-  C 124 250, 138 243, 150 232
-  C 162 221, 171 206, 175 190
-  C 179 174, 178 158, 172 144
-  C 166 130, 155 118, 140 110
-  C 125 102, 108 98, 90 100
-  C 72 102, 56 110, 43 122
-  C 30 134, 21 150, 18 168
-  C 15 186, 18 205, 27 222
-  C 36 239, 50 253, 68 262
-  C 86 271, 108 274, 128 270
-  C 148 266, 166 255, 180 240
-  C 194 225, 203 206, 206 186
-  C 209 166, 206 146, 198 128
-  C 190 110, 176 95, 158 85
-  C 140 75, 120 70, 100 72
-
-  L 100 60
-  L 100 40
-  L 100 20
-  L 100 0
-`;
+// SVG path that traces the shepherd's staff - curved crook design
+const STAFF_PATH = `M10 80 C 40 10, 65 10, 95 80 S 150 150, 180 80`;
 
 export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
@@ -171,9 +90,9 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
     <TooltipProvider delayDuration={200}>
       <div className={cn("relative w-full flex flex-col items-center", className)}>
         {/* SVG Staff Container */}
-        <div className="relative w-[140px] h-[400px] sm:w-[160px] sm:h-[460px] md:w-[180px] md:h-[520px] lg:w-[200px] lg:h-[580px]">
+        <div className="relative w-full max-w-[400px] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[320px]">
           <svg 
-            viewBox="0 0 180 400" 
+            viewBox="0 0 200 200" 
             className="w-full h-full"
             style={{ overflow: 'visible' }}
           >
