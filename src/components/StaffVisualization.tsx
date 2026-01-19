@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { GratitudeEntry, GratitudeCategory } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { BookOpen, Calendar, Tag } from "lucide-react";
+import staffSvg from "@/assets/the-staff.svg";
 
 interface StaffVisualizationProps {
   entries: GratitudeEntry[];
@@ -22,7 +23,7 @@ interface StaffVisualizationProps {
   className?: string;
 }
 
-// Category color mapping using HSL values for SVG
+// Category color mapping using HSL values
 const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> = {
   'Provision': { fill: 'hsl(43, 96%, 56%)', glow: 'hsl(43, 96%, 70%)' },
   'Relationships': { fill: 'hsl(350, 80%, 65%)', glow: 'hsl(350, 80%, 75%)' },
@@ -33,13 +34,8 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
   'Other': { fill: 'hsl(38, 70%, 50%)', glow: 'hsl(38, 80%, 65%)' },
 };
 
-// SVG path that traces the shepherd's staff - curved crook design
-const STAFF_PATH = `M10 80 C 40 10, 65 10, 95 80 S 150 150, 180 80`;
-
 export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
-  const [markerPositions, setMarkerPositions] = useState<Array<{ x: number; y: number }>>([]);
-  const pathRef = useRef<SVGPathElement>(null);
 
   // Sort entries chronologically (oldest first)
   const sortedEntries = useMemo(() => {
@@ -49,252 +45,139 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
     return sorted.slice(-maxMarks);
   }, [entries, maxMarks]);
 
-  // Calculate positions along the path
-  useEffect(() => {
-    if (!pathRef.current || sortedEntries.length === 0) {
-      setMarkerPositions([]);
-      return;
-    }
-
-    const path = pathRef.current;
-    const pathLength = path.getTotalLength();
+  // Calculate marker positions along the staff shaft (vertical line on the left side of the staff)
+  // The staff SVG has its shaft at approximately x=304 and runs from y=1000 (bottom) to about y=100 (top near crook)
+  const markerPositions = useMemo(() => {
+    if (sortedEntries.length === 0) return [];
     
-    // Start markers at 5% and end at 85% of path length (avoid very bottom and crook tip)
-    const startPercent = 0.05;
-    const endPercent = 0.85;
-    const usableLength = (endPercent - startPercent) * pathLength;
-
-    const positions = sortedEntries.map((_, index) => {
+    // Staff shaft runs from bottom (y ~950) to near the crook (y ~200)
+    const startY = 92; // Start from bottom (percentage)
+    const endY = 25; // End near the crook (percentage)
+    const xPosition = 46; // Approximate x position of staff shaft (percentage)
+    
+    return sortedEntries.map((_, index) => {
       const totalMarks = sortedEntries.length;
-      // Distribute evenly, oldest at bottom (start), newest at top (end towards crook)
-      const percent = totalMarks === 1 
-        ? 0.5 
-        : index / (totalMarks - 1);
+      const percent = totalMarks === 1 ? 0.5 : index / (totalMarks - 1);
+      const y = startY - percent * (startY - endY);
       
-      const distanceAlongPath = startPercent * pathLength + percent * usableLength;
-      const point = path.getPointAtLength(distanceAlongPath);
-      
-      return { x: point.x, y: point.y };
+      return { x: xPosition, y };
     });
-
-    setMarkerPositions(positions);
   }, [sortedEntries]);
 
   const remainingCount = Math.max(0, entries.length - maxMarks);
   const progressPercent = entries.length > 0 ? Math.min((entries.length / 365) * 100, 100) : 0;
 
-  // Calculate glow intensity based on progress
-  const glowIntensity = Math.min(0.3 + (progressPercent / 100) * 0.4, 0.7);
-
   return (
     <TooltipProvider delayDuration={200}>
       <div className={cn("relative w-full flex flex-col items-center", className)}>
-        {/* SVG Staff Container */}
-        <div className="relative w-full max-w-[400px] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[320px]">
-          <svg 
-            viewBox="0 0 200 200" 
-            className="w-full h-full"
-            style={{ overflow: 'visible' }}
-          >
-            {/* Definitions for gradients and filters */}
-            <defs>
-              {/* Wood grain gradient for staff */}
-              <linearGradient id="staffWoodGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="hsl(25, 50%, 25%)" />
-                <stop offset="30%" stopColor="hsl(30, 45%, 35%)" />
-                <stop offset="50%" stopColor="hsl(32, 40%, 42%)" />
-                <stop offset="70%" stopColor="hsl(30, 45%, 35%)" />
-                <stop offset="100%" stopColor="hsl(25, 50%, 25%)" />
-              </linearGradient>
-              
-              {/* Wood highlight */}
-              <linearGradient id="staffHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="transparent" />
-                <stop offset="40%" stopColor="hsla(35, 40%, 60%, 0.3)" />
-                <stop offset="60%" stopColor="hsla(35, 40%, 60%, 0.3)" />
-                <stop offset="100%" stopColor="transparent" />
-              </linearGradient>
+        {/* Staff Container */}
+        <div className="relative w-[200px] h-[500px] sm:w-[240px] sm:h-[600px] md:w-[280px] md:h-[700px]">
+          {/* SVG Staff Image */}
+          <img 
+            src={staffSvg} 
+            alt="Shepherd's Staff" 
+            className="w-full h-full object-contain"
+            style={{ 
+              filter: 'drop-shadow(3px 3px 4px rgba(0,0,0,0.3))'
+            }}
+          />
+          
+          {/* Markers overlaid on the staff */}
+          {markerPositions.map((pos, index) => {
+            const entry = sortedEntries[index];
+            if (!entry) return null;
+            
+            const isNewest = index === sortedEntries.length - 1;
+            const primaryCategory = entry.categories?.[0] || 'Other';
+            const colors = categoryColors[primaryCategory as GratitudeCategory] || categoryColors['Other'];
+            const markerSize = isNewest ? 14 : 10;
 
-              {/* Progress glow effect */}
-              <linearGradient id="progressGlow" x1="0%" y1="100%" x2="0%" y2="0%">
-                <stop offset="0%" stopColor="hsla(38, 80%, 60%, 0)" />
-                <stop offset={`${Math.max(0, progressPercent - 10)}%`} stopColor="hsla(38, 80%, 60%, 0)" />
-                <stop offset={`${progressPercent}%`} stopColor={`hsla(38, 80%, 60%, ${glowIntensity})`} />
-                <stop offset="100%" stopColor="hsla(38, 80%, 60%, 0.1)" />
-              </linearGradient>
-
-              {/* Drop shadow for depth */}
-              <filter id="staffShadow" x="-20%" y="-5%" width="140%" height="110%">
-                <feDropShadow dx="3" dy="3" stdDeviation="4" floodColor="hsla(25, 30%, 15%, 0.4)" />
-              </filter>
-
-              {/* Glow filter for markers */}
-              <filter id="markerGlow" x="-100%" y="-100%" width="300%" height="300%">
-                <feGaussianBlur stdDeviation="2" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-
-              {/* Newest marker intense glow */}
-              <filter id="newestGlow" x="-200%" y="-200%" width="500%" height="500%">
-                <feGaussianBlur stdDeviation="4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-
-              {/* Carved/inset effect for markers */}
-              <filter id="carvedEffect" x="-20%" y="-20%" width="140%" height="140%">
-                <feOffset dx="0" dy="1" in="SourceAlpha" result="offset" />
-                <feGaussianBlur in="offset" stdDeviation="0.5" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-
-            {/* Staff shaft - main body */}
-            <path
-              d={STAFF_PATH}
-              fill="none"
-              stroke="url(#staffWoodGradient)"
-              strokeWidth="18"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              filter="url(#staffShadow)"
-            />
-
-            {/* Staff highlight overlay */}
-            <path
-              d={STAFF_PATH}
-              fill="none"
-              stroke="url(#staffHighlight)"
-              strokeWidth="16"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            {/* Progress glow overlay - travels up as entries increase */}
-            <path
-              d={STAFF_PATH}
-              fill="none"
-              stroke="url(#progressGlow)"
-              strokeWidth="22"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="transition-all duration-1000"
-              style={{ opacity: entries.length > 0 ? 1 : 0 }}
-            />
-
-            {/* Hidden path for calculating positions */}
-            <path
-              ref={pathRef}
-              d={STAFF_PATH}
-              fill="none"
-              stroke="transparent"
-              strokeWidth="1"
-            />
-
-            {/* Markers placed on the path */}
-            {markerPositions.map((pos, index) => {
-              const entry = sortedEntries[index];
-              if (!entry) return null;
-              
-              const isNewest = index === sortedEntries.length - 1;
-              const primaryCategory = entry.categories?.[0] || 'Other';
-              const colors = categoryColors[primaryCategory as GratitudeCategory] || categoryColors['Other'];
-              const markerSize = isNewest ? 7 : 5;
-
-              return (
-                <Tooltip key={entry.id}>
-                  <TooltipTrigger asChild>
-                    <g
-                      className="cursor-pointer transition-transform duration-200 hover:scale-150"
-                      style={{ 
-                        transformOrigin: `${pos.x}px ${pos.y}px`,
-                        animation: `markAppearSvg 0.5s ease-out ${index * 0.03}s both`
-                      }}
-                      onClick={() => setSelectedEntry(entry)}
-                    >
-                      {/* Outer glow ring for newest */}
-                      {isNewest && (
-                        <circle
-                          cx={pos.x}
-                          cy={pos.y}
-                          r={markerSize + 4}
-                          fill="none"
-                          stroke={colors.glow}
-                          strokeWidth="2"
-                          className="animate-glow-pulse"
-                          style={{ opacity: 0.6 }}
-                        />
-                      )}
-                      
-                      {/* Carved inset shadow */}
-                      <circle
-                        cx={pos.x}
-                        cy={pos.y + 1}
-                        r={markerSize}
-                        fill="hsla(25, 50%, 15%, 0.5)"
-                      />
-                      
-                      {/* Main marker - looks like a carved bead/gem */}
-                      <circle
-                        cx={pos.x}
-                        cy={pos.y}
-                        r={markerSize}
-                        fill={colors.fill}
-                        filter={isNewest ? "url(#newestGlow)" : "url(#markerGlow)"}
-                        style={{
-                          mixBlendMode: 'normal',
+            return (
+              <Tooltip key={entry.id}>
+                <TooltipTrigger asChild>
+                  <div
+                    className="absolute cursor-pointer transition-transform duration-200 hover:scale-150"
+                    style={{ 
+                      left: `${pos.x}%`,
+                      top: `${pos.y}%`,
+                      transform: 'translate(-50%, -50%)',
+                      animation: `markAppear 0.5s ease-out ${index * 0.03}s both`
+                    }}
+                    onClick={() => setSelectedEntry(entry)}
+                  >
+                    {/* Outer glow ring for newest */}
+                    {isNewest && (
+                      <div
+                        className="absolute inset-0 rounded-full animate-glow-pulse"
+                        style={{ 
+                          width: markerSize + 8,
+                          height: markerSize + 8,
+                          marginLeft: -4,
+                          marginTop: -4,
+                          border: `2px solid ${colors.glow}`,
+                          opacity: 0.6 
                         }}
                       />
-                      
-                      {/* Highlight on marker for 3D effect */}
-                      <circle
-                        cx={pos.x - markerSize * 0.3}
-                        cy={pos.y - markerSize * 0.3}
-                        r={markerSize * 0.4}
-                        fill="hsla(0, 0%, 100%, 0.4)"
+                    )}
+                    
+                    {/* Main marker */}
+                    <div
+                      className="rounded-full"
+                      style={{
+                        width: markerSize,
+                        height: markerSize,
+                        backgroundColor: colors.fill,
+                        boxShadow: isNewest 
+                          ? `0 0 12px 4px ${colors.glow}, 0 0 4px 2px ${colors.fill}`
+                          : `0 0 6px 2px ${colors.glow}`,
+                      }}
+                    >
+                      {/* Highlight for 3D effect */}
+                      <div 
+                        className="absolute rounded-full bg-white/40"
+                        style={{
+                          width: markerSize * 0.4,
+                          height: markerSize * 0.4,
+                          top: markerSize * 0.15,
+                          left: markerSize * 0.15,
+                        }}
                       />
-                    </g>
-                  </TooltipTrigger>
-                  <TooltipContent 
-                    side="right" 
-                    className="max-w-[200px] sm:max-w-[250px] p-3 bg-card/95 backdrop-blur-sm border-border"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Calendar className="w-3 h-3" />
-                        <span>{format(new Date(entry.date), 'MMMM d, yyyy')}</span>
-                      </div>
-                      <p className="text-sm font-medium line-clamp-3">
-                        {entry.content}
-                      </p>
-                      {entry.categories && entry.categories.length > 0 && (
-                        <div className="flex items-center gap-1 flex-wrap pt-1">
-                          <Tag className="w-3 h-3 text-muted-foreground" />
-                          {entry.categories.slice(0, 2).map((cat) => (
-                            <span 
-                              key={cat} 
-                              className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
-                            >
-                              {cat}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      <p className="text-xs text-muted-foreground italic pt-1">
-                        Click to view full entry
-                      </p>
                     </div>
-                  </TooltipContent>
-                </Tooltip>
-              );
-            })}
-          </svg>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent 
+                  side="right" 
+                  className="max-w-[200px] sm:max-w-[250px] p-3 bg-card/95 backdrop-blur-sm border-border"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Calendar className="w-3 h-3" />
+                      <span>{format(new Date(entry.date), 'MMMM d, yyyy')}</span>
+                    </div>
+                    <p className="text-sm font-medium line-clamp-3">
+                      {entry.content}
+                    </p>
+                    {entry.categories && entry.categories.length > 0 && (
+                      <div className="flex items-center gap-1 flex-wrap pt-1">
+                        <Tag className="w-3 h-3 text-muted-foreground" />
+                        {entry.categories.slice(0, 2).map((cat) => (
+                          <span 
+                            key={cat} 
+                            className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
+                          >
+                            {cat}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground italic pt-1">
+                      Click to view full entry
+                    </p>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            );
+          })}
         </div>
         
         {/* Count Display */}
