@@ -13,6 +13,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: "/", label: "Today", icon: Home },
   { path: "/staff", label: "Staff", icon: TrendingUp },
   { path: "/entries", label: "Entries", icon: BookOpen },
+  { path: "/reflect", label: "Reflect", icon: Heart },
   { path: "/prayers", label: "Prayers", icon: HandHeart },
   { path: "/family", label: "Family", icon: Users },
   { path: "/settings", label: "Settings", icon: Settings },
