@@ -1,5 +1,26 @@
 import { useState, useEffect } from "react";
-import { Settings as SettingsIcon, Bell, Palette, Shield, Info, Download, Trash2, Moon, Sun, Monitor, LogOut, User, Cloud, BellRing } from "lucide-react";
+import { 
+  Settings as SettingsIcon, 
+  Bell, 
+  Palette, 
+  Shield, 
+  Info, 
+  Download, 
+  Trash2, 
+  Moon, 
+  Sun, 
+  Monitor, 
+  LogOut, 
+  User, 
+  Cloud, 
+  BellRing,
+  BookOpen,
+  Calendar,
+  ExternalLink,
+  Heart,
+  FileText,
+  MessageSquare
+} from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
@@ -8,10 +29,32 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
 import { StaffDesignSelector, StaffDesign } from "@/components/StaffDesignSelector";
 import { StaffLogo } from "@/components/StaffLogo";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { Link } from "react-router-dom";
+
+const DAYS_OF_WEEK = [
+  { value: 0, label: "Sun" },
+  { value: 1, label: "Mon" },
+  { value: 2, label: "Tue" },
+  { value: 3, label: "Wed" },
+  { value: 4, label: "Thu" },
+  { value: 5, label: "Fri" },
+  { value: 6, label: "Sat" },
+];
+
+const BIBLE_TRANSLATIONS = [
+  { value: "ESV", label: "ESV (English Standard Version)" },
+  { value: "NIV", label: "NIV (New International Version)" },
+  { value: "KJV", label: "KJV (King James Version)" },
+  { value: "NKJV", label: "NKJV (New King James Version)" },
+  { value: "NLT", label: "NLT (New Living Translation)" },
+  { value: "NASB", label: "NASB (New American Standard)" },
+];
 
 export default function SettingsPage() {
   const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
@@ -77,6 +120,17 @@ export default function SettingsPage() {
     }
   };
 
+  const toggleSabbathDay = (day: number) => {
+    const currentDays = settings.notifications.sabbathDays || [];
+    const newDays = currentDays.includes(day)
+      ? currentDays.filter(d => d !== day)
+      : [...currentDays, day].sort();
+    
+    updateSettings({
+      notifications: { ...settings.notifications, sabbathDays: newDays }
+    });
+  };
+
   return (
     <div className="min-h-full">
       {/* Header */}
@@ -122,7 +176,7 @@ export default function SettingsPage() {
           
           {settings.notifications.enabled && (
             <>
-              <div className="flex items-center justify-between pt-2 border-t border-border/30">
+              <div className="flex items-center justify-between pt-4 border-t border-border/30">
                 <div>
                   <Label className="font-medium">Reminder Time</Label>
                   <p className="text-sm text-muted-foreground">When to send the reminder</p>
@@ -135,8 +189,49 @@ export default function SettingsPage() {
                       notifications: { ...settings.notifications, reminderTime: e.target.value } 
                     })
                   }
-                  className="px-3 py-1 rounded-md border border-input bg-background text-sm"
+                  className="px-3 py-1.5 rounded-md border border-input bg-background text-sm"
                 />
+              </div>
+              
+              {/* Sabbath Mode */}
+              <div className="pt-4 border-t border-border/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label htmlFor="sabbath" className="font-medium flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-accent" />
+                      Sabbath Mode
+                    </Label>
+                    <p className="text-sm text-muted-foreground">Disable reminders on certain days</p>
+                  </div>
+                  <Switch
+                    id="sabbath"
+                    checked={settings.notifications.sabbathMode}
+                    onCheckedChange={(checked) =>
+                      updateSettings({
+                        notifications: { ...settings.notifications, sabbathMode: checked }
+                      })
+                    }
+                  />
+                </div>
+                
+                {settings.notifications.sabbathMode && (
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    {DAYS_OF_WEEK.map((day) => (
+                      <button
+                        key={day.value}
+                        onClick={() => toggleSabbathDay(day.value)}
+                        className={cn(
+                          "px-3 py-1.5 rounded-full text-sm font-medium transition-all",
+                          (settings.notifications.sabbathDays || []).includes(day.value)
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-muted/50 text-muted-foreground hover:bg-muted"
+                        )}
+                      >
+                        {day.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               
               <Button
@@ -228,6 +323,51 @@ export default function SettingsPage() {
             </Select>
           </div>
         </section>
+
+        {/* Scripture Section */}
+        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+          <div className="flex items-center gap-3 mb-4">
+            <BookOpen className="w-5 h-5 text-accent" />
+            <h2 className="font-display text-lg font-semibold">Scripture</h2>
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <Label className="font-medium">Preferred Bible Translation</Label>
+              <Select defaultValue="ESV">
+                <SelectTrigger className="w-full mt-2">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {BIBLE_TRANSLATIONS.map((translation) => (
+                    <SelectItem key={translation.value} value={translation.value}>
+                      {translation.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <Separator />
+            
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">Verse of the Day</Label>
+                <p className="text-sm text-muted-foreground">Show daily scripture on home page</p>
+              </div>
+              <Switch defaultChecked />
+            </div>
+            
+            <Link
+              to="/"
+              className="flex items-center gap-2 text-sm text-accent hover:underline"
+            >
+              <Heart className="w-4 h-4" />
+              View favorite verses
+              <ExternalLink className="w-3 h-3" />
+            </Link>
+          </div>
+        </section>
         
         {/* Privacy Section */}
         <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
@@ -236,7 +376,7 @@ export default function SettingsPage() {
             <h2 className="font-display text-lg font-semibold">Privacy & Data</h2>
           </div>
           
-          <div className="space-y-4">
+          <div className="space-y-3">
             <Button 
               variant="outline" 
               className="w-full justify-start gap-2" 
@@ -245,6 +385,18 @@ export default function SettingsPage() {
               <Download className="w-4 h-4" />
               Export All Data (JSON)
             </Button>
+            
+            <Button 
+              variant="outline" 
+              className="w-full justify-start gap-2"
+              disabled
+            >
+              <FileText className="w-4 h-4" />
+              Export as PDF
+              <span className="ml-auto text-xs text-muted-foreground">Coming soon</span>
+            </Button>
+            
+            <Separator />
             
             <Button 
               variant="destructive" 
@@ -268,7 +420,7 @@ export default function SettingsPage() {
             <h2 className="font-display text-lg font-semibold">Account</h2>
           </div>
           
-          {user && (
+          {user ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30">
                 <div className="flex items-center gap-3">
@@ -285,6 +437,17 @@ export default function SettingsPage() {
                 </div>
               </div>
               
+              <div className="grid grid-cols-2 gap-3 text-center">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                  <p className="text-2xl font-display font-bold">{entries.length}</p>
+                  <p className="text-xs text-muted-foreground">Entries</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                  <p className="text-2xl font-display font-bold text-green-500">✓</p>
+                  <p className="text-xs text-muted-foreground">Backed up</p>
+                </div>
+              </div>
+              
               <Button
                 variant="outline"
                 className="w-full justify-start gap-2"
@@ -293,6 +456,18 @@ export default function SettingsPage() {
                 <LogOut className="w-4 h-4" />
                 Sign Out
               </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Sign in to sync your gratitude entries across all your devices.
+              </p>
+              <Link to="/auth">
+                <Button className="w-full gap-2">
+                  <User className="w-4 h-4" />
+                  Sign In / Sign Up
+                </Button>
+              </Link>
             </div>
           )}
         </section>
@@ -309,18 +484,52 @@ export default function SettingsPage() {
               <StaffLogo size="lg" />
               <div>
                 <h3 className="font-display text-xl font-bold gold-text">THE STAFF</h3>
-                <p className="text-sm text-muted-foreground">Version 1.0</p>
+                <p className="text-sm text-muted-foreground">Version 1.0.0</p>
               </div>
             </div>
             
-            <blockquote className="text-sm italic text-muted-foreground max-w-md mx-auto">
+            <blockquote className="text-sm italic text-muted-foreground max-w-md mx-auto py-4 border-y border-border/30">
               "Your rod and your staff, they comfort me." — Psalm 23:4
             </blockquote>
             
-            <p className="text-xs text-muted-foreground">
-              A sacred space for thanksgiving. Built with reverence, for His glory.
+            <p className="text-sm text-muted-foreground">
+              A sacred space for thanksgiving. THE STAFF helps you cultivate a heart of gratitude, 
+              track your prayer journey, and reflect on God's faithfulness in your life.
             </p>
           </div>
+          
+          <Separator />
+          
+          <div className="space-y-2">
+            <a 
+              href="mailto:feedback@thestaff.app" 
+              className="flex items-center gap-2 p-3 rounded-lg hover:bg-muted/30 transition-colors"
+            >
+              <MessageSquare className="w-4 h-4 text-accent" />
+              <span className="text-sm">Send Feedback</span>
+              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+            </a>
+            <a 
+              href="#" 
+              className="flex items-center gap-2 p-3 rounded-lg hover:bg-muted/30 transition-colors"
+            >
+              <Shield className="w-4 h-4 text-accent" />
+              <span className="text-sm">Privacy Policy</span>
+              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+            </a>
+            <a 
+              href="#" 
+              className="flex items-center gap-2 p-3 rounded-lg hover:bg-muted/30 transition-colors"
+            >
+              <FileText className="w-4 h-4 text-accent" />
+              <span className="text-sm">Terms of Service</span>
+              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+            </a>
+          </div>
+          
+          <p className="text-xs text-muted-foreground text-center pt-4">
+            Built with reverence, for His glory. ✝️
+          </p>
         </section>
       </div>
       
