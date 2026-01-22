@@ -19,7 +19,8 @@ import {
   ExternalLink,
   Heart,
   FileText,
-  MessageSquare
+  MessageSquare,
+  Loader2
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -36,6 +37,7 @@ import { StaffLogo } from "@/components/StaffLogo";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
+import { exportToPdf } from "@/lib/pdfExport";
 
 const DAYS_OF_WEEK = [
   { value: 0, label: "Sun" },
@@ -63,7 +65,7 @@ export default function SettingsPage() {
   const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = usePushNotifications();
   
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  
+  const [exportingPdf, setExportingPdf] = useState(false);
   // Schedule notifications when settings change
   useEffect(() => {
     if (settings.notifications.enabled && permission === 'granted') {
@@ -389,11 +391,32 @@ export default function SettingsPage() {
             <Button 
               variant="outline" 
               className="w-full justify-start gap-2"
-              disabled
+              disabled={exportingPdf || entries.length === 0}
+              onClick={async () => {
+                setExportingPdf(true);
+                try {
+                  await exportToPdf(entries, "My Gratitude Journal");
+                  toast({
+                    title: "PDF exported",
+                    description: `Created a beautifully formatted PDF with ${entries.length} entries`,
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Export failed",
+                    description: "Could not generate PDF. Please try again.",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setExportingPdf(false);
+                }
+              }}
             >
-              <FileText className="w-4 h-4" />
-              Export as PDF
-              <span className="ml-auto text-xs text-muted-foreground">Coming soon</span>
+              {exportingPdf ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FileText className="w-4 h-4" />
+              )}
+              {exportingPdf ? "Generating PDF..." : "Export as PDF"}
             </Button>
             
             <Separator />
