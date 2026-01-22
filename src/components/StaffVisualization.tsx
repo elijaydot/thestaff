@@ -118,7 +118,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               height="1000"
             />
             
-            {/* Markers rendered on the path */}
+            {/* Markers rendered as carved notches */}
             {markerPositions.map((pos, index) => {
               const entry = sortedEntries[index];
               if (!entry) return null;
@@ -126,52 +126,95 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               const isNewest = index === sortedEntries.length - 1;
               const primaryCategory = entry.categories?.[0] || 'Other';
               const colors = categoryColors[primaryCategory as GratitudeCategory] || categoryColors['Other'];
-              const markerSize = isNewest ? 24 : 18;
+              
+              // Smaller notch dimensions for subtle carved look
+              const notchWidth = isNewest ? 28 : 22;
+              const notchHeight = isNewest ? 4 : 3;
 
               return (
                 <Tooltip key={entry.id}>
                   <TooltipTrigger asChild>
                     <g
-                      className="cursor-pointer"
+                      className={cn(
+                        "cursor-pointer",
+                        isNewest && "staff-notch-new"
+                      )}
                       style={{ 
-                        animation: `markAppear 0.5s ease-out ${index * 0.03}s both`
+                        animation: isNewest 
+                          ? 'notchBurn 1.2s ease-out forwards'
+                          : `notchAppear 0.4s ease-out ${index * 0.02}s both`
                       }}
                       onClick={() => setSelectedEntry(entry)}
                     >
-                      {/* Outer glow ring for newest */}
-                      {isNewest && (
-                        <circle
-                          cx={pos.x}
-                          cy={pos.y}
-                          r={markerSize / 2 + 4}
-                          fill="none"
-                          stroke={colors.glow}
-                          strokeWidth="2"
-                          opacity="0.6"
-                          className="animate-glow-pulse"
-                        />
-                      )}
+                      {/* Carved groove shadow (dark line above) */}
+                      <rect
+                        x={pos.x - notchWidth / 2}
+                        y={pos.y - notchHeight / 2 - 1}
+                        width={notchWidth}
+                        height={1.5}
+                        rx={0.5}
+                        fill="rgba(30, 20, 10, 0.5)"
+                      />
                       
-                      {/* Main marker */}
-                      <circle
-                        cx={pos.x}
-                        cy={pos.y}
-                        r={markerSize / 2}
-                        fill={colors.fill}
+                      {/* Main notch groove */}
+                      <rect
+                        x={pos.x - notchWidth / 2}
+                        y={pos.y - notchHeight / 2}
+                        width={notchWidth}
+                        height={notchHeight}
+                        rx={1}
+                        fill={isNewest ? colors.fill : 'rgba(60, 40, 20, 0.7)'}
                         style={{
                           filter: isNewest 
-                            ? `drop-shadow(0 0 8px ${colors.glow}) drop-shadow(0 0 4px ${colors.fill})`
-                            : `drop-shadow(0 0 4px ${colors.glow})`,
+                            ? `drop-shadow(0 0 6px ${colors.glow}) drop-shadow(0 0 2px ${colors.fill})`
+                            : 'none',
                         }}
                       />
                       
-                      {/* Highlight for 3D effect */}
-                      <circle
-                        cx={pos.x - markerSize * 0.12}
-                        cy={pos.y - markerSize * 0.12}
-                        r={markerSize * 0.15}
-                        fill="rgba(255,255,255,0.4)"
+                      {/* Highlight edge (light line below for depth) */}
+                      <rect
+                        x={pos.x - notchWidth / 2}
+                        y={pos.y + notchHeight / 2}
+                        width={notchWidth}
+                        height={1}
+                        rx={0.5}
+                        fill="rgba(180, 150, 100, 0.3)"
                       />
+                      
+                      {/* Burn/etch glow for newest entry */}
+                      {isNewest && (
+                        <>
+                          <rect
+                            x={pos.x - notchWidth / 2 - 2}
+                            y={pos.y - notchHeight / 2 - 2}
+                            width={notchWidth + 4}
+                            height={notchHeight + 4}
+                            rx={2}
+                            fill="none"
+                            stroke={colors.glow}
+                            strokeWidth="1.5"
+                            opacity="0.7"
+                            className="animate-glow-pulse"
+                          />
+                          {/* Ember particles effect */}
+                          <circle
+                            cx={pos.x - notchWidth / 3}
+                            cy={pos.y - notchHeight}
+                            r="1.5"
+                            fill={colors.glow}
+                            opacity="0.8"
+                            style={{ animation: 'ember 1.5s ease-out infinite' }}
+                          />
+                          <circle
+                            cx={pos.x + notchWidth / 4}
+                            cy={pos.y - notchHeight - 2}
+                            r="1"
+                            fill={colors.glow}
+                            opacity="0.6"
+                            style={{ animation: 'ember 1.8s ease-out 0.3s infinite' }}
+                          />
+                        </>
+                      )}
                     </g>
                   </TooltipTrigger>
                   <TooltipContent 
