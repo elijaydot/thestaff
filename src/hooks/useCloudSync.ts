@@ -77,6 +77,7 @@ export function useCloudSync() {
   const fetchSettings = useCallback(async () => {
     if (!user) return;
 
+    // First try to get from cloud
     const { data, error } = await supabase
       .from('user_settings')
       .select('*')
@@ -85,16 +86,33 @@ export function useCloudSync() {
 
     if (error && error.code !== 'PGRST116') {
       console.error('Error fetching settings:', error);
-      return;
+    }
+
+    // Also check local storage for scripture settings (not stored in DB)
+    let localSettings: Partial<UserSettings> = {};
+    try {
+      const stored = localStorage.getItem('user_settings');
+      if (stored) localSettings = JSON.parse(stored);
+    } catch (e) {
+      console.error('Error parsing local settings:', e);
     }
 
     if (data) {
-      setSettings({
+      const mergedSettings: UserSettings = {
         notifications: data.notifications as UserSettings['notifications'] || DEFAULT_SETTINGS.notifications,
         appearance: data.appearance as UserSettings['appearance'] || DEFAULT_SETTINGS.appearance,
-        scripture: (data as any).scripture as UserSettings['scripture'] || DEFAULT_SETTINGS.scripture,
-        privacy: DEFAULT_SETTINGS.privacy,
-      });
+        // Prefer local scripture settings since they're not in DB
+        scripture: localSettings.scripture || DEFAULT_SETTINGS.scripture,
+        privacy: localSettings.privacy || DEFAULT_SETTINGS.privacy,
+      };
+      setSettings(mergedSettings);
+      
+      // Apply font size on load
+      const fontSizeMap = { small: '14px', medium: '16px', large: '18px' };
+      document.documentElement.style.setProperty('--base-font-size', fontSizeMap[mergedSettings.appearance.fontSize] || '16px');
+    } else if (localSettings.scripture || localSettings.appearance) {
+      // No cloud data, use local
+      setSettings({ ...DEFAULT_SETTINGS, ...localSettings });
     }
   }, [user]);
 
@@ -254,26 +272,37 @@ export function useCloudSync() {
 
   // Update settings
   const updateSettings = useCallback(async (updates: Partial<UserSettings>) => {
-    const newSettings = { ...settings, ...updates };
+    const newSettings = {
+      notifications: { ...settings.notifications, ...updates.notifications },
+      appearance: { ...settings.appearance, ...updates.appearance },
+      scripture: { ...settings.scripture, ...updates.scripture },
+      privacy: { ...settings.privacy, ...updates.privacy },
+    };
     setSettings(newSettings);
+
+    // Apply font size to document
+    const fontSizeMap = { small: '14px', medium: '16px', large: '18px' };
+    document.documentElement.style.setProperty('--base-font-size', fontSizeMap[newSettings.appearance.fontSize] || '16px');
 
     if (user) {
       setSyncing(true);
+      // Use upsert to handle both insert and update
       const { error } = await supabase
         .from('user_settings')
-        .update({
+        .upsert({
+          user_id: user.id,
           notifications: newSettings.notifications,
           appearance: newSettings.appearance,
-        })
-        .eq('user_id', user.id);
+        }, { onConflict: 'user_id' });
 
       if (error) {
         console.error('Error updating settings:', error);
       }
       setSyncing(false);
-    } else {
-      localStorage.setItem('user_settings', JSON.stringify(newSettings));
     }
+    
+    // Always save to local storage as backup
+    localStorage.setItem('user_settings', JSON.stringify(newSettings));
   }, [user, settings]);
 
   return {

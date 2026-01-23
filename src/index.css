@@ -4,6 +4,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Base font size variable for global scaling */
+:root {
+  --base-font-size: 16px;
+}
+
+html {
+  font-size: var(--base-font-size);
+}
+
 @layer base {
   :root {
     /* Warm parchment palette */
