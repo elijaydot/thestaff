@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Sheet,
@@ -28,6 +28,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 const SECONDARY_NAV_ITEMS: NavItem[] = [
   { path: "/prayers", label: "Prayers", icon: HandHeart },
   { path: "/family", label: "Family", icon: Users },
+  { path: "/achievements", label: "Achievements", icon: Trophy },
   { path: "/settings", label: "Settings", icon: Settings },
 ];
 

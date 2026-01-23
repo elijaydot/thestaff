@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Heart, Send, Sparkles } from "lucide-react";
+import { Heart, Send, Sparkles, Share2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,14 +8,19 @@ import { ScriptureInput } from "@/components/ScriptureInput";
 import { VerseOfTheDay } from "@/components/VerseOfTheDay";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PrayerToggle } from "@/components/PrayerToggle";
+import { StreakBadge } from "@/components/StreakBadge";
+import { ShareEntryCard } from "@/components/ShareEntryCard";
+import { MilestoneCelebration } from "@/components/MilestoneCelebration";
 import { useGratitude } from "@/contexts/GratitudeContext";
+import { useAchievements, STREAK_MILESTONES, ENTRY_MILESTONES } from "@/hooks/useAchievements";
 import { getRandomEncouragement } from "@/data/verses";
 import { GratitudeCategory } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export default function TodayPage() {
-  const { addEntry, getTodayEntries, streak } = useGratitude();
+  const { addEntry, getTodayEntries, streak, entries } = useGratitude();
+  const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
   const { toast } = useToast();
   
   const [content, setContent] = useState("");
@@ -25,6 +30,11 @@ export default function TodayPage() {
   const [isPrayerRequest, setIsPrayerRequest] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [milestoneData, setMilestoneData] = useState<{
+    milestone: number;
+    type: 'streak' | 'entries';
+    isOpen: boolean;
+  } | null>(null);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -107,7 +117,7 @@ export default function TodayPage() {
     }
   }, []);
   
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!content.trim()) return;
     
     setIsSubmitting(true);
@@ -123,6 +133,41 @@ export default function TodayPage() {
       photo,
       isPrayerRequest
     );
+    
+    // Check for achievements and milestones
+    const newEntryCount = entries.length + 1;
+    const newStreak = streak.currentStreak + (streak.lastEntryDate !== format(new Date(), 'yyyy-MM-dd') ? 1 : 0);
+    
+    // Check for milestone celebrations
+    const streakMilestone = STREAK_MILESTONES.find(m => m === newStreak);
+    const entryMilestone = ENTRY_MILESTONES.find(m => m === newEntryCount);
+    
+    if (streakMilestone) {
+      setTimeout(() => {
+        setMilestoneData({ milestone: streakMilestone, type: 'streak', isOpen: true });
+      }, 500);
+    } else if (entryMilestone) {
+      setTimeout(() => {
+        setMilestoneData({ milestone: entryMilestone, type: 'entries', isOpen: true });
+      }, 500);
+    }
+    
+    // Check achievements
+    setTimeout(() => {
+      checkAndUnlockAchievements([...entries, {
+        id: 'temp',
+        date: format(new Date(), 'yyyy-MM-dd'),
+        timestamp: Date.now(),
+        content: content.trim(),
+        categories: categories.length > 0 ? categories : ['Other'],
+        scripture: scripture.trim() ? { reference: scripture.trim(), book: '', chapter: 0, verse: 0 } : undefined,
+        photo,
+        isPrayerRequest,
+        isAnswered: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }], newStreak);
+    }, 1000);
     
     // Show success
     setTimeout(() => {
@@ -244,10 +289,13 @@ export default function TodayPage() {
         {streak.currentStreak > 0 && (
           <div className="text-center py-4">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20">
-              <span className="text-accent">🔥</span>
-              <span className="font-medium text-sm">
-                {streak.currentStreak} day{streak.currentStreak !== 1 ? 's' : ''} of gratitude
-              </span>
+              <StreakBadge
+                currentStreak={streak.currentStreak}
+                longestStreak={streak.longestStreak}
+                streakShieldAvailable={isStreakShieldAvailable()}
+                onUseShield={useStreakShield}
+                showShield
+              />
             </div>
           </div>
         )}
@@ -263,18 +311,26 @@ export default function TodayPage() {
                   className="p-4 rounded-lg bg-muted/30 border border-border/30"
                 >
                   <p className="text-sm line-clamp-2">{entry.content}</p>
-                  {entry.categories.length > 0 && (
-                    <div className="flex gap-1 mt-2">
-                      {entry.categories.slice(0, 2).map((cat) => (
-                        <span
-                          key={cat}
-                          className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent"
-                        >
-                          {cat}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                  <div className="flex items-center justify-between mt-2">
+                    {entry.categories.length > 0 && (
+                      <div className="flex gap-1">
+                        {entry.categories.slice(0, 2).map((cat) => (
+                          <span
+                            key={cat}
+                            className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent"
+                          >
+                            {cat}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <ShareEntryCard entry={entry} trigger={
+                      <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs">
+                        <Share2 className="w-3 h-3" />
+                        Share
+                      </Button>
+                    } />
+                  </div>
                 </div>
               ))}
               {todayEntries.length > 3 && (
@@ -286,6 +342,16 @@ export default function TodayPage() {
           </div>
         )}
       </div>
+
+      {/* Milestone Celebration */}
+      {milestoneData && (
+        <MilestoneCelebration
+          milestone={milestoneData.milestone}
+          type={milestoneData.type}
+          isOpen={milestoneData.isOpen}
+          onClose={() => setMilestoneData(null)}
+        />
+      )}
     </div>
   );
 }

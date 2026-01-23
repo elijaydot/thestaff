@@ -60,9 +60,60 @@ export interface StreakData {
   currentStreak: number;
   longestStreak: number;
   lastEntryDate: string | null;
+  streakShieldAvailable?: boolean;
+  streakShieldUsedThisWeek?: boolean;
 }
 
 export interface VerseOfTheDay {
   text: string;
   reference: string;
+}
+
+// Achievement System Types
+export type AchievementId = 
+  | 'first_entry'
+  | 'early_bird'
+  | 'night_owl'
+  | 'week_warrior'
+  | 'month_master'
+  | 'century_club'
+  | 'year_faithful'
+  | 'category_explorer'
+  | 'scripture_scholar'
+  | 'photo_journalist'
+  | 'prayer_warrior'
+  | 'answered_prayers'
+  | 'streak_starter'
+  | 'streak_keeper'
+  | 'streak_champion'
+  | 'consistency_king'
+  | 'gratitude_guru'
+  | 'reflection_master'
+  | 'family_connector'
+  | 'season_survivor';
+
+export interface Achievement {
+  id: AchievementId;
+  name: string;
+  description: string;
+  icon: string;
+  category: 'milestone' | 'consistency' | 'special' | 'community';
+  requirement: number;
+  tier?: 'bronze' | 'silver' | 'gold' | 'platinum';
+}
+
+export interface UserAchievement {
+  id: string;
+  achievementId: AchievementId;
+  unlockedAt: string;
+  progress: number;
+}
+
+export interface GamificationData {
+  achievements: UserAchievement[];
+  totalPoints: number;
+  level: number;
+  streakShieldAvailable: boolean;
+  streakShieldUsedThisWeek: string | null; // ISO date of when used
+  milestonesReached: number[];
 }
