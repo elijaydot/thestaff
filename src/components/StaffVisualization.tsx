@@ -22,15 +22,15 @@ interface StaffVisualizationProps {
   className?: string;
 }
 
-// Category color mapping using HSL values
+// Category color mapping using more vibrant, saturated HSL values for better visibility
 const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> = {
-  'Provision': { fill: 'hsl(43, 96%, 56%)', glow: 'hsl(43, 96%, 70%)' },
-  'Relationships': { fill: 'hsl(350, 80%, 65%)', glow: 'hsl(350, 80%, 75%)' },
-  'Health': { fill: 'hsl(152, 60%, 50%)', glow: 'hsl(152, 60%, 65%)' },
-  'Spiritual Growth': { fill: 'hsl(270, 60%, 60%)', glow: 'hsl(270, 60%, 75%)' },
-  'Answered Prayer': { fill: 'hsl(200, 80%, 55%)', glow: 'hsl(200, 80%, 70%)' },
-  'Beauty in Creation': { fill: 'hsl(80, 60%, 50%)', glow: 'hsl(80, 60%, 65%)' },
-  'Other': { fill: 'hsl(38, 70%, 50%)', glow: 'hsl(38, 80%, 65%)' },
+  'Provision': { fill: 'hsl(43, 100%, 50%)', glow: 'hsl(43, 100%, 65%)' },          // Bright gold/amber
+  'Relationships': { fill: 'hsl(340, 100%, 60%)', glow: 'hsl(340, 100%, 75%)' },    // Vibrant rose
+  'Health': { fill: 'hsl(145, 80%, 45%)', glow: 'hsl(145, 80%, 60%)' },             // Rich emerald
+  'Spiritual Growth': { fill: 'hsl(280, 85%, 60%)', glow: 'hsl(280, 85%, 75%)' },   // Vibrant purple
+  'Answered Prayer': { fill: 'hsl(210, 100%, 55%)', glow: 'hsl(210, 100%, 70%)' },  // Bright blue
+  'Beauty in Creation': { fill: 'hsl(95, 75%, 50%)', glow: 'hsl(95, 75%, 65%)' },   // Lime green
+  'Other': { fill: 'hsl(38, 85%, 55%)', glow: 'hsl(38, 90%, 70%)' },                // Warm gold
 };
 
 // The main staff path (vertical shaft with curved crook at top)
@@ -156,18 +156,19 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
                         fill="rgba(30, 20, 10, 0.5)"
                       />
                       
-                      {/* Main notch groove */}
+                      {/* Main notch groove - always show category color for visibility */}
                       <rect
                         x={pos.x - notchWidth / 2}
                         y={pos.y - notchHeight / 2}
                         width={notchWidth}
                         height={notchHeight}
                         rx={1}
-                        fill={isNewest ? colors.fill : 'rgba(60, 40, 20, 0.7)'}
+                        fill={colors.fill}
                         style={{
                           filter: isNewest 
-                            ? `drop-shadow(0 0 6px ${colors.glow}) drop-shadow(0 0 2px ${colors.fill})`
-                            : 'none',
+                            ? `drop-shadow(0 0 8px ${colors.glow}) drop-shadow(0 0 3px ${colors.fill})`
+                            : `drop-shadow(0 0 3px ${colors.glow})`,
+                          opacity: isNewest ? 1 : 0.9,
                         }}
                       />
                       
@@ -282,15 +283,18 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
           )}
         </div>
 
-        {/* Category Legend */}
-        <div className="mt-4 flex flex-wrap justify-center gap-2 max-w-xs">
+        {/* Category Legend - with larger color indicators */}
+        <div className="mt-4 flex flex-wrap justify-center gap-3 max-w-sm">
           {Object.entries(categoryColors).slice(0, 6).map(([category, colors]) => (
-            <div key={category} className="flex items-center gap-1">
+            <div key={category} className="flex items-center gap-1.5">
               <span 
-                className="w-2.5 h-2.5 rounded-full" 
-                style={{ backgroundColor: colors.fill }}
+                className="w-3.5 h-3.5 rounded-full shadow-sm" 
+                style={{ 
+                  backgroundColor: colors.fill,
+                  boxShadow: `0 0 4px ${colors.glow}`,
+                }}
               />
-              <span className="text-xs text-muted-foreground">{category}</span>
+              <span className="text-xs text-muted-foreground font-medium">{category}</span>
             </div>
           ))}
         </div>

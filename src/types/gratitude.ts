@@ -32,6 +32,8 @@ export interface GratitudeEntry {
 
 export type StaffDesign = 'classic' | 'minimalist' | 'ornate';
 
+export type BibleVersion = "ESV" | "NIV" | "KJV" | "NKJV" | "NLT" | "NASB" | "MSG" | "AMP" | "AMPC" | "TPT";
+
 export interface UserSettings {
   notifications: {
     enabled: boolean;
@@ -43,6 +45,11 @@ export interface UserSettings {
     theme: 'light' | 'dark' | 'auto';
     fontSize: 'small' | 'medium' | 'large';
     staffDesign: StaffDesign;
+    accentColor?: string; // HSL values like "38 70% 50%"
+  };
+  scripture: {
+    preferredVersion: BibleVersion;
+    showVerseOfTheDay: boolean;
   };
   privacy: {
     exportFormat: 'json' | 'pdf';

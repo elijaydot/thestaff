@@ -30,14 +30,16 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { StaffDesignSelector, StaffDesign } from "@/components/StaffDesignSelector";
 import { StaffLogo } from "@/components/StaffLogo";
+import { ColorPicker } from "@/components/ColorPicker";
+import { ProfileSection } from "@/components/ProfileSection";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { exportToPdf } from "@/lib/pdfExport";
+import { BibleVersion } from "@/types/gratitude";
 
 const DAYS_OF_WEEK = [
   { value: 0, label: "Sun" },
@@ -49,13 +51,17 @@ const DAYS_OF_WEEK = [
   { value: 6, label: "Sat" },
 ];
 
-const BIBLE_TRANSLATIONS = [
+const BIBLE_TRANSLATIONS: { value: BibleVersion; label: string }[] = [
   { value: "ESV", label: "ESV (English Standard Version)" },
   { value: "NIV", label: "NIV (New International Version)" },
   { value: "KJV", label: "KJV (King James Version)" },
   { value: "NKJV", label: "NKJV (New King James Version)" },
   { value: "NLT", label: "NLT (New Living Translation)" },
   { value: "NASB", label: "NASB (New American Standard)" },
+  { value: "MSG", label: "MSG (The Message)" },
+  { value: "AMP", label: "AMP (Amplified Bible)" },
+  { value: "AMPC", label: "AMPC (Amplified Classic)" },
+  { value: "TPT", label: "TPT (The Passion Translation)" },
 ];
 
 export default function SettingsPage() {
@@ -66,6 +72,16 @@ export default function SettingsPage() {
   
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+
+  // Apply accent color to CSS custom property
+  useEffect(() => {
+    const accentColor = settings.appearance.accentColor || '38 70% 50%';
+    document.documentElement.style.setProperty('--accent', accentColor);
+    document.documentElement.style.setProperty('--ring', accentColor);
+    document.documentElement.style.setProperty('--gold-glow', accentColor);
+    document.documentElement.style.setProperty('--staff-mark', accentColor);
+  }, [settings.appearance.accentColor]);
+
   // Schedule notifications when settings change
   useEffect(() => {
     if (settings.notifications.enabled && permission === 'granted') {
@@ -122,6 +138,22 @@ export default function SettingsPage() {
     }
   };
 
+  const handleAccentColorChange = (color: string) => {
+    updateSettings({
+      appearance: { ...settings.appearance, accentColor: color }
+    });
+  };
+
+  const handleBibleVersionChange = (version: BibleVersion) => {
+    updateSettings({
+      scripture: { ...settings.scripture, preferredVersion: version }
+    });
+    toast({
+      title: "Bible version updated",
+      description: `Verse of the Day will now display in ${version}`,
+    });
+  };
+
   const toggleSabbathDay = (day: number) => {
     const currentDays = settings.notifications.sabbathDays || [];
     const newDays = currentDays.includes(day)
@@ -149,6 +181,18 @@ export default function SettingsPage() {
       </header>
       
       <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
+        {/* Profile Section - Only show when logged in */}
+        {user && (
+          <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+            <div className="flex items-center gap-3 mb-4">
+              <User className="w-5 h-5 text-accent" />
+              <h2 className="font-display text-lg font-semibold">Your Profile</h2>
+            </div>
+            
+            <ProfileSection />
+          </section>
+        )}
+
         {/* Notifications Section */}
         <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
           <div className="flex items-center gap-3 mb-4">
@@ -289,6 +333,16 @@ export default function SettingsPage() {
               ))}
             </div>
           </div>
+
+          {/* Accent Color Picker */}
+          <div className="pt-4 border-t border-border/30 space-y-3">
+            <Label className="font-medium">Accent Color</Label>
+            <p className="text-sm text-muted-foreground">Customize the accent color throughout the app</p>
+            <ColorPicker
+              value={settings.appearance.accentColor || '38 70% 50%'}
+              onChange={handleAccentColorChange}
+            />
+          </div>
           
           {/* Staff Design Selection */}
           <div className="pt-4 border-t border-border/30 space-y-3">
@@ -336,8 +390,12 @@ export default function SettingsPage() {
           <div className="space-y-4">
             <div>
               <Label className="font-medium">Preferred Bible Translation</Label>
-              <Select defaultValue="ESV">
-                <SelectTrigger className="w-full mt-2">
+              <p className="text-sm text-muted-foreground mb-2">Choose your preferred version for the Verse of the Day</p>
+              <Select 
+                value={settings.scripture?.preferredVersion || "ESV"}
+                onValueChange={(value) => handleBibleVersionChange(value as BibleVersion)}
+              >
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -357,7 +415,14 @@ export default function SettingsPage() {
                 <Label className="font-medium">Verse of the Day</Label>
                 <p className="text-sm text-muted-foreground">Show daily scripture on home page</p>
               </div>
-              <Switch defaultChecked />
+              <Switch 
+                checked={settings.scripture?.showVerseOfTheDay ?? true}
+                onCheckedChange={(checked) => 
+                  updateSettings({
+                    scripture: { ...settings.scripture, showVerseOfTheDay: checked }
+                  })
+                }
+              />
             </div>
             
             <Link
@@ -436,51 +501,14 @@ export default function SettingsPage() {
           </p>
         </section>
         
-        {/* Account Section */}
-        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <User className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Account</h2>
-          </div>
-          
-          {user ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border/30">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
-                    <User className="w-5 h-5 text-accent" />
-                  </div>
-                  <div>
-                    <p className="font-medium">{user.email}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Cloud className="w-3 h-3" />
-                      {syncing ? "Syncing..." : "Synced to cloud"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                  <p className="text-2xl font-display font-bold">{entries.length}</p>
-                  <p className="text-xs text-muted-foreground">Entries</p>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                  <p className="text-2xl font-display font-bold text-green-500">✓</p>
-                  <p className="text-xs text-muted-foreground">Backed up</p>
-                </div>
-              </div>
-              
-              <Button
-                variant="outline"
-                className="w-full justify-start gap-2"
-                onClick={signOut}
-              >
-                <LogOut className="w-4 h-4" />
-                Sign Out
-              </Button>
+        {/* Account Section - Only show sign in/out, not profile */}
+        {!user && (
+          <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+            <div className="flex items-center gap-3 mb-4">
+              <User className="w-5 h-5 text-accent" />
+              <h2 className="font-display text-lg font-semibold">Account</h2>
             </div>
-          ) : (
+            
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 Sign in to sync your gratitude entries across all your devices.
@@ -492,8 +520,42 @@ export default function SettingsPage() {
                 </Button>
               </Link>
             </div>
-          )}
-        </section>
+          </section>
+        )}
+
+        {/* Sync Status for logged in users */}
+        {user && (
+          <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+            <div className="flex items-center gap-3 mb-4">
+              <Cloud className="w-5 h-5 text-accent" />
+              <h2 className="font-display text-lg font-semibold">Sync & Account</h2>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                <p className="text-2xl font-display font-bold">{entries.length}</p>
+                <p className="text-xs text-muted-foreground">Entries</p>
+              </div>
+              <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                <p className="text-2xl font-display font-bold text-green-500">
+                  {syncing ? "..." : "✓"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {syncing ? "Syncing" : "Backed up"}
+                </p>
+              </div>
+            </div>
+            
+            <Button
+              variant="outline"
+              className="w-full justify-start gap-2"
+              onClick={signOut}
+            >
+              <LogOut className="w-4 h-4" />
+              Sign Out
+            </Button>
+          </section>
+        )}
         
         {/* About Section */}
         <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">

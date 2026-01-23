@@ -16,6 +16,11 @@ const DEFAULT_SETTINGS: UserSettings = {
     theme: 'auto',
     fontSize: 'medium',
     staffDesign: 'classic',
+    accentColor: '38 70% 50%',
+  },
+  scripture: {
+    preferredVersion: 'ESV',
+    showVerseOfTheDay: true,
   },
   privacy: {
     exportFormat: 'json',
@@ -87,6 +92,7 @@ export function useCloudSync() {
       setSettings({
         notifications: data.notifications as UserSettings['notifications'] || DEFAULT_SETTINGS.notifications,
         appearance: data.appearance as UserSettings['appearance'] || DEFAULT_SETTINGS.appearance,
+        scripture: (data as any).scripture as UserSettings['scripture'] || DEFAULT_SETTINGS.scripture,
         privacy: DEFAULT_SETTINGS.privacy,
       });
     }

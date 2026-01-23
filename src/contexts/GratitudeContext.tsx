@@ -15,6 +15,11 @@ const DEFAULT_SETTINGS: UserSettings = {
     theme: 'auto',
     fontSize: 'medium',
     staffDesign: 'classic',
+    accentColor: '38 70% 50%',
+  },
+  scripture: {
+    preferredVersion: 'ESV',
+    showVerseOfTheDay: true,
   },
   privacy: {
     exportFormat: 'json',

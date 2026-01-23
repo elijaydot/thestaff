@@ -32,9 +32,9 @@ export default function TodayPage() {
   const todayEntries = getTodayEntries();
   const today = format(new Date(), "EEEE, MMMM d, yyyy");
   
-  // Auto-save draft every 30 seconds
+  // Auto-save draft immediately on every change (debounced to 500ms)
   useEffect(() => {
-    if (content) {
+    if (content || categories.length > 0 || scripture || photo || isPrayerRequest) {
       draftTimeoutRef.current = setTimeout(() => {
         localStorage.setItem('gratitude_draft', JSON.stringify({
           content,
@@ -44,13 +44,46 @@ export default function TodayPage() {
           isPrayerRequest,
           savedAt: Date.now()
         }));
-      }, 30000);
+      }, 500); // Save after 500ms of inactivity
     }
     
     return () => {
       if (draftTimeoutRef.current) {
         clearTimeout(draftTimeoutRef.current);
       }
+    };
+  }, [content, categories, scripture, photo, isPrayerRequest]);
+  
+  // Also save immediately when user leaves/closes the page
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (content || categories.length > 0 || scripture || photo || isPrayerRequest) {
+        localStorage.setItem('gratitude_draft', JSON.stringify({
+          content,
+          categories,
+          scripture,
+          photo,
+          isPrayerRequest,
+          savedAt: Date.now()
+        }));
+      }
+    };
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    window.addEventListener('pagehide', handleBeforeUnload);
+    
+    // Also save on visibility change (when app goes to background on mobile)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        handleBeforeUnload();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      window.removeEventListener('pagehide', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [content, categories, scripture, photo, isPrayerRequest]);
   
