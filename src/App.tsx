@@ -14,6 +14,7 @@ import PrayersPage from "./pages/Prayers";
 import SettingsPage from "./pages/Settings";
 import FamilyPage from "./pages/Family";
 import AchievementsPage from "./pages/Achievements";
+import InsightsPage from "./pages/Insights";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -112,6 +113,15 @@ function AppRoutes() {
             <GratitudeProvider>
               <AppLayout>
                 <AchievementsPage />
+              </AppLayout>
+            </GratitudeProvider>
+          </ProtectedRoute>
+        } />
+        <Route path="/insights" element={
+          <ProtectedRoute>
+            <GratitudeProvider>
+              <AppLayout>
+                <InsightsPage />
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>

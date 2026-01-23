@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Users, Plus, Copy, LogOut, Trash2, UserPlus, ChevronRight, Crown } from "lucide-react";
+import { Users, Plus, Copy, LogOut, Trash2, UserPlus, ChevronRight, Crown, Trophy } from "lucide-react";
 import { useGroups, Group, GroupMember } from "@/hooks/useGroups";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { GroupLeaderboard } from "@/components/family/GroupLeaderboard";
 
 export default function FamilyPage() {
   const { groups, loading, createGroup, joinGroup, leaveGroup, deleteGroup, getGroupMembers } = useGroups();
@@ -175,85 +177,108 @@ export default function FamilyPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {groups.map((group) => (
-              <div
-                key={group.id}
-                className="parchment-bg rounded-xl border border-border/30 p-4"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-display font-semibold text-lg">{group.name}</h3>
-                      {group.isOwner && (
-                        <Crown className="w-4 h-4 text-accent" />
+          <Tabs defaultValue="groups" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="groups" className="gap-2">
+                <Users className="w-4 h-4" />
+                Groups
+              </TabsTrigger>
+              <TabsTrigger value="leaderboard" className="gap-2">
+                <Trophy className="w-4 h-4" />
+                Leaderboard
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="groups" className="mt-4 space-y-3">
+              {groups.map((group) => (
+                <div
+                  key={group.id}
+                  className="parchment-bg rounded-xl border border-border/30 p-4"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-display font-semibold text-lg">{group.name}</h3>
+                        {group.isOwner && (
+                          <Crown className="w-4 h-4 text-accent" />
+                        )}
+                      </div>
+                      {group.description && (
+                        <p className="text-sm text-muted-foreground mt-1">{group.description}</p>
                       )}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {group.memberCount} member{group.memberCount !== 1 ? 's' : ''}
+                      </p>
                     </div>
-                    {group.description && (
-                      <p className="text-sm text-muted-foreground mt-1">{group.description}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground mt-2">
-                      {group.memberCount} member{group.memberCount !== 1 ? 's' : ''}
-                    </p>
+                    
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleViewMembers(group)}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
                   </div>
                   
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleViewMembers(group)}
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </Button>
-                </div>
-                
-                {/* Invite Code (Owner only) */}
-                {group.isOwner && (
-                  <div className="mt-4 pt-4 border-t border-border/30">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1 bg-muted/30 rounded-lg px-3 py-2 font-mono text-sm">
-                        {group.invite_code}
+                  {/* Invite Code (Owner only) */}
+                  {group.isOwner && (
+                    <div className="mt-4 pt-4 border-t border-border/30">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 bg-muted/30 rounded-lg px-3 py-2 font-mono text-sm">
+                          {group.invite_code}
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => copyInviteCode(group.invite_code)}
+                        >
+                          <Copy className="w-4 h-4" />
+                        </Button>
                       </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Share this code with family to let them join
+                      </p>
+                    </div>
+                  )}
+                  
+                  {/* Actions */}
+                  <div className="mt-4 pt-4 border-t border-border/30 flex gap-2">
+                    {group.isOwner ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="gap-1"
+                        onClick={() => deleteGroup(group.id)}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Delete Group
+                      </Button>
+                    ) : (
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => copyInviteCode(group.invite_code)}
+                        className="gap-1"
+                        onClick={() => leaveGroup(group.id)}
                       >
-                        <Copy className="w-4 h-4" />
+                        <LogOut className="w-3 h-3" />
+                        Leave Group
                       </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Share this code with family to let them join
-                    </p>
+                    )}
                   </div>
-                )}
-                
-                {/* Actions */}
-                <div className="mt-4 pt-4 border-t border-border/30 flex gap-2">
-                  {group.isOwner ? (
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="gap-1"
-                      onClick={() => deleteGroup(group.id)}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Delete Group
-                    </Button>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1"
-                      onClick={() => leaveGroup(group.id)}
-                    >
-                      <LogOut className="w-3 h-3" />
-                      Leave Group
-                    </Button>
-                  )}
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </TabsContent>
+            
+            <TabsContent value="leaderboard" className="mt-4 space-y-4">
+              {groups.map((group) => (
+                <GroupLeaderboard 
+                  key={group.id}
+                  groupId={group.id}
+                  groupName={group.name}
+                />
+              ))}
+            </TabsContent>
+          </Tabs>
         )}
         
         {/* Scripture */}
