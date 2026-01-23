@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Share2, Download, Twitter, Facebook, Copy, Check, X, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -36,7 +36,6 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
   const [open, setOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(CARD_THEMES[0]);
   const [copied, setCopied] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
 
   const formatDate = (dateStr: string) => {
     return format(new Date(dateStr), 'MMMM d, yyyy');
@@ -67,31 +66,17 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
   };
 
   const downloadAsImage = useCallback(async () => {
-    if (!cardRef.current) return;
-
-    try {
-      // Use html2canvas dynamically
-      const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(cardRef.current, {
-        scale: 2,
-        backgroundColor: null,
-        useCORS: true,
-      });
-      
-      const link = document.createElement('a');
-      link.download = `gratitude-${entry.date}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      
-      toast({ title: "Image downloaded!" });
-    } catch (error) {
-      toast({ 
-        title: "Download failed", 
-        description: "Could not generate image",
-        variant: "destructive" 
-      });
-    }
-  }, [entry.date, toast]);
+    // Create a simple text-based download since html2canvas causes React conflicts
+    const text = `"${entry.content}"\n\n${entry.categories.map(c => categoryEmojis[c]).join(' ')}\n\n— ${formatDate(entry.date)}\n\n#Gratitude #TheStaff`;
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `gratitude-${entry.date}.txt`;
+    link.href = url;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Text file downloaded!" });
+  }, [entry.content, entry.categories, entry.date, toast]);
 
   const nativeShare = async () => {
     if (navigator.share) {
@@ -144,7 +129,6 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
 
         {/* Card Preview */}
         <div
-          ref={cardRef}
           className={cn(
             "rounded-xl p-6 space-y-4 transition-all",
             selectedTheme.bg

@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Sparkles, Share2, X } from "lucide-react";
-import confetti from 'canvas-confetti';
 
 interface MilestoneCelebrationProps {
   milestone: number;
@@ -32,6 +31,24 @@ const entryMessages: Record<number, { title: string; message: string; emoji: str
   1000: { title: "Gratitude Legend!", emoji: "👑", message: "1000 entries! You've built a monument of blessings." },
 };
 
+// Simple CSS confetti animation component
+function ConfettiPiece({ delay, left }: { delay: number; left: number }) {
+  const colors = ['#FFD700', '#FFA500', '#FF6347', '#9B59B6', '#3498DB', '#2ECC71'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  
+  return (
+    <div
+      className="absolute w-2 h-2 rounded-sm animate-confetti"
+      style={{
+        left: `${left}%`,
+        backgroundColor: color,
+        animationDelay: `${delay}ms`,
+        top: '-10px',
+      }}
+    />
+  );
+}
+
 export function MilestoneCelebration({ milestone, type, isOpen, onClose }: MilestoneCelebrationProps) {
   const [showConfetti, setShowConfetti] = useState(false);
   
@@ -43,49 +60,37 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
   };
 
   useEffect(() => {
-    if (isOpen && !showConfetti) {
+    if (isOpen) {
       setShowConfetti(true);
-      
-      // Fire confetti
-      const duration = 3000;
-      const end = Date.now() + duration;
-
-      const frame = () => {
-        confetti({
-          particleCount: 3,
-          angle: 60,
-          spread: 55,
-          origin: { x: 0 },
-          colors: ['#FFD700', '#FFA500', '#FF6347', '#9B59B6']
-        });
-        confetti({
-          particleCount: 3,
-          angle: 120,
-          spread: 55,
-          origin: { x: 1 },
-          colors: ['#FFD700', '#FFA500', '#FF6347', '#9B59B6']
-        });
-
-        if (Date.now() < end) {
-          requestAnimationFrame(frame);
-        }
-      };
-      
-      frame();
+      const timer = setTimeout(() => setShowConfetti(false), 3000);
+      return () => clearTimeout(timer);
     }
-  }, [isOpen, showConfetti]);
+  }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={() => onClose()}>
-      <DialogContent className="max-w-sm text-center border-accent/50">
+      <DialogContent className="max-w-sm text-center border-accent/50 overflow-hidden">
+        {/* CSS Confetti */}
+        {showConfetti && (
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            {Array.from({ length: 30 }).map((_, i) => (
+              <ConfettiPiece 
+                key={i} 
+                delay={i * 100} 
+                left={Math.random() * 100} 
+              />
+            ))}
+          </div>
+        )}
+
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 text-muted-foreground hover:text-foreground"
+          className="absolute right-4 top-4 text-muted-foreground hover:text-foreground z-10"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="py-6 space-y-4">
+        <div className="py-6 space-y-4 relative z-10">
           {/* Animated emoji */}
           <div className="text-6xl animate-bounce">
             {data.emoji}
