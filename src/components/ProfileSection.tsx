@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Camera, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,11 +23,11 @@ export function ProfileSection({ className }: ProfileSectionProps) {
   const [isSaving, setIsSaving] = useState(false);
 
   // Load profile on mount
-  useState(() => {
+  useEffect(() => {
     if (user) {
       loadProfile();
     }
-  });
+  }, [user]);
 
   const loadProfile = async () => {
     if (!user) return;
