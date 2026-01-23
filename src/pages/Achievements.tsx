@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Trophy, Flame, Target, Star, Users, Sparkles, ChevronRight, Shield } from "lucide-react";
+import { useMemo } from "react";
+import { Trophy, Flame, Target, Star, Users, Sparkles, ChevronRight } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAchievements, ACHIEVEMENTS } from "@/hooks/useAchievements";
 import { AchievementBadge } from "@/components/AchievementBadge";
