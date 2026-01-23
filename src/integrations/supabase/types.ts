@@ -211,6 +211,18 @@ export type Database = {
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      get_group_leaderboard: {
+        Args: { p_group_id: string }
+        Returns: {
+          avatar_url: string
+          current_streak: number
+          display_name: string
+          entries_this_month: number
+          entries_this_week: number
+          total_entries: number
+          user_id: string
+        }[]
+      }
       is_group_member: { Args: { group_uuid: string }; Returns: boolean }
       is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
     }
