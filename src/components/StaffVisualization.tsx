@@ -43,6 +43,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
   const pathRef = useRef<SVGPathElement>(null);
   const [pathLength, setPathLength] = useState(0);
   const [markerPositions, setMarkerPositions] = useState<{ x: number; y: number }[]>([]);
+  const [animateTrace, setAnimateTrace] = useState(false);
 
   // Sort entries chronologically (oldest first)
   const sortedEntries = useMemo(() => {
@@ -56,6 +57,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
   useEffect(() => {
     if (pathRef.current) {
       setPathLength(pathRef.current.getTotalLength());
+      setTimeout(() => setAnimateTrace(true), 100);
     }
   }, []);
 
@@ -118,6 +120,25 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               width="666" 
               height="1000"
             />
+            
+            {/* Animated Trace Path */}
+            {pathLength > 0 && (
+              <path
+                d={STAFF_PATH}
+                fill="none"
+                stroke="hsl(43, 100%, 50%)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="pointer-events-none"
+                style={{
+                  strokeDasharray: pathLength,
+                  strokeDashoffset: animateTrace ? 0 : pathLength,
+                  opacity: animateTrace ? 0 : 0.6,
+                  transition: 'stroke-dashoffset 2.5s ease-out, opacity 1s ease-out 2s',
+                  filter: 'drop-shadow(0 0 4px hsl(43, 100%, 60%))'
+                }}
+              />
+            )}
             
             {/* Markers rendered as carved notches */}
             {markerPositions.map((pos, index) => {
