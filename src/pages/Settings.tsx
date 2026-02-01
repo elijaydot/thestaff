@@ -20,7 +20,8 @@ import {
   Heart,
   FileText,
   MessageSquare,
-  Loader2
+  Loader2,
+  PartyPopper
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,6 +41,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
 import { exportToPdf } from "@/lib/pdfExport";
 import { BibleVersion } from "@/types/gratitude";
+import { CelebrationType } from "@/components/GoalCelebration";
 
 const DAYS_OF_WEEK = [
   { value: 0, label: "Sun" },
@@ -72,6 +74,10 @@ export default function SettingsPage() {
   
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+
+  const [goalAnimation, setGoalAnimation] = useState<CelebrationType>(
+    (localStorage.getItem('gratitudeGoalAnimation') as CelebrationType) || 'confetti'
+  );
 
   // Apply accent color to CSS custom property
   useEffect(() => {
@@ -163,6 +169,12 @@ export default function SettingsPage() {
     updateSettings({
       notifications: { ...settings.notifications, sabbathDays: newDays }
     });
+  };
+
+  const handleAnimationChange = (value: CelebrationType) => {
+    setGoalAnimation(value);
+    localStorage.setItem('gratitudeGoalAnimation', value);
+    toast({ title: "Saved", description: "Celebration style updated." });
   };
 
   return (
@@ -375,6 +387,29 @@ export default function SettingsPage() {
                 <SelectItem value="small">Small</SelectItem>
                 <SelectItem value="medium">Medium</SelectItem>
                 <SelectItem value="large">Large</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Goal Celebration Settings */}
+          <div className="pt-4 border-t border-border/30 space-y-3">
+            <Label className="font-medium flex items-center gap-2">
+              <PartyPopper className="w-4 h-4 text-accent" />
+              Goal Celebration
+            </Label>
+            <p className="text-sm text-muted-foreground">Choose how to celebrate reaching your daily goal</p>
+            <Select 
+              value={goalAnimation}
+              onValueChange={(value) => handleAnimationChange(value as CelebrationType)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="confetti">🎉 Confetti Explosion</SelectItem>
+                <SelectItem value="sparkles">✨ Gentle Sparkles</SelectItem>
+                <SelectItem value="simple">🏆 Simple Dialog</SelectItem>
+                <SelectItem value="none">🚫 No Animation</SelectItem>
               </SelectContent>
             </Select>
           </div>

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { format, parseISO, startOfMonth, endOfMonth, subMonths } from "date-fns";
-import { Heart, Sparkles, TrendingUp, Calendar, Award, HandHeart } from "lucide-react";
+import { Heart, Sparkles, TrendingUp, Calendar, Award, HandHeart, Share2 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,6 +10,7 @@ import {
   SeasonsAnalysis,
   GratitudeThemes,
 } from "@/components/reflect";
+import { useWebShare } from "@/hooks/useWebShare";
 
 export default function ReflectPage() {
   const { 
@@ -20,6 +21,7 @@ export default function ReflectPage() {
     addEntry 
   } = useGratitude();
   const navigate = useNavigate();
+  const { share } = useWebShare();
 
   // Consistency score (entries per day this month)
   const consistencyData = useMemo(() => {
@@ -89,6 +91,14 @@ export default function ReflectPage() {
     );
   };
 
+  const handleShareConsistency = () => {
+    share({
+      title: 'My Gratitude Consistency',
+      text: `I've been ${consistencyData.percentage}% consistent with my gratitude journaling this month on The Staff!`,
+      url: window.location.href
+    });
+  };
+
   return (
     <div className="min-h-full">
       {/* Header */}
@@ -122,7 +132,13 @@ export default function ReflectPage() {
 
             {/* Stats Overview Cards */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
+              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center relative group">
+                <button 
+                  onClick={handleShareConsistency}
+                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-accent"
+                >
+                  <Share2 className="w-3 h-3" />
+                </button>
                 <Calendar className="w-5 h-5 text-accent mx-auto mb-2" />
                 <p className="text-2xl font-display font-bold">{consistencyData.percentage}%</p>
                 <p className="text-xs text-muted-foreground">This month's consistency</p>

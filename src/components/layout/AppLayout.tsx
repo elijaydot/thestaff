@@ -26,7 +26,7 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 
 // Secondary items shown in "More" menu on mobile
 const SECONDARY_NAV_ITEMS: NavItem[] = [
-  { path: "/insights", label: "AI Insights", icon: Sparkles },
+  { path: "/insights", label: "Insights", icon: Sparkles },
   { path: "/prayers", label: "Prayers", icon: HandHeart },
   { path: "/family", label: "Family", icon: Users },
   { path: "/achievements", label: "Achievements", icon: Trophy },

@@ -233,7 +233,185 @@ export const GRATITUDE_VERSES_DATA: VerseData[] = [
       AMPC: "O give thanks to the Lord, for He is good; for His mercy and loving-kindness endure forever!",
       TPT: "O give thanks to the Lord, for he is good; for his mercy endures forever!"
     }
+  },
+  {
+    reference: "Psalm 34:1",
+    versions: {
+      ESV: "I will bless the Lord at all times; his praise shall continually be in my mouth.",
+      NIV: "I will extol the Lord at all times; his praise will always be on my lips.",
+      KJV: "I will bless the Lord at all times: his praise shall continually be in my mouth.",
+      NKJV: "I will bless the Lord at all times; His praise shall continually be in my mouth.",
+      NLT: "I will praise the Lord at all times. I will constantly speak his praises.",
+      NASB: "I will bless the Lord at all times; His praise shall continually be in my mouth.",
+      MSG: "I bless God every chance I get; my lungs expand with his praise.",
+      AMP: "I will bless the Lord at all times; His praise shall continually be in my mouth.",
+      AMPC: "I will bless the Lord at all times; His praise shall continually be in my mouth.",
+      TPT: "Lord! I'm bursting with joy over what you've done for me! My lips are full of perpetual praise."
+    }
+  },
+  {
+    reference: "Psalm 118:1",
+    versions: {
+      ESV: "Oh give thanks to the Lord, for he is good; for his steadfast love endures forever!",
+      NIV: "Give thanks to the Lord, for he is good; his love endures forever.",
+      KJV: "O give thanks unto the Lord; for he is good: because his mercy endureth for ever.",
+      NKJV: "Oh, give thanks to the Lord, for He is good! For His mercy endures forever.",
+      NLT: "Give thanks to the Lord, for he is good! His faithful love endures forever.",
+      NASB: "Give thanks to the Lord, for He is good; For His lovingkindness is everlasting.",
+      MSG: "Thank God because he's good, because his love never quits.",
+      AMP: "O give thanks to the Lord, for He is good; For His lovingkindness endures forever.",
+      AMPC: "O give thanks to the Lord, for He is good; for His mercy and loving-kindness endure forever!",
+      TPT: "Keep on giving your thanks to God, for he is so good! His constant, tender love lasts forever!"
+    }
+  },
+  {
+    reference: "Hebrews 12:28",
+    versions: {
+      ESV: "Therefore let us be grateful for receiving a kingdom that cannot be shaken, and thus let us offer to God acceptable worship, with reverence and awe.",
+      NIV: "Therefore, since we are receiving a kingdom that cannot be shaken, let us be thankful, and so worship God acceptably with reverence and awe.",
+      KJV: "Wherefore we receiving a kingdom which cannot be moved, let us have grace, whereby we may serve God acceptably with reverence and godly fear.",
+      NKJV: "Therefore, since we are receiving a kingdom which cannot be shaken, let us have grace, by which we may serve God acceptably with reverence and godly fear.",
+      NLT: "Since we are receiving a Kingdom that is unshakable, let us be thankful and please God by worshiping him with holy fear and awe.",
+      NASB: "Therefore, since we receive a kingdom which cannot be shaken, let’s show gratitude, by which we may offer to God an acceptable service with reverence and awe.",
+      MSG: "Do you see what we've got? An unshakable kingdom! And do you see how thankful we must be? Not only thankful, but brimming with worship, deeply reverent before God.",
+      AMP: "Therefore, since we receive a kingdom which cannot be shaken, let us show gratitude, and offer to God pleasing service and acceptable worship with reverence and awe.",
+      AMPC: "Let us therefore, receiving a kingdom that is firm and stable and cannot be shaken, offer to God pleasing service and acceptable worship, with modesty and pious care and godly fear and awe.",
+      TPT: "Since we are receiving our rights to an unshakable kingdom we should be extremely thankful and offer God the purest worship that delights his heart as we lay down our lives in absolute surrender, filled with awe."
+    }
+  },
+  {
+    reference: "Psalm 95:2",
+    versions: {
+      ESV: "Let us come into his presence with thanksgiving; let us make a joyful noise to him with songs of praise!",
+      NIV: "Let us come before him with thanksgiving and extol him with music and song.",
+      KJV: "Let us come before his presence with thanksgiving, and make a joyful noise unto him with psalms.",
+      NKJV: "Let us come before His presence with thanksgiving; Let us shout joyfully to Him with psalms.",
+      NLT: "Let us come to him with thanksgiving. Let us sing psalms of praise to him.",
+      NASB: "Let’s come before His presence with a song of thanksgiving; Let’s shout joyfully to Him in songs.",
+      MSG: "Let's march into his presence singing praises, lifting the rafters with our hymns!",
+      AMP: "Let us come before His presence with a song of thanksgiving; Let us shout joyfully to Him with songs.",
+      AMPC: "Let us come before His presence with thanksgiving; let us make a joyful noise to Him with songs of praise!",
+      TPT: "We can pass through his open gates with the password of praise. Come right into his presence with thanksgiving."
+    }
+  },
+  {
+    reference: "Isaiah 12:4",
+    versions: {
+      ESV: "And you will say in that day: 'Give thanks to the Lord, call upon his name, make known his deeds among the peoples, proclaim that his name is exalted.'",
+      NIV: "In that day you will say: 'Give thanks to the Lord, call on his name; make known among the nations what he has done, and proclaim that his name is exalted.'",
+      KJV: "And in that day shall ye say, Praise the Lord, call upon his name, declare his doings among the people, make mention that his name is exalted.",
+      NKJV: "And in that day you will say: 'Praise the Lord, call upon His name; Declare His deeds among the peoples, Make mention that His name is exalted.'",
+      NLT: "In that wonderful day you will sing: 'Thank the Lord! Praise his name! Tell the nations what he has done. Let them know how mighty he is!'",
+      NASB: "And on that day you will say, 'Give thanks to the Lord, call on His name. Make known His deeds among the peoples; Make them remember that His name is exalted.'",
+      MSG: "And you'll say in that day, 'Give thanks to God. Call out his name. Ask him anything! Shout to the nations, tell them what he's done, spread the news of his great reputation!'",
+      AMP: "And in that day you will say, 'Give thanks to the Lord, call on His name. Make His deeds known among the peoples; Proclaim that His name is exalted.'",
+      AMPC: "And in that day you will say, Give thanks to the Lord, call upon His name and by means of His name [in solemn prayer]; declare and make known His deeds among the peoples of the earth, proclaim that His name is exalted!",
+      TPT: "And in that day you will say, 'Give thanks to Yahweh! Call on his name! Make known his mighty deeds among the nations! Make them remember that his name is exalted!'"
+    }
+  },
+  {
+    reference: "Philemon 1:4",
+    versions: {
+      ESV: "I thank my God always when I remember you in my prayers.",
+      NIV: "I always thank my God as I remember you in my prayers.",
+      KJV: "I thank my God, making mention of thee always in my prayers.",
+      NKJV: "I thank my God, making mention of you always in my prayers.",
+      NLT: "I always thank my God when I pray for you.",
+      NASB: "I thank my God always, making mention of you in my prayers.",
+      MSG: "Every time your name comes up in my prayers, I say, 'Oh, thank you, God!'",
+      AMP: "I thank my God always, making mention of you in my prayers.",
+      AMPC: "I give thanks to my God for you always, making mention of you in my prayers.",
+      TPT: "I am always thanking my God when I pray for you."
+    }
+  },
+  {
+    reference: "Psalm 147:7",
+    versions: {
+      ESV: "Sing to the Lord with thanksgiving; make melody to our God on the lyre!",
+      NIV: "Sing to the Lord with grateful praise; make music to our God on the harp.",
+      KJV: "Sing unto the Lord with thanksgiving; sing praise upon the harp unto our God.",
+      NKJV: "Sing to the Lord with thanksgiving; Sing praises on the harp to our God.",
+      NLT: "Sing out your thanks to the Lord; sing praises to our God with a harp.",
+      NASB: "Sing to the Lord with thanksgiving; Sing praises to our God on the lyre.",
+      MSG: "Sing to God a thanksgiving hymn, play the harp for our God.",
+      AMP: "Sing to the Lord with thanksgiving; Sing praises to our God on the lyre.",
+      AMPC: "Sing to the Lord with thanksgiving; sing praises to our God on the lyre or harp.",
+      TPT: "Break out with a song of thanksgiving to the Lord! Sing your praise with music to our God."
+    }
+  },
+  {
+    reference: "Psalm 30:4",
+    versions: {
+      ESV: "Sing praises to the Lord, O you his saints, and give thanks to his holy name.",
+      NIV: "Sing the praises of the Lord, you his faithful people; praise his holy name.",
+      KJV: "Sing unto the Lord, O ye saints of his, and give thanks at the remembrance of his holiness.",
+      NKJV: "Sing praise to the Lord, You saints of His, And give thanks at the remembrance of His holy name.",
+      NLT: "Sing to the Lord, all you godly ones! Praise his holy name.",
+      NASB: "Sing praise to the Lord, you His godly ones, And give thanks to His holy name.",
+      MSG: "All you saints! Sing your hearts out to God! Thank him to his face!",
+      AMP: "Sing praise to the Lord, O you His godly ones, And give thanks to His holy name.",
+      AMPC: "Sing to the Lord, O you saints of His, and give thanks at the remembrance of His holy name.",
+      TPT: "Sing to the Lord, all you godly ones! Praise his holy name."
+    }
+  },
+  {
+    reference: "Psalm 69:30",
+    versions: {
+      ESV: "I will praise the name of God with a song; I will magnify him with thanksgiving.",
+      NIV: "I will praise God's name in song and glorify him with thanksgiving.",
+      KJV: "I will praise the name of God with a song, and will magnify him with thanksgiving.",
+      NKJV: "I will praise the name of God with a song, And will magnify Him with thanksgiving.",
+      NLT: "Then I will praise God's name with singing, and I will honor him with thanksgiving.",
+      NASB: "I will praise the name of God with song, And I will magnify Him with thanksgiving.",
+      MSG: "Let me shout God's name with a praising song, Let me tell his greatness in a prayer of thanks.",
+      AMP: "I will praise the name of God with a song, And I will magnify Him with thanksgiving.",
+      AMPC: "I will praise the name of God with a song and will magnify Him with thanksgiving.",
+      TPT: "Then my song will be a burst of praise to you. My glory-shouts will make your fame even more glorious to all who hear my praises!"
+    }
+  },
+  {
+    reference: "1 Timothy 4:4",
+    versions: {
+      ESV: "For everything created by God is good, and nothing is to be rejected if it is received with thanksgiving.",
+      NIV: "For everything God created is good, and nothing is to be rejected if it is received with thanksgiving.",
+      KJV: "For every creature of God is good, and nothing to be refused, if it be received with thanksgiving.",
+      NKJV: "For every creature of God is good, and nothing is to be refused if it is received with thanksgiving.",
+      NLT: "Since everything God created is good, we should not reject any of it but receive it with thanks.",
+      NASB: "For everything created by God is good, and nothing is to be rejected if it is received with gratitude.",
+      MSG: "Everything God created is good, and to be received with thanks. Nothing is to be sneered at and thrown out.",
+      AMP: "For everything God has created is good, and nothing is to be rejected if it is received with gratitude.",
+      AMPC: "For everything God has created is good, and nothing is to be thrown away or refused if it is received with thanksgiving.",
+      TPT: "For everything God made is good, and we may eat it gladly if we do so with thanksgiving."
+    }
+  },
+  {
+    reference: "2 Corinthians 2:14",
+    versions: {
+      ESV: "But thanks be to God, who in Christ always leads us in triumphal procession, and through us spreads the fragrance of the knowledge of him everywhere.",
+      NIV: "But thanks be to God, who always leads us as captives in Christ's triumphal procession and uses us to spread the aroma of the knowledge of him everywhere.",
+      KJV: "Now thanks be unto God, which always causeth us to triumph in Christ, and maketh manifest the savour of his knowledge by us in every place.",
+      NKJV: "Now thanks be to God who always leads us in triumph in Christ, and through us diffuses the fragrance of His knowledge in every place.",
+      NLT: "But thank God! He has made us his captives and continues to lead us along in Christ's triumphal procession. Now he uses us to spread the knowledge of Christ everywhere, like a sweet perfume.",
+      NASB: "But thanks be to God, who always leads us in triumph in Christ, and manifests through us the sweet aroma of the knowledge of Him in every place.",
+      MSG: "In the Messiah, in Christ, God leads us from place to place in one perpetual victory parade. Through us, he brings knowledge of Christ. Everywhere we go, people breathe in the exquisite fragrance.",
+      AMP: "But thanks be to God, who always leads us in triumph in Christ, and through us spreads and makes evident everywhere the sweet fragrance of the knowledge of Him.",
+      AMPC: "But thanks be to God, Who in Christ always leads us in triumph [as trophies of Christ's victory] and through us spreads and makes evident the fragrance of the knowledge of God everywhere.",
+      TPT: "God always makes his grace visible in Christ, who includes us as partners of his endless triumph. Through our yielded lives he spreads the fragrance of the knowledge of God everywhere we go."
+    }
   }
+];
+
+// Lightweight list of additional references to rotate through
+export const EXTRA_VERSE_REFERENCES = [
+  "Psalm 106:1", "Psalm 118:24", "Psalm 136:1", "Isaiah 25:1", 
+  "Lamentations 3:22-23", "Philippians 1:3", "Colossians 2:6-7", 
+  "Colossians 4:2", "1 Chronicles 29:13", "Psalm 92:1-2", 
+  "Psalm 105:1", "Psalm 145:7", "Daniel 2:23", "Ephesians 1:16", 
+  "Revelation 7:12", "Psalm 119:105", "Proverbs 3:5-6", "Romans 8:28",
+  "Philippians 4:13", "Jeremiah 29:11", "Isaiah 40:31", "Joshua 1:9",
+  "Psalm 46:1", "Romans 12:12", "1 Corinthians 16:14", "Zephaniah 3:17",
+  "Psalm 27:1", "Psalm 37:4", "Matthew 6:33", "Matthew 11:28",
+  "2 Corinthians 5:7", "Galatians 5:22-23", "Ephesians 2:8-9"
 ];
 
 // Legacy verses array for backward compatibility
@@ -258,6 +436,66 @@ export const EMPTY_STATE_MESSAGES = {
   noEntriesToday: "What has the Shepherd provided today?",
   brokenStreak: "Even shepherds rest. Welcome back to your journey.",
 };
+
+export function getDailyVerseReference(): string {
+  const localRefs = GRATITUDE_VERSES_DATA.map(v => v.reference);
+  const allRefs = [...localRefs, ...EXTRA_VERSE_REFERENCES];
+  
+  const today = new Date();
+  const start = new Date(today.getFullYear(), 0, 0);
+  const diff = today.getTime() - start.getTime();
+  const oneDay = 1000 * 60 * 60 * 24;
+  const dayOfYear = Math.floor(diff / oneDay);
+  
+  return allRefs[dayOfYear % allRefs.length];
+}
+
+export async function fetchVerseText(reference: string, version: string = 'ESV'): Promise<string> {
+  // 1. Check local data first (instant load)
+  const localVerse = GRATITUDE_VERSES_DATA.find(v => v.reference === reference);
+  if (localVerse) {
+    const v = version as BibleVersion;
+    if (localVerse.versions[v]) return localVerse.versions[v]!;
+    if (localVerse.versions.ESV) return localVerse.versions.ESV;
+  }
+
+  // 2. Try ESV API (Requires VITE_ESV_API_KEY in .env)
+  const esvApiKey = import.meta.env.VITE_ESV_API_KEY;
+  if (esvApiKey && version === 'ESV') {
+    try {
+      const response = await fetch(
+        `https://api.esv.org/v3/passage/text/?q=${encodeURIComponent(reference)}&include-headings=false&include-footnotes=false&include-verse-numbers=false&include-short-copyright=false&include-passage-references=false`,
+        { headers: { 'Authorization': `Token ${esvApiKey}` } }
+      );
+      const data = await response.json();
+      if (data.passages && data.passages.length > 0) {
+        return data.passages[0].trim();
+      }
+    } catch (e) {
+      console.warn("ESV API failed, falling back to free API", e);
+    }
+  }
+
+  // 3. Fallback to bible-api.com (Free, Open Source, no key required)
+  // Note: Defaults to WEB (World English Bible) if specific translation not available
+  const apiVersionMap: Record<string, string> = {
+    'KJV': 'kjv',
+    'WEB': 'web',
+    'ESV': 'web', // Fallback to WEB if ESV key missing
+  };
+  
+  const apiVersion = apiVersionMap[version] || 'web';
+  
+  try {
+    const response = await fetch(`https://bible-api.com/${encodeURIComponent(reference)}?translation=${apiVersion}`);
+    const data = await response.json();
+    if (data.text) return data.text.trim();
+  } catch (e) {
+    console.error("Bible API failed", e);
+  }
+
+  return "Verse text unavailable offline.";
+}
 
 export function getVerseOfTheDay(version: BibleVersion = "ESV"): VerseOfTheDay & { version: BibleVersion } {
   const today = new Date();

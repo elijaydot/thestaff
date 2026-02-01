@@ -1,10 +1,16 @@
-import { Sparkles, Brain, BarChart3, FileText, Lightbulb } from "lucide-react";
+import { Sparkles, Brain, BarChart3, FileText, Lightbulb, HandHeart, CheckCircle2, Clock, Flower } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { AIInsightsPanel } from "@/components/insights/AIInsightsPanel";
+import { GratitudeGarden } from "@/components/insights/GratitudeGarden";
+import { PrayerWall } from "@/components/insights/PrayerWall";
 import { GratitudeReport } from "@/components/reports/GratitudeReport";
 
 export default function InsightsPage() {
   const { entries, exportData } = useGratitude();
+
+  const prayerRequests = entries.filter(e => e.isPrayerRequest);
+  const answeredCount = prayerRequests.filter(e => e.isAnswered).length;
+  const activeCount = prayerRequests.length - answeredCount;
 
   const handleExport = () => {
     const data = exportData();
@@ -77,6 +83,71 @@ export default function InsightsPage() {
                   Receive guided reflections with relevant Scripture passages
                 </p>
               </div>
+            </section>
+
+            {/* Gratitude Garden Section */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <Flower className="w-5 h-5 text-accent" />
+                <h2 className="font-display font-semibold text-lg">Gratitude Garden</h2>
+              </div>
+              <GratitudeGarden entries={entries} />
+              <p className="text-xs text-muted-foreground mt-2 text-center italic">
+                "The wilderness and the dry land shall be glad; the desert shall rejoice and blossom like the crocus." — Isaiah 35:1
+              </p>
+            </section>
+
+            {/* Prayer Requests Section */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <HandHeart className="w-5 h-5 text-accent" />
+                <h2 className="font-display font-semibold text-lg">Prayer Journey</h2>
+              </div>
+              
+              <div className="grid md:grid-cols-2 gap-4 mb-6">
+                <div className="parchment-bg rounded-xl border border-border/30 p-6 flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-1">Active Requests</p>
+                    <p className="text-3xl font-display font-bold text-accent">{activeCount}</p>
+                  </div>
+                  <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center">
+                    <Clock className="w-6 h-6 text-accent" />
+                  </div>
+                </div>
+                
+                <div className="parchment-bg rounded-xl border border-border/30 p-6 flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground mb-1">Answered Prayers</p>
+                    <p className="text-3xl font-display font-bold text-green-500">{answeredCount}</p>
+                  </div>
+                  <div className="h-12 w-12 rounded-full bg-green-500/10 flex items-center justify-center">
+                    <CheckCircle2 className="w-6 h-6 text-green-500" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <PrayerWall entries={entries} />
+              </div>
+
+              {activeCount > 0 && (
+                <div className="parchment-bg rounded-xl border border-border/30 p-6">
+                  <h3 className="font-medium mb-4">Recent Requests</h3>
+                  <div className="space-y-4">
+                    {prayerRequests
+                      .filter(e => !e.isAnswered)
+                      .slice(0, 3)
+                      .map(request => (
+                        <div key={request.id} className="pb-4 border-b border-border/30 last:border-0 last:pb-0">
+                          <p className="text-sm mb-1 line-clamp-2">"{request.content}"</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(request.date).toLocaleDateString()}
+                          </p>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Reports Section */}

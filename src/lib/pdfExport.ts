@@ -233,6 +233,51 @@ export async function exportToPdf(entries: GratitudeEntry[], title: string = "My
     }
   }
 
+  // === ANSWERED PRAYERS SECTION ===
+  const answeredPrayersList = entries.filter(e => e.isPrayerRequest && e.isAnswered);
+  
+  if (answeredPrayersList.length > 0) {
+    doc.addPage();
+    yPosition = margin;
+    addPageDecoration();
+    
+    // Section Header
+    doc.setFillColor(...COLORS.accent);
+    doc.roundedRect(margin, yPosition, contentWidth, 12, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(14);
+    doc.setTextColor(255, 255, 255);
+    doc.text("Answered Prayers", pageWidth / 2, yPosition + 8.5, { align: 'center' });
+    yPosition += 25;
+
+    for (const entry of answeredPrayersList) {
+      const entryDate = format(parseISO(entry.date), 'MMMM d, yyyy');
+      
+      doc.setFontSize(10);
+      const contentLines = doc.splitTextToSize(entry.content, contentWidth - 10);
+      const estimatedHeight = 20 + (contentLines.length * 5);
+      
+      checkPageBreak(estimatedHeight);
+
+      // Date
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...COLORS.primary);
+      doc.text(entryDate, margin + 2, yPosition);
+      yPosition += 6;
+
+      // Content
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...COLORS.text);
+      doc.text(contentLines, margin + 2, yPosition);
+      yPosition += (contentLines.length * 5) + 8;
+      
+      // Separator
+      doc.setDrawColor(...COLORS.muted);
+      doc.setLineWidth(0.1);
+      doc.line(margin + 10, yPosition - 4, pageWidth - margin - 10, yPosition - 4);
+    }
+  }
+
   // === FINAL PAGE - CLOSING ===
   doc.addPage();
   addPageDecoration();

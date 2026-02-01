@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { Camera, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface PhotoUploadProps {
   value?: string;
@@ -12,6 +13,7 @@ interface PhotoUploadProps {
 export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -19,13 +21,21 @@ export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
 
     // Check file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert("Image must be less than 5MB");
+      toast({
+        title: "File too large",
+        description: "Image must be less than 5MB",
+        variant: "destructive",
+      });
       return;
     }
 
     // Check file type
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file");
+      toast({
+        title: "Invalid file type",
+        description: "Please select an image file",
+        variant: "destructive",
+      });
       return;
     }
 
