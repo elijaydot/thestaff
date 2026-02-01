@@ -103,6 +103,26 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               filter: 'drop-shadow(3px 3px 4px rgba(0,0,0,0.3))'
             }}
           >
+            <defs>
+              {Object.entries(categoryColors).map(([cat, colors]) => (
+                <linearGradient 
+                  key={cat} 
+                  id={`grad-${cat.replace(/[^a-zA-Z0-9]/g, '-')}`} 
+                  x1="0%" y1="0%" x2="100%" y2="0%"
+                >
+                  <stop offset="0%" stopColor={colors.fill} stopOpacity="0.8" />
+                  <stop offset="50%" stopColor={colors.glow} stopOpacity="1" />
+                  <stop offset="100%" stopColor={colors.fill} stopOpacity="0.8" />
+                </linearGradient>
+              ))}
+              <style>
+                {`@keyframes breathe {
+                  0% { opacity: 0.85; filter: brightness(1); }
+                  100% { opacity: 1; filter: brightness(1.3) drop-shadow(0 0 1px rgba(255,255,255,0.5)); }
+                }`}
+              </style>
+            </defs>
+
             {/* Hidden path for calculating marker positions */}
             <path
               ref={pathRef}
@@ -149,6 +169,9 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               const primaryCategory = entry.categories?.[0] || 'Other';
               const colors = categoryColors[primaryCategory as GratitudeCategory] || categoryColors['Other'];
               
+              const gradientId = `grad-${primaryCategory.replace(/[^a-zA-Z0-9]/g, '-')}`;
+              const randomDelay = (index * 7919) % 4000; // Pseudo-random delay for breathing effect
+
               // Smaller notch dimensions for subtle carved look
               const notchWidth = isNewest ? 28 : 22;
               const notchHeight = isNewest ? 4 : 3;
@@ -178,22 +201,34 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
                         fill="rgba(30, 20, 10, 0.5)"
                       />
                       
-                      {/* Main notch groove - always show category color for visibility */}
+                      {/* Main notch groove - using gradient for gem-like appearance */}
                       <rect
                         x={pos.x - notchWidth / 2}
                         y={pos.y - notchHeight / 2}
                         width={notchWidth}
                         height={notchHeight}
-                        rx={1}
-                        fill={colors.fill}
+                        rx={notchHeight / 2}
+                        fill={`url(#${gradientId})`}
                         style={{
                           filter: isNewest 
                             ? `drop-shadow(0 0 8px ${colors.glow}) drop-shadow(0 0 3px ${colors.fill})`
                             : `drop-shadow(0 0 3px ${colors.glow})`,
-                          opacity: isNewest ? 1 : 0.9,
+                          opacity: 0.9,
+                          animation: isNewest ? 'none' : `breathe 3s ease-in-out ${randomDelay}ms infinite alternate`
                         }}
                       />
                       
+                      {/* Specular Highlight for Gem effect */}
+                      <ellipse
+                        cx={pos.x}
+                        cy={pos.y - notchHeight / 4}
+                        rx={notchWidth / 4}
+                        ry={notchHeight / 4}
+                        fill="white"
+                        fillOpacity="0.5"
+                        style={{ mixBlendMode: 'overlay' }}
+                      />
+
                       {/* Highlight edge (light line below for depth) */}
                       <rect
                         x={pos.x - notchWidth / 2}
