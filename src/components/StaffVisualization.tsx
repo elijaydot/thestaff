@@ -67,14 +67,15 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
     }
 
     const positions = sortedEntries.map((_, index) => {
-      const totalMarks = sortedEntries.length;
       // Start from bottom (0) and go to top (pathLength)
       // Leave some margin at both ends
       const startOffset = pathLength * 0.02; // 2% from bottom
       const endOffset = pathLength * 0.95; // 95% of path (near crook end)
       const usableLength = endOffset - startOffset;
       
-      const percent = totalMarks === 1 ? 0.5 : index / (totalMarks - 1);
+      // Calculate position based on capacity (maxMarks) rather than just current count
+      // This creates the "filling up" effect where notches form the staff shape over time
+      const percent = index / Math.max(maxMarks - 1, 1);
       const distance = startOffset + percent * usableLength;
       
       const point = pathRef.current!.getPointAtLength(distance);
@@ -82,7 +83,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
     });
 
     setMarkerPositions(positions);
-  }, [pathLength, sortedEntries]);
+  }, [pathLength, sortedEntries, maxMarks]);
 
   const remainingCount = Math.max(0, entries.length - maxMarks);
   const progressPercent = entries.length > 0 ? Math.min((entries.length / 365) * 100, 100) : 0;
