@@ -1,9 +1,10 @@
-import { Sparkles, Brain, BarChart3, FileText, Lightbulb, HandHeart, CheckCircle2, Clock, Flower } from "lucide-react";
+import { Sparkles, Brain, BarChart3, FileText, Lightbulb, HandHeart, CheckCircle2, Clock, Flower, Gift } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { AIInsightsPanel } from "@/components/insights/AIInsightsPanel";
 import { GratitudeGarden } from "@/components/insights/GratitudeGarden";
 import { PrayerWall } from "@/components/insights/PrayerWall";
 import { GratitudeReport } from "@/components/reports/GratitudeReport";
+import { AnnualWrapped } from "@/components/reports/AnnualWrapped";
 
 export default function InsightsPage() {
   const { entries, exportData } = useGratitude();
@@ -51,6 +52,15 @@ export default function InsightsPage() {
           </div>
         ) : (
           <>
+            {/* Annual Wrapped */}
+            <section>
+              <div className="flex items-center gap-2 mb-4">
+                <Gift className="w-5 h-5 text-accent" />
+                <h2 className="font-display font-semibold text-lg">Year In Review</h2>
+              </div>
+              <AnnualWrapped />
+            </section>
+
             {/* AI Insights Section */}
             <section>
               <div className="flex items-center gap-2 mb-4">

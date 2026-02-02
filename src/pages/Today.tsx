@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Heart, Send, Sparkles, Share2 } from "lucide-react";
+import { Heart, Send, Sparkles, Share2, Mic } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,7 @@ import { PrayerToggle } from "@/components/PrayerToggle";
 import { StreakBadge } from "@/components/StreakBadge";
 import { ShareEntryCard } from "@/components/ShareEntryCard";
 import { MilestoneCelebration } from "@/components/MilestoneCelebration";
+import { LiveVoiceRecorder } from "@/components/VoiceRecorder";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAchievements, STREAK_MILESTONES, ENTRY_MILESTONES } from "@/hooks/useAchievements";
 import { getRandomEncouragement } from "@/data/verses";
@@ -248,9 +249,12 @@ export default function TodayPage() {
             onChange={setScripture}
           />
           
-          {/* Photo Upload & Prayer Toggle */}
+          {/* Photo Upload, Voice Recorder & Prayer Toggle */}
           <div className="flex flex-wrap items-center gap-4">
             <PhotoUpload value={photo} onChange={setPhoto} />
+            <LiveVoiceRecorder 
+              onTranscript={(text) => setContent(prev => prev ? `${prev} ${text}` : text)} 
+            />
             <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} />
           </div>
           
