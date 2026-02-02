@@ -1,0 +1,35 @@
+{
+  "name": "THE STAFF - Gratitude Journal",
+  "short_name": "THE STAFF",
+  "description": "A shepherd's journal of gratitude. Record blessings, track prayers, share with family.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a1a",
+  "theme_color": "#d4a853",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/staff-favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add Gratitude",
+      "short_name": "Add",
+      "description": "Quick add a gratitude entry",
+      "url": "/?quick=true",
+      "icons": [{ "src": "/staff-favicon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "View Staff",
+      "short_name": "Staff",
+      "description": "View your gratitude staff",
+      "url": "/staff",
+      "icons": [{ "src": "/staff-favicon.png", "sizes": "96x96" }]
+    }
+  ],
+  "categories": ["lifestyle", "productivity", "health"]
+}

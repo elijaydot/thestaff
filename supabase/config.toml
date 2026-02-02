@@ -2,3 +2,12 @@ project_id = "qekzueydpmpkfkanofus"
 
 [functions.ai-insights]
 verify_jwt = true
+
+[functions.elevenlabs-scribe-token]
+verify_jwt = true
+
+[functions.smart-reminders]
+verify_jwt = true
+
+[functions.annual-wrapped]
+verify_jwt = true
