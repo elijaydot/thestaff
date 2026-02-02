@@ -459,23 +459,6 @@ export async function fetchVerseText(reference: string, version: string = 'ESV')
     if (localVerse.versions.ESV) return localVerse.versions.ESV;
   }
 
-  // 2. Try ESV API (Requires VITE_ESV_API_KEY in .env)
-  const esvApiKey = import.meta.env.VITE_ESV_API_KEY;
-  if (esvApiKey && version === 'ESV') {
-    try {
-      const response = await fetch(
-        `https://api.esv.org/v3/passage/text/?q=${encodeURIComponent(reference)}&include-headings=false&include-footnotes=false&include-verse-numbers=false&include-short-copyright=false&include-passage-references=false`,
-        { headers: { 'Authorization': `Token ${esvApiKey}` } }
-      );
-      const data = await response.json();
-      if (data.passages && data.passages.length > 0) {
-        return data.passages[0].trim();
-      }
-    } catch (e) {
-      console.warn("ESV API failed, falling back to free API", e);
-    }
-  }
-
   // 3. Fallback to bible-api.com (Free, Open Source, no key required)
   // Note: Defaults to WEB (World English Bible) if specific translation not available
   const apiVersionMap: Record<string, string> = {
