@@ -21,7 +21,8 @@ import {
   FileText,
   MessageSquare,
   Loader2,
-  PartyPopper
+  PartyPopper,
+  Brain
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -36,6 +37,8 @@ import { StaffDesignSelector, StaffDesign } from "@/components/StaffDesignSelect
 import { StaffLogo } from "@/components/StaffLogo";
 import { ColorPicker } from "@/components/ColorPicker";
 import { ProfileSection } from "@/components/ProfileSection";
+import { SmartReminders } from "@/components/settings/SmartReminders";
+import { StreakShield } from "@/components/gamification/StreakShield";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
@@ -309,9 +312,25 @@ export default function SettingsPage() {
               Push notifications are not supported in this browser.
             </p>
           )}
+          
+          {/* Smart Reminders */}
+          {user && settings.notifications.enabled && (
+            <div className="pt-4 border-t border-border/30">
+              <SmartReminders />
+            </div>
+          )}
         </section>
         
-        {/* Appearance Section */}
+        {/* Streak Protection */}
+        {user && (
+          <section className="parchment-bg rounded-xl p-6 border border-border/30">
+            <div className="flex items-center gap-3 mb-4">
+              <Shield className="w-5 h-5 text-blue-500" />
+              <h2 className="font-display text-lg font-semibold">Streak Protection</h2>
+            </div>
+            <StreakShield />
+          </section>
+        )}
         <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
           <div className="flex items-center gap-3 mb-4">
             <Palette className="w-5 h-5 text-accent" />

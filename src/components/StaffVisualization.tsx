@@ -45,11 +45,15 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
   const [markerPositions, setMarkerPositions] = useState<{ x: number; y: number }[]>([]);
   const [animateTrace, setAnimateTrace] = useState(false);
 
-  // Sort entries chronologically (oldest first)
+  // Sort entries chronologically (oldest first), using createdAt for same-day ordering
   const sortedEntries = useMemo(() => {
-    const sorted = [...entries].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
+    const sorted = [...entries].sort((a, b) => {
+      // First sort by date
+      const dateCompare = new Date(a.date).getTime() - new Date(b.date).getTime();
+      if (dateCompare !== 0) return dateCompare;
+      // Then by createdAt for same-day entries
+      return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    });
     return sorted.slice(-maxMarks);
   }, [entries, maxMarks]);
 
@@ -160,7 +164,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               />
             )}
             
-            {/* Markers rendered as carved notches */}
+            {/* Markers rendered as glowing gemstones */}
             {markerPositions.map((pos, index) => {
               const entry = sortedEntries[index];
               if (!entry) return null;
@@ -170,18 +174,18 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               const colors = categoryColors[primaryCategory as GratitudeCategory] || categoryColors['Other'];
               
               const gradientId = `grad-${primaryCategory.replace(/[^a-zA-Z0-9]/g, '-')}`;
-              const randomDelay = (index * 7919) % 4000; // Pseudo-random delay for breathing effect
+              const randomDelay = (index * 7919) % 4000;
 
-              // Smaller notch dimensions for subtle carved look
-              const notchWidth = isNewest ? 28 : 22;
-              const notchHeight = isNewest ? 4 : 3;
+              // Gemstone dimensions - larger and more prominent
+              const gemWidth = isNewest ? 36 : 28;
+              const gemHeight = isNewest ? 12 : 8;
 
               return (
                 <Tooltip key={entry.id}>
                   <TooltipTrigger asChild>
                     <g
                       className={cn(
-                        "cursor-pointer",
+                        "cursor-pointer transition-transform hover:scale-110",
                         isNewest && "staff-notch-new"
                       )}
                       style={{ 
@@ -191,85 +195,114 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
                       }}
                       onClick={() => setSelectedEntry(entry)}
                     >
-                      {/* Carved groove shadow (dark line above) */}
-                      <rect
-                        x={pos.x - notchWidth / 2}
-                        y={pos.y - notchHeight / 2 - 1}
-                        width={notchWidth}
-                        height={1.5}
-                        rx={0.5}
-                        fill="rgba(30, 20, 10, 0.5)"
-                      />
-                      
-                      {/* Main notch groove - using gradient for gem-like appearance */}
-                      <rect
-                        x={pos.x - notchWidth / 2}
-                        y={pos.y - notchHeight / 2}
-                        width={notchWidth}
-                        height={notchHeight}
-                        rx={notchHeight / 2}
-                        fill={`url(#${gradientId})`}
+                      {/* Outer glow ring */}
+                      <ellipse
+                        cx={pos.x}
+                        cy={pos.y}
+                        rx={gemWidth / 2 + 6}
+                        ry={gemHeight / 2 + 4}
+                        fill={colors.glow}
+                        fillOpacity={isNewest ? 0.4 : 0.2}
                         style={{
-                          filter: isNewest 
-                            ? `drop-shadow(0 0 8px ${colors.glow}) drop-shadow(0 0 3px ${colors.fill})`
-                            : `drop-shadow(0 0 3px ${colors.glow})`,
-                          opacity: 0.9,
+                          filter: `blur(4px)`,
                           animation: isNewest ? 'none' : `breathe 3s ease-in-out ${randomDelay}ms infinite alternate`
                         }}
                       />
                       
-                      {/* Specular Highlight for Gem effect */}
+                      {/* Shadow underneath */}
                       <ellipse
-                        cx={pos.x}
-                        cy={pos.y - notchHeight / 4}
-                        rx={notchWidth / 4}
-                        ry={notchHeight / 4}
-                        fill="white"
-                        fillOpacity="0.5"
-                        style={{ mixBlendMode: 'overlay' }}
-                      />
-
-                      {/* Highlight edge (light line below for depth) */}
-                      <rect
-                        x={pos.x - notchWidth / 2}
-                        y={pos.y + notchHeight / 2}
-                        width={notchWidth}
-                        height={1}
-                        rx={0.5}
-                        fill="rgba(180, 150, 100, 0.3)"
+                        cx={pos.x + 2}
+                        cy={pos.y + 3}
+                        rx={gemWidth / 2}
+                        ry={gemHeight / 2}
+                        fill="rgba(0,0,0,0.3)"
+                        style={{ filter: 'blur(2px)' }}
                       />
                       
-                      {/* Burn/etch glow for newest entry */}
+                      {/* Main gemstone body */}
+                      <ellipse
+                        cx={pos.x}
+                        cy={pos.y}
+                        rx={gemWidth / 2}
+                        ry={gemHeight / 2}
+                        fill={`url(#${gradientId})`}
+                        stroke={colors.fill}
+                        strokeWidth={1.5}
+                        style={{
+                          filter: isNewest 
+                            ? `drop-shadow(0 0 12px ${colors.glow}) drop-shadow(0 0 6px ${colors.fill})`
+                            : `drop-shadow(0 0 4px ${colors.glow})`,
+                        }}
+                      />
+                      
+                      {/* Inner highlight (top) */}
+                      <ellipse
+                        cx={pos.x - gemWidth / 6}
+                        cy={pos.y - gemHeight / 4}
+                        rx={gemWidth / 4}
+                        ry={gemHeight / 4}
+                        fill="white"
+                        fillOpacity={0.6}
+                      />
+                      
+                      {/* Small sparkle dot */}
+                      <circle
+                        cx={pos.x - gemWidth / 4}
+                        cy={pos.y - gemHeight / 3}
+                        r={1.5}
+                        fill="white"
+                        fillOpacity={0.9}
+                      />
+                      
+                      {/* Bottom reflection */}
+                      <ellipse
+                        cx={pos.x + gemWidth / 6}
+                        cy={pos.y + gemHeight / 4}
+                        rx={gemWidth / 5}
+                        ry={gemHeight / 5}
+                        fill={colors.glow}
+                        fillOpacity={0.4}
+                      />
+                      
+                      {/* Animated effects for newest entry */}
                       {isNewest && (
                         <>
-                          <rect
-                            x={pos.x - notchWidth / 2 - 2}
-                            y={pos.y - notchHeight / 2 - 2}
-                            width={notchWidth + 4}
-                            height={notchHeight + 4}
-                            rx={2}
+                          {/* Pulsing outer ring */}
+                          <ellipse
+                            cx={pos.x}
+                            cy={pos.y}
+                            rx={gemWidth / 2 + 4}
+                            ry={gemHeight / 2 + 3}
                             fill="none"
                             stroke={colors.glow}
-                            strokeWidth="1.5"
-                            opacity="0.7"
+                            strokeWidth="2"
+                            opacity="0.6"
                             className="animate-glow-pulse"
                           />
-                          {/* Ember particles effect */}
+                          {/* Sparkle particles */}
                           <circle
-                            cx={pos.x - notchWidth / 3}
-                            cy={pos.y - notchHeight}
-                            r="1.5"
+                            cx={pos.x - gemWidth / 2}
+                            cy={pos.y - gemHeight}
+                            r="2"
                             fill={colors.glow}
                             opacity="0.8"
                             style={{ animation: 'ember 1.5s ease-out infinite' }}
                           />
                           <circle
-                            cx={pos.x + notchWidth / 4}
-                            cy={pos.y - notchHeight - 2}
+                            cx={pos.x + gemWidth / 3}
+                            cy={pos.y - gemHeight - 4}
+                            r="1.5"
+                            fill="white"
+                            opacity="0.9"
+                            style={{ animation: 'ember 1.8s ease-out 0.3s infinite' }}
+                          />
+                          <circle
+                            cx={pos.x + gemWidth / 2}
+                            cy={pos.y - gemHeight / 2}
                             r="1"
                             fill={colors.glow}
-                            opacity="0.6"
-                            style={{ animation: 'ember 1.8s ease-out 0.3s infinite' }}
+                            opacity="0.7"
+                            style={{ animation: 'ember 2s ease-out 0.6s infinite' }}
                           />
                         </>
                       )}
