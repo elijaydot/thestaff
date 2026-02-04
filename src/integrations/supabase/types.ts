@@ -211,6 +211,13 @@ export type Database = {
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      get_group_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       get_group_leaderboard: {
         Args: { p_group_id: string }
         Returns: {
