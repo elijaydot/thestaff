@@ -1,12 +1,15 @@
 import { useMemo } from "react";
-import { Trophy, Flame, Target, Star, Users, Sparkles, ChevronRight } from "lucide-react";
+import { Trophy, Flame, Target, Star, Users, Sparkles, ChevronRight, Share2 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAchievements, ACHIEVEMENTS } from "@/hooks/useAchievements";
 import { AchievementBadge } from "@/components/AchievementBadge";
 import { StreakBadge } from "@/components/StreakBadge";
+import { ShareStreakCard } from "@/components/ShareStreakCard";
+import { ShareAchievementCard } from "@/components/ShareAchievementCard";
 import { JourneyTimeline } from "@/components/JourneyTimeline";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export default function AchievementsPage() {
@@ -89,14 +92,25 @@ export default function AchievementsPage() {
               </div>
             </div>
             
-            <StreakBadge
-              currentStreak={streak.currentStreak}
-              longestStreak={streak.longestStreak}
-              streakShieldAvailable={isStreakShieldAvailable()}
-              onUseShield={useStreakShield}
-              showShield
-              size="lg"
-            />
+            <div className="flex items-center gap-2">
+              <StreakBadge
+                currentStreak={streak.currentStreak}
+                longestStreak={streak.longestStreak}
+                streakShieldAvailable={isStreakShieldAvailable()}
+                onUseShield={useStreakShield}
+                showShield
+                size="lg"
+              />
+              <ShareStreakCard 
+                currentStreak={streak.currentStreak} 
+                longestStreak={streak.longestStreak}
+                trigger={
+                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Share2 className="w-4 h-4" />
+                  </Button>
+                }
+              />
+            </div>
           </div>
 
           {/* Level progress */}
@@ -152,20 +166,33 @@ export default function AchievementsPage() {
 
           <TabsContent value="all" className="mt-4">
             <div className="parchment-bg rounded-xl p-6 border border-border/30">
-              <div className="grid grid-cols-4 sm:grid-cols-5 gap-4">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
                 {ACHIEVEMENTS.map((achievement) => {
                   const userAchievement = achievements.find(a => a.achievementId === achievement.id);
                   const progress = getAchievementProgress(achievement.id, entries, streak.currentStreak);
                   
                   return (
-                    <AchievementBadge
-                      key={achievement.id}
-                      achievement={achievement}
-                      userAchievement={userAchievement}
-                      progress={progress}
-                      showProgress={!userAchievement}
-                      size="sm"
-                    />
+                    <div key={achievement.id} className="flex flex-col items-center">
+                      <AchievementBadge
+                        achievement={achievement}
+                        userAchievement={userAchievement}
+                        progress={progress}
+                        showProgress={!userAchievement}
+                        size="sm"
+                      />
+                      {userAchievement && (
+                        <ShareAchievementCard
+                          achievement={achievement}
+                          userAchievement={userAchievement}
+                          trigger={
+                            <Button variant="ghost" size="sm" className="h-6 text-xs mt-1 px-2 gap-1">
+                              <Share2 className="w-3 h-3" />
+                              Share
+                            </Button>
+                          }
+                        />
+                      )}
+                    </div>
                   );
                 })}
               </div>
@@ -179,20 +206,33 @@ export default function AchievementsPage() {
                   {categoryIcons[category as keyof typeof categoryIcons]}
                   <h3 className="font-semibold">{categoryLabels[category as keyof typeof categoryLabels]}</h3>
                 </div>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {categoryAchievements.map((achievement) => {
                     const userAchievement = achievements.find(a => a.achievementId === achievement.id);
                     const progress = getAchievementProgress(achievement.id, entries, streak.currentStreak);
                     
                     return (
-                      <AchievementBadge
-                        key={achievement.id}
-                        achievement={achievement}
-                        userAchievement={userAchievement}
-                        progress={progress}
-                        showProgress
-                        size="md"
-                      />
+                      <div key={achievement.id} className="flex flex-col items-center p-3 rounded-lg border border-border/20 bg-muted/20">
+                        <AchievementBadge
+                          achievement={achievement}
+                          userAchievement={userAchievement}
+                          progress={progress}
+                          showProgress
+                          size="md"
+                        />
+                        {userAchievement && (
+                          <ShareAchievementCard
+                            achievement={achievement}
+                            userAchievement={userAchievement}
+                            trigger={
+                              <Button variant="ghost" size="sm" className="h-7 text-xs mt-2 gap-1">
+                                <Share2 className="w-3 h-3" />
+                                Share
+                              </Button>
+                            }
+                          />
+                        )}
+                      </div>
                     );
                   })}
                 </div>

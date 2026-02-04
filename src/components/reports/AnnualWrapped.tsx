@@ -54,14 +54,30 @@ export function AnnualWrapped({ className }: AnnualWrappedProps) {
         body: { year: currentYear },
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', error);
+        throw error;
+      }
+      
+      if (result?.error) {
+        throw new Error(result.error);
+      }
+      
+      if (result?.totalEntries === 0) {
+        toast({
+          title: "No entries yet",
+          description: result.message || "Start journaling to see your annual summary!",
+        });
+        return;
+      }
+      
       setData(result);
       setIsExpanded(true);
     } catch (err) {
       console.error('Error fetching wrapped:', err);
       toast({
         title: "Couldn't load your wrapped",
-        description: "Please try again later.",
+        description: err instanceof Error ? err.message : "Please sign in and try again.",
         variant: "destructive",
       });
     } finally {
