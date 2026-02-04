@@ -22,7 +22,9 @@ import {
   MessageSquare,
   Loader2,
   PartyPopper,
-  Brain
+  Brain,
+  ChevronRight,
+  ChevronLeft
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -45,6 +47,8 @@ import { Link } from "react-router-dom";
 import { exportToPdf } from "@/lib/pdfExport";
 import { BibleVersion } from "@/types/gratitude";
 import { CelebrationType } from "@/components/GoalCelebration";
+
+type SettingsSection = 'main' | 'profile' | 'notifications' | 'appearance' | 'scripture' | 'gamification' | 'data' | 'about';
 
 const DAYS_OF_WEEK = [
   { value: 0, label: "Sun" },
@@ -69,12 +73,23 @@ const BIBLE_TRANSLATIONS: { value: BibleVersion; label: string }[] = [
   { value: "TPT", label: "TPT (The Passion Translation)" },
 ];
 
+const SETTINGS_CATEGORIES = [
+  { id: 'profile' as const, icon: User, label: 'Profile', description: 'Name, avatar, and account' },
+  { id: 'notifications' as const, icon: Bell, label: 'Notifications', description: 'Reminders and alerts' },
+  { id: 'appearance' as const, icon: Palette, label: 'Appearance', description: 'Theme, colors, and fonts' },
+  { id: 'scripture' as const, icon: BookOpen, label: 'Scripture', description: 'Bible version and verse settings' },
+  { id: 'gamification' as const, icon: Shield, label: 'Streaks & Goals', description: 'Streak shield and celebrations' },
+  { id: 'data' as const, icon: Download, label: 'Data & Privacy', description: 'Export, import, and delete' },
+  { id: 'about' as const, icon: Info, label: 'About', description: 'App info and support' },
+];
+
 export default function SettingsPage() {
   const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
   const { user, signOut } = useAuth();
   const { toast } = useToast();
   const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = usePushNotifications();
   
+  const [activeSection, setActiveSection] = useState<SettingsSection>('main');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
 
@@ -131,14 +146,12 @@ export default function SettingsPage() {
       appearance: { ...settings.appearance, theme }
     });
     
-    // Apply theme
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
     } else if (theme === 'light') {
       root.classList.remove('dark');
     } else {
-      // Auto - check system preference
       if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
         root.classList.add('dark');
       } else {
@@ -180,6 +193,488 @@ export default function SettingsPage() {
     toast({ title: "Saved", description: "Celebration style updated." });
   };
 
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      await exportToPdf(entries);
+      toast({ title: "PDF exported", description: "Your journal has been saved as PDF." });
+    } catch {
+      toast({ title: "Export failed", variant: "destructive" });
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  // Render category menu
+  const renderMainMenu = () => (
+    <div className="space-y-2">
+      {SETTINGS_CATEGORIES.map((category) => {
+        // Skip profile if not logged in
+        if (category.id === 'profile' && !user) return null;
+        // Skip gamification sections if not logged in
+        if (category.id === 'gamification' && !user) return null;
+        
+        return (
+          <button
+            key={category.id}
+            onClick={() => setActiveSection(category.id)}
+            className="w-full flex items-center justify-between p-4 rounded-xl parchment-bg border border-border/30 hover:border-accent/50 transition-all group"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+                <category.icon className="w-5 h-5 text-accent" />
+              </div>
+              <div className="text-left">
+                <p className="font-medium">{category.label}</p>
+                <p className="text-xs text-muted-foreground">{category.description}</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-accent transition-colors" />
+          </button>
+        );
+      })}
+
+      {/* Sign out button */}
+      {user && (
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-3 text-destructive hover:text-destructive hover:bg-destructive/10 mt-4"
+          onClick={signOut}
+        >
+          <LogOut className="w-4 h-4" />
+          Sign Out
+        </Button>
+      )}
+    </div>
+  );
+
+  // Section header with back button
+  const SectionHeader = ({ title }: { title: string }) => (
+    <button
+      onClick={() => setActiveSection('main')}
+      className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-6"
+    >
+      <ChevronLeft className="w-5 h-5" />
+      <span className="text-sm">Back</span>
+      <span className="text-sm text-foreground font-medium ml-2">{title}</span>
+    </button>
+  );
+
+  // Profile Section
+  const renderProfileSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Profile" />
+      <ProfileSection />
+    </div>
+  );
+
+  // Notifications Section
+  const renderNotificationsSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Notifications" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <Label htmlFor="notifications" className="font-medium">Daily Reminder</Label>
+            <p className="text-sm text-muted-foreground">Get reminded to record your gratitude</p>
+          </div>
+          <Switch
+            id="notifications"
+            checked={settings.notifications.enabled}
+            onCheckedChange={async (checked) => {
+              if (checked && permission !== 'granted') {
+                const granted = await requestPermission();
+                if (!granted) return;
+              }
+              updateSettings({ 
+                notifications: { ...settings.notifications, enabled: checked } 
+              });
+            }}
+          />
+        </div>
+        
+        {settings.notifications.enabled && (
+          <>
+            <div className="flex items-center justify-between pt-4 border-t border-border/30">
+              <div>
+                <Label className="font-medium">Reminder Time</Label>
+                <p className="text-sm text-muted-foreground">When to send the reminder</p>
+              </div>
+              <input
+                type="time"
+                value={settings.notifications.reminderTime}
+                onChange={(e) => 
+                  updateSettings({ 
+                    notifications: { ...settings.notifications, reminderTime: e.target.value } 
+                  })
+                }
+                className="px-3 py-1.5 rounded-md border border-input bg-background text-sm"
+              />
+            </div>
+            
+            {/* Sabbath Mode */}
+            <div className="pt-4 border-t border-border/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="sabbath" className="font-medium flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-accent" />
+                    Sabbath Mode
+                  </Label>
+                  <p className="text-sm text-muted-foreground">Disable reminders on certain days</p>
+                </div>
+                <Switch
+                  id="sabbath"
+                  checked={settings.notifications.sabbathMode}
+                  onCheckedChange={(checked) =>
+                    updateSettings({
+                      notifications: { ...settings.notifications, sabbathMode: checked }
+                    })
+                  }
+                />
+              </div>
+              
+              {settings.notifications.sabbathMode && (
+                <div className="flex flex-wrap gap-2 pt-2">
+                  {DAYS_OF_WEEK.map((day) => (
+                    <button
+                      key={day.value}
+                      onClick={() => toggleSabbathDay(day.value)}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-sm font-medium transition-all",
+                        (settings.notifications.sabbathDays || []).includes(day.value)
+                          ? "bg-accent text-accent-foreground"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted"
+                      )}
+                    >
+                      {day.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={sendTestNotification}
+            >
+              <BellRing className="w-4 h-4" />
+              Send Test Notification
+            </Button>
+          </>
+        )}
+        
+        {!isSupported && (
+          <p className="text-xs text-muted-foreground">
+            Push notifications are not supported in this browser.
+          </p>
+        )}
+      </div>
+
+      {/* Smart Reminders */}
+      {user && settings.notifications.enabled && (
+        <div className="parchment-bg rounded-xl p-6 border border-border/30">
+          <SmartReminders />
+        </div>
+      )}
+    </div>
+  );
+
+  // Appearance Section
+  const renderAppearanceSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Appearance" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-6">
+        {/* Theme */}
+        <div className="space-y-2">
+          <Label className="font-medium">Theme</Label>
+          <div className="flex gap-2">
+            {[
+              { value: 'light', icon: Sun, label: 'Light' },
+              { value: 'dark', icon: Moon, label: 'Dark' },
+              { value: 'auto', icon: Monitor, label: 'Auto' },
+            ].map(({ value, icon: Icon, label }) => (
+              <button
+                key={value}
+                onClick={() => handleThemeChange(value as 'light' | 'dark' | 'auto')}
+                className={cn(
+                  "flex-1 flex flex-col items-center gap-2 p-4 rounded-lg border transition-all",
+                  settings.appearance.theme === value
+                    ? "border-accent bg-accent/10"
+                    : "border-border/30 hover:border-accent/50"
+                )}
+              >
+                <Icon className={cn(
+                  "w-5 h-5",
+                  settings.appearance.theme === value ? "text-accent" : "text-muted-foreground"
+                )} />
+                <span className="text-sm font-medium">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Accent Color */}
+        <div className="pt-4 border-t border-border/30 space-y-3">
+          <Label className="font-medium">Accent Color</Label>
+          <p className="text-sm text-muted-foreground">Customize the accent color throughout the app</p>
+          <ColorPicker
+            value={settings.appearance.accentColor || '38 70% 50%'}
+            onChange={handleAccentColorChange}
+          />
+        </div>
+        
+        {/* Staff Design */}
+        <div className="pt-4 border-t border-border/30 space-y-3">
+          <Label className="font-medium">Staff Design</Label>
+          <p className="text-sm text-muted-foreground">Choose your shepherd's staff style</p>
+          <StaffDesignSelector
+            value={settings.appearance.staffDesign || 'classic'}
+            onChange={(design: StaffDesign) => 
+              updateSettings({ 
+                appearance: { ...settings.appearance, staffDesign: design } 
+              })
+            }
+          />
+        </div>
+        
+        {/* Font Size */}
+        <div className="pt-4 border-t border-border/30">
+          <Label className="font-medium">Font Size</Label>
+          <Select 
+            value={settings.appearance.fontSize}
+            onValueChange={(value) => 
+              updateSettings({ 
+                appearance: { ...settings.appearance, fontSize: value as 'small' | 'medium' | 'large' } 
+              })
+            }
+          >
+            <SelectTrigger className="w-full mt-2">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="small">Small</SelectItem>
+              <SelectItem value="medium">Medium</SelectItem>
+              <SelectItem value="large">Large</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Goal Celebration */}
+        <div className="pt-4 border-t border-border/30 space-y-3">
+          <Label className="font-medium flex items-center gap-2">
+            <PartyPopper className="w-4 h-4 text-accent" />
+            Goal Celebration
+          </Label>
+          <p className="text-sm text-muted-foreground">Choose how to celebrate reaching your daily goal</p>
+          <Select 
+            value={goalAnimation}
+            onValueChange={(value) => handleAnimationChange(value as CelebrationType)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="confetti">🎉 Confetti Explosion</SelectItem>
+              <SelectItem value="sparkles">✨ Gentle Sparkles</SelectItem>
+              <SelectItem value="simple">🏆 Simple Dialog</SelectItem>
+              <SelectItem value="none">🚫 No Animation</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Scripture Section
+  const renderScriptureSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Scripture" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+        <div>
+          <Label className="font-medium">Preferred Bible Translation</Label>
+          <p className="text-sm text-muted-foreground mb-2">Choose your preferred version for the Verse of the Day</p>
+          <Select 
+            value={settings.scripture.preferredVersion}
+            onValueChange={(value) => handleBibleVersionChange(value as BibleVersion)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {BIBLE_TRANSLATIONS.map((t) => (
+                <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        
+        <div className="flex items-center justify-between pt-4 border-t border-border/30">
+          <div>
+            <Label htmlFor="verse-toggle" className="font-medium">Show Verse of the Day</Label>
+            <p className="text-sm text-muted-foreground">Display an inspiring verse on the Today page</p>
+          </div>
+          <Switch
+            id="verse-toggle"
+            checked={settings.scripture.showVerseOfTheDay}
+            onCheckedChange={(checked) =>
+              updateSettings({
+                scripture: { ...settings.scripture, showVerseOfTheDay: checked }
+              })
+            }
+          />
+        </div>
+      </div>
+    </div>
+  );
+
+  // Gamification Section
+  const renderGamificationSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Streaks & Goals" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30">
+        <StreakShield />
+      </div>
+    </div>
+  );
+
+  // Data Section
+  const renderDataSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Data & Privacy" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+        {/* Cloud sync status */}
+        {user && (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Cloud className={cn("w-5 h-5", syncing ? "text-accent animate-pulse" : "text-green-500")} />
+              <div>
+                <p className="font-medium">Cloud Sync</p>
+                <p className="text-sm text-muted-foreground">
+                  {syncing ? "Syncing..." : "All data synced"}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <Separator />
+
+        <div className="space-y-3">
+          <p className="font-medium">Export Data</p>
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1 gap-2" onClick={handleExport}>
+              <Download className="w-4 h-4" />
+              JSON
+            </Button>
+            <Button variant="outline" className="flex-1 gap-2" onClick={handleExportPdf} disabled={exportingPdf}>
+              {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+              PDF
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Download all {entries.length} entries
+          </p>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-3">
+          <p className="font-medium text-destructive">Danger Zone</p>
+          <Button
+            variant="destructive"
+            className="w-full gap-2"
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete All Data
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            This action cannot be undone.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
+  // About Section
+  const renderAboutSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="About" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-6">
+        <div className="flex flex-col items-center text-center space-y-4">
+          <StaffLogo size="lg" />
+          <div>
+            <h3 className="font-display text-xl font-bold gold-text">THE STAFF</h3>
+            <p className="text-sm text-muted-foreground">Gratitude Journal</p>
+            <p className="text-xs text-muted-foreground mt-1">Version 2.0</p>
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground text-center italic">
+            "The Lord is my shepherd, I shall not want."
+            <br />— Psalm 23:1
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Link 
+            to="/terms" 
+            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <span className="text-sm">Terms of Service</span>
+            <ExternalLink className="w-4 h-4 text-muted-foreground" />
+          </Link>
+          <Link 
+            to="/privacy" 
+            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <span className="text-sm">Privacy Policy</span>
+            <ExternalLink className="w-4 h-4 text-muted-foreground" />
+          </Link>
+          <a 
+            href="mailto:support@thestaff.app" 
+            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <span className="text-sm flex items-center gap-2">
+              <MessageSquare className="w-4 h-4" />
+              Contact Support
+            </span>
+            <ExternalLink className="w-4 h-4 text-muted-foreground" />
+          </a>
+        </div>
+
+        <p className="text-xs text-center text-muted-foreground">
+          Made with <Heart className="w-3 h-3 inline text-red-500" /> for grateful hearts
+        </p>
+      </div>
+    </div>
+  );
+
+  // Render the active section
+  const renderSection = () => {
+    switch (activeSection) {
+      case 'profile': return renderProfileSection();
+      case 'notifications': return renderNotificationsSection();
+      case 'appearance': return renderAppearanceSection();
+      case 'scripture': return renderScriptureSection();
+      case 'gamification': return renderGamificationSection();
+      case 'data': return renderDataSection();
+      case 'about': return renderAboutSection();
+      default: return renderMainMenu();
+    }
+  };
+
   return (
     <div className="min-h-full">
       {/* Header */}
@@ -195,491 +690,17 @@ export default function SettingsPage() {
         </div>
       </header>
       
-      <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
-        {/* Profile Section - Only show when logged in */}
-        {user && (
-          <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-            <div className="flex items-center gap-3 mb-4">
-              <User className="w-5 h-5 text-accent" />
-              <h2 className="font-display text-lg font-semibold">Your Profile</h2>
-            </div>
-            
-            <ProfileSection />
-          </section>
-        )}
-
-        {/* Notifications Section */}
-        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Bell className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Notifications</h2>
-          </div>
-          
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="notifications" className="font-medium">Daily Reminder</Label>
-              <p className="text-sm text-muted-foreground">Get reminded to record your gratitude</p>
-            </div>
-            <Switch
-              id="notifications"
-              checked={settings.notifications.enabled}
-              onCheckedChange={async (checked) => {
-                if (checked && permission !== 'granted') {
-                  const granted = await requestPermission();
-                  if (!granted) return;
-                }
-                updateSettings({ 
-                  notifications: { ...settings.notifications, enabled: checked } 
-                });
-              }}
-            />
-          </div>
-          
-          {settings.notifications.enabled && (
-            <>
-              <div className="flex items-center justify-between pt-4 border-t border-border/30">
-                <div>
-                  <Label className="font-medium">Reminder Time</Label>
-                  <p className="text-sm text-muted-foreground">When to send the reminder</p>
-                </div>
-                <input
-                  type="time"
-                  value={settings.notifications.reminderTime}
-                  onChange={(e) => 
-                    updateSettings({ 
-                      notifications: { ...settings.notifications, reminderTime: e.target.value } 
-                    })
-                  }
-                  className="px-3 py-1.5 rounded-md border border-input bg-background text-sm"
-                />
-              </div>
-              
-              {/* Sabbath Mode */}
-              <div className="pt-4 border-t border-border/30 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="sabbath" className="font-medium flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-accent" />
-                      Sabbath Mode
-                    </Label>
-                    <p className="text-sm text-muted-foreground">Disable reminders on certain days</p>
-                  </div>
-                  <Switch
-                    id="sabbath"
-                    checked={settings.notifications.sabbathMode}
-                    onCheckedChange={(checked) =>
-                      updateSettings({
-                        notifications: { ...settings.notifications, sabbathMode: checked }
-                      })
-                    }
-                  />
-                </div>
-                
-                {settings.notifications.sabbathMode && (
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    {DAYS_OF_WEEK.map((day) => (
-                      <button
-                        key={day.value}
-                        onClick={() => toggleSabbathDay(day.value)}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-sm font-medium transition-all",
-                          (settings.notifications.sabbathDays || []).includes(day.value)
-                            ? "bg-accent text-accent-foreground"
-                            : "bg-muted/50 text-muted-foreground hover:bg-muted"
-                        )}
-                      >
-                        {day.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={sendTestNotification}
-              >
-                <BellRing className="w-4 h-4" />
-                Send Test Notification
-              </Button>
-            </>
-          )}
-          
-          {!isSupported && (
-            <p className="text-xs text-muted-foreground">
-              Push notifications are not supported in this browser.
-            </p>
-          )}
-          
-          {/* Smart Reminders */}
-          {user && settings.notifications.enabled && (
-            <div className="pt-4 border-t border-border/30">
-              <SmartReminders />
-            </div>
-          )}
-        </section>
-        
-        {/* Streak Protection */}
-        {user && (
-          <section className="parchment-bg rounded-xl p-6 border border-border/30">
-            <div className="flex items-center gap-3 mb-4">
-              <Shield className="w-5 h-5 text-blue-500" />
-              <h2 className="font-display text-lg font-semibold">Streak Protection</h2>
-            </div>
-            <StreakShield />
-          </section>
-        )}
-        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Palette className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Appearance</h2>
-          </div>
-          
-          <div className="space-y-2">
-            <Label className="font-medium">Theme</Label>
-            <div className="flex gap-2">
-              {[
-                { value: 'light', icon: Sun, label: 'Light' },
-                { value: 'dark', icon: Moon, label: 'Dark' },
-                { value: 'auto', icon: Monitor, label: 'Auto' },
-              ].map(({ value, icon: Icon, label }) => (
-                <button
-                  key={value}
-                  onClick={() => handleThemeChange(value as 'light' | 'dark' | 'auto')}
-                  className={cn(
-                    "flex-1 flex flex-col items-center gap-2 p-4 rounded-lg border transition-all",
-                    settings.appearance.theme === value
-                      ? "border-accent bg-accent/10"
-                      : "border-border/30 hover:border-accent/50"
-                  )}
-                >
-                  <Icon className={cn(
-                    "w-5 h-5",
-                    settings.appearance.theme === value ? "text-accent" : "text-muted-foreground"
-                  )} />
-                  <span className="text-sm font-medium">{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Accent Color Picker */}
-          <div className="pt-4 border-t border-border/30 space-y-3">
-            <Label className="font-medium">Accent Color</Label>
-            <p className="text-sm text-muted-foreground">Customize the accent color throughout the app</p>
-            <ColorPicker
-              value={settings.appearance.accentColor || '38 70% 50%'}
-              onChange={handleAccentColorChange}
-            />
-          </div>
-          
-          {/* Staff Design Selection */}
-          <div className="pt-4 border-t border-border/30 space-y-3">
-            <Label className="font-medium">Staff Design</Label>
-            <p className="text-sm text-muted-foreground">Choose your shepherd's staff style</p>
-            <StaffDesignSelector
-              value={settings.appearance.staffDesign || 'classic'}
-              onChange={(design: StaffDesign) => 
-                updateSettings({ 
-                  appearance: { ...settings.appearance, staffDesign: design } 
-                })
-              }
-            />
-          </div>
-          
-          <div className="pt-4 border-t border-border/30">
-            <Label className="font-medium">Font Size</Label>
-            <Select 
-              value={settings.appearance.fontSize}
-              onValueChange={(value) => 
-                updateSettings({ 
-                  appearance: { ...settings.appearance, fontSize: value as 'small' | 'medium' | 'large' } 
-                })
-              }
-            >
-              <SelectTrigger className="w-full mt-2">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="small">Small</SelectItem>
-                <SelectItem value="medium">Medium</SelectItem>
-                <SelectItem value="large">Large</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Goal Celebration Settings */}
-          <div className="pt-4 border-t border-border/30 space-y-3">
-            <Label className="font-medium flex items-center gap-2">
-              <PartyPopper className="w-4 h-4 text-accent" />
-              Goal Celebration
-            </Label>
-            <p className="text-sm text-muted-foreground">Choose how to celebrate reaching your daily goal</p>
-            <Select 
-              value={goalAnimation}
-              onValueChange={(value) => handleAnimationChange(value as CelebrationType)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="confetti">🎉 Confetti Explosion</SelectItem>
-                <SelectItem value="sparkles">✨ Gentle Sparkles</SelectItem>
-                <SelectItem value="simple">🏆 Simple Dialog</SelectItem>
-                <SelectItem value="none">🚫 No Animation</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </section>
-
-        {/* Scripture Section */}
-        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <BookOpen className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Scripture</h2>
-          </div>
-          
-          <div className="space-y-4">
-            <div>
-              <Label className="font-medium">Preferred Bible Translation</Label>
-              <p className="text-sm text-muted-foreground mb-2">Choose your preferred version for the Verse of the Day</p>
-              <Select 
-                value={settings.scripture?.preferredVersion || "ESV"}
-                onValueChange={(value) => handleBibleVersionChange(value as BibleVersion)}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {BIBLE_TRANSLATIONS.map((translation) => (
-                    <SelectItem key={translation.value} value={translation.value}>
-                      {translation.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            
-            <Separator />
-            
-            <div className="flex items-center justify-between">
-              <div>
-                <Label className="font-medium">Verse of the Day</Label>
-                <p className="text-sm text-muted-foreground">Show daily scripture on home page</p>
-              </div>
-              <Switch 
-                checked={settings.scripture?.showVerseOfTheDay ?? true}
-                onCheckedChange={(checked) => 
-                  updateSettings({
-                    scripture: { ...settings.scripture, showVerseOfTheDay: checked }
-                  })
-                }
-              />
-            </div>
-            
-            <Link
-              to="/"
-              className="flex items-center gap-2 text-sm text-accent hover:underline"
-            >
-              <Heart className="w-4 h-4" />
-              View favorite verses
-              <ExternalLink className="w-3 h-3" />
-            </Link>
-          </div>
-        </section>
-        
-        {/* Privacy Section */}
-        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Shield className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Privacy & Data</h2>
-          </div>
-          
-          <div className="space-y-3">
-            <Button 
-              variant="outline" 
-              className="w-full justify-start gap-2" 
-              onClick={handleExport}
-            >
-              <Download className="w-4 h-4" />
-              Export All Data (JSON)
-            </Button>
-            
-            <Button 
-              variant="outline" 
-              className="w-full justify-start gap-2"
-              disabled={exportingPdf || entries.length === 0}
-              onClick={async () => {
-                setExportingPdf(true);
-                try {
-                  await exportToPdf(entries, "My Gratitude Journal");
-                  toast({
-                    title: "PDF exported",
-                    description: `Created a beautifully formatted PDF with ${entries.length} entries`,
-                  });
-                } catch (error) {
-                  toast({
-                    title: "Export failed",
-                    description: "Could not generate PDF. Please try again.",
-                    variant: "destructive",
-                  });
-                } finally {
-                  setExportingPdf(false);
-                }
-              }}
-            >
-              {exportingPdf ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileText className="w-4 h-4" />
-              )}
-              {exportingPdf ? "Generating PDF..." : "Export as PDF"}
-            </Button>
-            
-            <Separator />
-            
-            <Button 
-              variant="destructive" 
-              className="w-full justify-start gap-2"
-              onClick={() => setShowDeleteConfirm(true)}
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete All Data
-            </Button>
-          </div>
-          
-          <p className="text-xs text-muted-foreground">
-            {user ? "Your data syncs to the cloud automatically." : "Your data is stored locally on this device."} Export regularly to back up your entries.
-          </p>
-        </section>
-        
-        {/* Account Section - Only show sign in/out, not profile */}
-        {!user && (
-          <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-            <div className="flex items-center gap-3 mb-4">
-              <User className="w-5 h-5 text-accent" />
-              <h2 className="font-display text-lg font-semibold">Account</h2>
-            </div>
-            
-            <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                Sign in to sync your gratitude entries across all your devices.
-              </p>
-              <Link to="/auth">
-                <Button className="w-full gap-2">
-                  <User className="w-4 h-4" />
-                  Sign In / Sign Up
-                </Button>
-              </Link>
-            </div>
-          </section>
-        )}
-
-        {/* Sync Status for logged in users */}
-        {user && (
-          <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-            <div className="flex items-center gap-3 mb-4">
-              <Cloud className="w-5 h-5 text-accent" />
-              <h2 className="font-display text-lg font-semibold">Sync & Account</h2>
-            </div>
-            
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                <p className="text-2xl font-display font-bold">{entries.length}</p>
-                <p className="text-xs text-muted-foreground">Entries</p>
-              </div>
-              <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
-                <p className="text-2xl font-display font-bold text-green-500">
-                  {syncing ? "..." : "✓"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {syncing ? "Syncing" : "Backed up"}
-                </p>
-              </div>
-            </div>
-            
-            <Button
-              variant="outline"
-              className="w-full justify-start gap-2"
-              onClick={signOut}
-            >
-              <LogOut className="w-4 h-4" />
-              Sign Out
-            </Button>
-          </section>
-        )}
-        
-        {/* About Section */}
-        <section className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Info className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">About</h2>
-          </div>
-          
-          <div className="text-center space-y-4">
-            <div className="flex flex-col items-center gap-3">
-              <StaffLogo size="lg" />
-              <div>
-                <h3 className="font-display text-xl font-bold gold-text">THE STAFF</h3>
-                <p className="text-sm text-muted-foreground">Version 1.0.0</p>
-              </div>
-            </div>
-            
-            <blockquote className="text-sm italic text-muted-foreground max-w-md mx-auto py-4 border-y border-border/30">
-              "Your rod and your staff, they comfort me." — Psalm 23:4
-            </blockquote>
-            
-            <p className="text-sm text-muted-foreground">
-              A sacred space for thanksgiving. THE STAFF helps you cultivate a heart of gratitude, 
-              track your prayer journey, and reflect on God's faithfulness in your life.
-            </p>
-          </div>
-          
-          <Separator />
-          
-          <div className="space-y-2">
-            <a 
-              href="mailto:feedback@thestaff.app" 
-              className="flex items-center gap-2 p-3 rounded-lg hover:bg-muted/30 transition-colors"
-            >
-              <MessageSquare className="w-4 h-4 text-accent" />
-              <span className="text-sm">Send Feedback</span>
-              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
-            </a>
-            <a 
-              href="#" 
-              className="flex items-center gap-2 p-3 rounded-lg hover:bg-muted/30 transition-colors"
-            >
-              <Shield className="w-4 h-4 text-accent" />
-              <span className="text-sm">Privacy Policy</span>
-              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
-            </a>
-            <a 
-              href="#" 
-              className="flex items-center gap-2 p-3 rounded-lg hover:bg-muted/30 transition-colors"
-            >
-              <FileText className="w-4 h-4 text-accent" />
-              <span className="text-sm">Terms of Service</span>
-              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
-            </a>
-          </div>
-          
-          <p className="text-xs text-muted-foreground text-center pt-4">
-            Built with reverence, for His glory. ✝️
-          </p>
-        </section>
+      <div className="max-w-2xl mx-auto px-4 pb-8">
+        {renderSection()}
       </div>
-      
+
       {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete All Data?</DialogTitle>
             <DialogDescription>
-              This will permanently delete all {entries.length} gratitude entries and your settings. 
-              This action cannot be undone.
+              This will permanently delete all {entries.length} gratitude entries and reset your settings. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

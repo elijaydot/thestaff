@@ -102,11 +102,9 @@ export function useGroups() {
   const joinGroup = useCallback(async (inviteCode: string) => {
     if (!user) return false;
 
-    // First find the group
+    // Use the secure function to look up the group by invite code
     const { data: groupData, error: groupError } = await supabase
-      .from('groups')
-      .select('id, name')
-      .eq('invite_code', inviteCode.toLowerCase().trim())
+      .rpc('get_group_by_invite_code', { p_invite_code: inviteCode.trim() })
       .single();
 
     if (groupError || !groupData) {

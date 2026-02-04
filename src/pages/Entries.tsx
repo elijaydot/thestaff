@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, Trash2 } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { EntryDetailModal } from "@/components/EntryDetailModal";
 import { cn } from "@/lib/utils";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
@@ -287,65 +287,12 @@ export default function EntriesPage() {
       </div>
       
       {/* Entry Detail Modal */}
-      <Dialog open={!!selectedEntry} onOpenChange={(open) => !open && setSelectedEntry(null)}>
-        <DialogContent className="max-w-lg">
-          {selectedEntry && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="font-display">
-                  {format(parseISO(selectedEntry.date), 'EEEE, MMMM d, yyyy')}
-                </DialogTitle>
-                <DialogDescription>
-                  {format(new Date(selectedEntry.timestamp), 'h:mm a')}
-                </DialogDescription>
-              </DialogHeader>
-              
-              <ScrollArea className="max-h-[60vh]">
-                <div className="space-y-4 pr-4">
-                  <p className="text-foreground leading-relaxed whitespace-pre-wrap">
-                    {selectedEntry.content}
-                  </p>
-                  
-                  {selectedEntry.categories.length > 0 && (
-                    <div className="flex gap-1 flex-wrap">
-                      {selectedEntry.categories.map((cat) => (
-                        <span
-                          key={cat}
-                          className={cn("text-xs px-2 py-1 rounded-full", CATEGORY_COLORS[cat])}
-                        >
-                          {cat}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  
-                  {selectedEntry.scripture && (
-                    <div className="p-3 rounded-lg bg-accent/10 border border-accent/20">
-                      <p className="text-sm font-medium text-accent">
-                        📖 {selectedEntry.scripture.reference}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </ScrollArea>
-              
-              <DialogFooter className="flex-row gap-2 sm:justify-between">
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setEntryToDelete(selectedEntry)}
-                >
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Delete
-                </Button>
-                <Button variant="outline" onClick={() => setSelectedEntry(null)}>
-                  Close
-                </Button>
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <EntryDetailModal
+        entry={selectedEntry}
+        open={!!selectedEntry}
+        onOpenChange={(open) => !open && setSelectedEntry(null)}
+        onDelete={(entry) => setEntryToDelete(entry)}
+      />
       
       {/* Delete Confirmation */}
       <Dialog open={!!entryToDelete} onOpenChange={(open) => !open && setEntryToDelete(null)}>
