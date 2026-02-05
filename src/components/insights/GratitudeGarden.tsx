@@ -79,11 +79,12 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
               {/* Stem */}
               <div className="w-0.5 bg-green-600/40 dark:bg-green-500/40 flex-1 rounded-full" />
               
-              {/* Tooltip */}
-              <div className="absolute bottom-full mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-popover text-popover-foreground text-xs p-2 rounded shadow-lg w-48 pointer-events-none z-10 border border-border">
-                <p className="font-medium mb-1 text-accent">{new Date(entry.date).toLocaleDateString()}</p>
-                <p className="line-clamp-3">{entry.content}</p>
-              </div>
+               {/* Tooltip - improved positioning */}
+               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-popover text-popover-foreground text-xs p-3 rounded-lg shadow-xl max-w-[200px] min-w-[160px] pointer-events-none z-20 border border-border">
+                 <p className="font-medium mb-1.5 text-accent text-[11px]">{new Date(entry.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</p>
+                 <p className="text-[11px] leading-relaxed break-words whitespace-normal">{entry.content}</p>
+                 <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-popover border-r border-b border-border rotate-45" />
+               </div>
             </div>
           );
         })}
