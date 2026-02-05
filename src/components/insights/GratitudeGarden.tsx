@@ -1,7 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { GratitudeEntry } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
 import { Flower, Sprout, Sun } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface GratitudeGardenProps {
   entries: GratitudeEntry[];
@@ -20,6 +26,8 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export function GratitudeGarden({ entries }: GratitudeGardenProps) {
+  const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
+
   // Take last 15 entries to keep the garden manageable and visually pleasing
   const recentEntries = useMemo(() => {
     return [...entries]
@@ -38,7 +46,8 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
   }
 
   return (
-    <div className="relative h-80 w-full overflow-hidden rounded-xl border border-border/30 bg-gradient-to-b from-sky-100/30 to-green-50/30 dark:from-sky-900/10 dark:to-green-900/10 p-6">
+    <>
+    <div className="relative h-80 w-full overflow-visible rounded-xl border border-border/30 bg-gradient-to-b from-sky-100/30 to-green-50/30 dark:from-sky-900/10 dark:to-green-900/10 p-6">
       {/* Sun */}
       <div className="absolute top-4 right-4 animate-pulse">
         <Sun className="w-12 h-12 text-yellow-400/80" />
@@ -61,11 +70,12 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
           return (
             <div
               key={entry.id}
-              className="group relative flex flex-col items-center justify-end transition-all duration-500 hover:scale-110 cursor-pointer"
+              className="relative flex flex-col items-center justify-end transition-all duration-500 hover:scale-110 cursor-pointer"
               style={{ 
                 height: `${height}%`,
                 animationDelay: `${delay}ms`
               }}
+              onClick={() => setSelectedEntry(entry)}
             >
               {/* Flower Head */}
               <Flower 
@@ -78,17 +88,42 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
               
               {/* Stem */}
               <div className="w-0.5 bg-green-600/40 dark:bg-green-500/40 flex-1 rounded-full" />
-              
-               {/* Tooltip - improved positioning */}
-               <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity bg-popover text-popover-foreground text-xs p-3 rounded-lg shadow-xl max-w-[200px] min-w-[160px] pointer-events-none z-20 border border-border">
-                 <p className="font-medium mb-1.5 text-accent text-[11px]">{new Date(entry.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</p>
-                 <p className="text-[11px] leading-relaxed break-words whitespace-normal">{entry.content}</p>
-                 <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-popover border-r border-b border-border rotate-45" />
-               </div>
             </div>
           );
         })}
       </div>
     </div>
+
+    {/* Entry Detail Dialog */}
+    <Dialog open={!!selectedEntry} onOpenChange={(open) => !open && setSelectedEntry(null)}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-accent font-display">
+            {selectedEntry && new Date(selectedEntry.date).toLocaleDateString('en-US', { 
+              weekday: 'long', 
+              month: 'long', 
+              day: 'numeric',
+              year: 'numeric'
+            })}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3">
+          <p className="text-sm leading-relaxed">{selectedEntry?.content}</p>
+          {selectedEntry?.categories && selectedEntry.categories.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {selectedEntry.categories.map((cat) => (
+                <span 
+                  key={cat} 
+                  className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent"
+                >
+                  {cat}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

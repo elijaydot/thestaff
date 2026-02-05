@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { format, parseISO, startOfMonth, endOfMonth, subMonths } from "date-fns";
-import { Heart, Sparkles, TrendingUp, Calendar, Award, HandHeart, Share2 } from "lucide-react";
+import { Heart, Sparkles, TrendingUp, Calendar, Award, HandHeart, Share2, Clock, BarChart3, Palette } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useNavigate } from "react-router-dom";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   OnThisDayCard,
   LookingBackCard,
@@ -124,62 +125,90 @@ export default function ReflectPage() {
           </div>
         ) : (
           <>
-            {/* On This Day */}
-            <OnThisDayCard entries={entries} />
+            <Tabs defaultValue="memories" className="w-full">
+              <TabsList className="grid w-full grid-cols-4 mb-6">
+                <TabsTrigger value="memories" className="text-xs gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Memories</span>
+                </TabsTrigger>
+                <TabsTrigger value="stats" className="text-xs gap-1">
+                  <BarChart3 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Stats</span>
+                </TabsTrigger>
+                <TabsTrigger value="themes" className="text-xs gap-1">
+                  <Palette className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Themes</span>
+                </TabsTrigger>
+                <TabsTrigger value="seasons" className="text-xs gap-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Seasons</span>
+                </TabsTrigger>
+              </TabsList>
 
-            {/* Looking Back / Random Memory */}
-            <LookingBackCard entries={entries} />
+              {/* Memories Tab */}
+              <TabsContent value="memories" className="space-y-6 mt-0">
+                <OnThisDayCard entries={entries} />
+                <LookingBackCard entries={entries} />
+              </TabsContent>
 
-            {/* Stats Overview Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center relative group">
-                <button 
-                  onClick={handleShareConsistency}
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-accent"
-                >
-                  <Share2 className="w-3 h-3" />
-                </button>
-                <Calendar className="w-5 h-5 text-accent mx-auto mb-2" />
-                <p className="text-2xl font-display font-bold">{consistencyData.percentage}%</p>
-                <p className="text-xs text-muted-foreground">This month's consistency</p>
-              </div>
-              <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
-                <TrendingUp className="w-5 h-5 text-accent mx-auto mb-2" />
-                <p className="text-2xl font-display font-bold">{entries.length}</p>
-                <p className="text-xs text-muted-foreground">Total gratitudes</p>
-              </div>
-              <button
-                onClick={() => navigate("/prayers")}
-                className="parchment-bg rounded-xl p-4 border border-border/30 text-center hover:border-accent/50 transition-colors"
-              >
-                <Award className="w-5 h-5 text-accent mx-auto mb-2" />
-                <p className="text-2xl font-display font-bold">{prayerStats.answered}</p>
-                <p className="text-xs text-muted-foreground">Answered prayers</p>
-              </button>
-              <button
-                onClick={() => navigate("/prayers")}
-                className="parchment-bg rounded-xl p-4 border border-border/30 text-center hover:border-accent/50 transition-colors"
-              >
-                <HandHeart className="w-5 h-5 text-accent mx-auto mb-2" />
-                <p className="text-2xl font-display font-bold">{prayerStats.percentage}%</p>
-                <p className="text-xs text-muted-foreground">Prayer answer rate</p>
-              </button>
-            </div>
+              {/* Stats Tab */}
+              <TabsContent value="stats" className="space-y-6 mt-0">
+                {/* Stats Overview Cards */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center relative group">
+                    <button 
+                      onClick={handleShareConsistency}
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-accent"
+                    >
+                      <Share2 className="w-3 h-3" />
+                    </button>
+                    <Calendar className="w-5 h-5 text-accent mx-auto mb-2" />
+                    <p className="text-2xl font-display font-bold">{consistencyData.percentage}%</p>
+                    <p className="text-xs text-muted-foreground">This month's consistency</p>
+                  </div>
+                  <div className="parchment-bg rounded-xl p-4 border border-border/30 text-center">
+                    <TrendingUp className="w-5 h-5 text-accent mx-auto mb-2" />
+                    <p className="text-2xl font-display font-bold">{entries.length}</p>
+                    <p className="text-xs text-muted-foreground">Total gratitudes</p>
+                  </div>
+                  <button
+                    onClick={() => navigate("/prayers")}
+                    className="parchment-bg rounded-xl p-4 border border-border/30 text-center hover:border-accent/50 transition-colors"
+                  >
+                    <Award className="w-5 h-5 text-accent mx-auto mb-2" />
+                    <p className="text-2xl font-display font-bold">{prayerStats.answered}</p>
+                    <p className="text-xs text-muted-foreground">Answered prayers</p>
+                  </button>
+                  <button
+                    onClick={() => navigate("/prayers")}
+                    className="parchment-bg rounded-xl p-4 border border-border/30 text-center hover:border-accent/50 transition-colors"
+                  >
+                    <HandHeart className="w-5 h-5 text-accent mx-auto mb-2" />
+                    <p className="text-2xl font-display font-bold">{prayerStats.percentage}%</p>
+                    <p className="text-xs text-muted-foreground">Prayer answer rate</p>
+                  </button>
+                </div>
 
-            {/* Monthly Reflection */}
-            <MonthlyReflection 
-              entries={entries} 
-              onSaveReflection={handleSaveReflection}
-            />
+                {/* Monthly Reflection */}
+                <MonthlyReflection 
+                  entries={entries} 
+                  onSaveReflection={handleSaveReflection}
+                />
+              </TabsContent>
 
-            {/* Gratitude Themes (Categories, Word Cloud, Trends) */}
-            <GratitudeThemes 
-              entries={entries} 
-              getCategoryStats={getCategoryStats}
-            />
+              {/* Themes Tab */}
+              <TabsContent value="themes" className="space-y-6 mt-0">
+                <GratitudeThemes 
+                  entries={entries} 
+                  getCategoryStats={getCategoryStats}
+                />
+              </TabsContent>
 
-            {/* Seasons Analysis */}
-            <SeasonsAnalysis entries={entries} />
+              {/* Seasons Tab */}
+              <TabsContent value="seasons" className="space-y-6 mt-0">
+                <SeasonsAnalysis entries={entries} />
+              </TabsContent>
+            </Tabs>
           </>
         )}
       </div>

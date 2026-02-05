@@ -1,4 +1,4 @@
- import { Sparkles, Brain, BarChart3, FileText, Lightbulb, HandHeart, CheckCircle2, Clock, Flower, Gift } from "lucide-react";
+import { Sparkles, Brain, BarChart3, FileText, Lightbulb, HandHeart, CheckCircle2, Clock, Flower, Gift, TrendingUp } from "lucide-react";
  import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { AIInsightsPanel } from "@/components/insights/AIInsightsPanel";
@@ -32,10 +32,10 @@ export default function InsightsPage() {
         <div className="max-w-4xl mx-auto text-center space-y-2">
           <Sparkles className="w-8 h-8 text-accent mx-auto mb-2" />
           <h1 className="text-2xl md:text-3xl font-display font-bold">
-            <span className="gold-text">AI Insights</span> & Reports
+            <span className="gold-text">Insights</span> & Reports
           </h1>
           <p className="text-muted-foreground">
-            Discover patterns and receive personalized encouragement
+            Discover patterns and celebrate your journey
           </p>
         </div>
       </header>
@@ -48,15 +48,15 @@ export default function InsightsPage() {
               Start your gratitude journey
             </p>
             <p className="text-sm text-muted-foreground">
-              Add entries to unlock AI-powered insights and reports
+              Add entries to unlock insights and reports
             </p>
           </div>
         ) : (
            <Tabs defaultValue="ai" className="w-full">
              <TabsList className="grid w-full grid-cols-4 mb-6">
                <TabsTrigger value="ai" className="text-xs gap-1">
-                 <Brain className="w-3.5 h-3.5" />
-                 <span className="hidden sm:inline">AI</span>
+                 <TrendingUp className="w-3.5 h-3.5" />
+                 <span className="hidden sm:inline">Insights</span>
                </TabsTrigger>
                <TabsTrigger value="garden" className="text-xs gap-1">
                  <Flower className="w-3.5 h-3.5" />
@@ -87,7 +87,7 @@ export default function InsightsPage() {
                <section>
                  <div className="flex items-center gap-2 mb-4">
                    <Sparkles className="w-5 h-5 text-accent" />
-                   <h2 className="font-display font-semibold text-lg">AI-Powered Insights</h2>
+                  <h2 className="font-display font-semibold text-lg">Personalized Insights</h2>
                  </div>
                  <AIInsightsPanel />
                </section>
@@ -110,9 +110,9 @@ export default function InsightsPage() {
                  </div>
                  <div className="parchment-bg rounded-xl border border-border/30 p-4">
                    <BarChart3 className="w-5 h-5 text-accent mb-2" />
-                   <h3 className="font-medium text-sm mb-1">Spiritual Reflections</h3>
+                  <h3 className="font-medium text-sm mb-1">Guided Reflections</h3>
                    <p className="text-xs text-muted-foreground">
-                     Guided reflections with Scripture
+                    Scripture-based encouragement
                    </p>
                  </div>
                </section>
