@@ -7,14 +7,30 @@ export interface ScriptureReference {
   verse: number;
 }
 
-export type GratitudeCategory = 
+// Preset categories
+export type PresetCategory = 
   | 'Provision'
   | 'Relationships'
   | 'Health'
   | 'Spiritual Growth'
   | 'Answered Prayer'
-  | 'Beauty in Creation'
+  | 'Nature & Creation'
+  | 'Work & Purpose'
+  | 'Personal Growth'
+  | 'Simple Joys'
+  | 'Community'
+  | 'Self-Care'
   | 'Other';
+
+// Category can be preset or custom (string)
+export type GratitudeCategory = PresetCategory | string;
+
+export interface CustomCategory {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+}
 
 export interface GratitudeEntry {
   id: string;

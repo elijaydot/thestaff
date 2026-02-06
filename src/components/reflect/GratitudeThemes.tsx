@@ -1,26 +1,16 @@
 import { useMemo, useState } from "react";
 import { parseISO, startOfMonth, subMonths, format } from "date-fns";
 import { Palette, BarChart3, TrendingUp } from "lucide-react";
-import { GratitudeEntry, GratitudeCategory } from "@/types/gratitude";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, LineChart, Line } from "recharts";
+import { GratitudeEntry, GratitudeCategory, PresetCategory } from "@/types/gratitude";
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid } from "recharts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WordCloud } from "./WordCloud";
-import { cn } from "@/lib/utils";
+import { PRESET_CATEGORIES, getCategoryColor } from "@/lib/categories";
 
 interface GratitudeThemesProps {
   entries: GratitudeEntry[];
   getCategoryStats: () => Record<GratitudeCategory, number>;
 }
-
-const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
-  Provision: "#f59e0b",
-  Relationships: "#f43f5e",
-  Health: "#22c55e",
-  "Spiritual Growth": "#a855f7",
-  "Answered Prayer": "#3b82f6",
-  "Beauty in Creation": "#10b981",
-  Other: "#6b7280",
-};
 
 export function GratitudeThemes({ entries, getCategoryStats }: GratitudeThemesProps) {
   const [activeTab, setActiveTab] = useState("pie");
@@ -33,27 +23,18 @@ export function GratitudeThemes({ entries, getCategoryStats }: GratitudeThemesPr
       .map(([name, value]) => ({
         name,
         value,
-        color: CATEGORY_COLORS[name as GratitudeCategory],
+        color: getCategoryColor(name),
       }))
       .sort((a, b) => b.value - a.value);
-  }, [categoryStats]);
-
-  const barData = useMemo(() => {
-    return Object.entries(categoryStats)
-      .map(([name, value]) => ({
-        name: name.length > 12 ? name.slice(0, 10) + "..." : name,
-        fullName: name,
-        count: value,
-        fill: CATEGORY_COLORS[name as GratitudeCategory],
-      }))
-      .filter((d) => d.count > 0)
-      .sort((a, b) => b.count - a.count);
   }, [categoryStats]);
 
   // Category trends over time (last 6 months)
   const trendData = useMemo(() => {
     const now = new Date();
     const months: { name: string; [key: string]: number | string }[] = [];
+
+    // Get top 4 categories for trends
+    const topCategories = pieData.slice(0, 4).map(c => c.name);
 
     for (let i = 5; i >= 0; i--) {
       const monthStart = startOfMonth(subMonths(now, i));
@@ -68,7 +49,7 @@ export function GratitudeThemes({ entries, getCategoryStats }: GratitudeThemesPr
         name: format(monthStart, "MMM"),
       };
 
-      Object.keys(CATEGORY_COLORS).forEach((cat) => {
+      topCategories.forEach((cat) => {
         monthData[cat] = monthEntries.filter((e) => 
           e.categories.includes(cat as GratitudeCategory)
         ).length;
@@ -78,7 +59,7 @@ export function GratitudeThemes({ entries, getCategoryStats }: GratitudeThemesPr
     }
 
     return months;
-  }, [entries]);
+  }, [entries, pieData]);
 
   // Day of week stats
   const dayOfWeekStats = useMemo(() => {

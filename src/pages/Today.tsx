@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Heart, Send, Sparkles, Share2, Mic } from "lucide-react";
+import { Heart, Send, Sparkles, Share2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,6 +14,7 @@ import { MilestoneCelebration } from "@/components/MilestoneCelebration";
 import { LiveVoiceRecorder } from "@/components/VoiceRecorder";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAchievements, STREAK_MILESTONES, ENTRY_MILESTONES } from "@/hooks/useAchievements";
+import { useCustomCategories } from "@/hooks/useCustomCategories";
 import { getRandomEncouragement } from "@/data/verses";
 import { GratitudeCategory } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function TodayPage() {
   const { addEntry, getTodayEntries, streak, entries } = useGratitude();
   const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
+  const { customCategories } = useCustomCategories();
   const { toast } = useToast();
   
   const [content, setContent] = useState("");
@@ -241,6 +243,7 @@ export default function TodayPage() {
           <CategorySelector 
             selected={categories}
             onChange={setCategories}
+            customCategories={customCategories}
           />
           
           {/* Scripture Reference */}

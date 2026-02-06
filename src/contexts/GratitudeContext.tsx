@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useCallback, useMemo, ReactNode } from 'react';
 import { GratitudeEntry, UserSettings, StreakData, GratitudeCategory } from '@/types/gratitude';
-import { isToday, parseISO, differenceInCalendarDays, startOfDay, format } from 'date-fns';
+import { parseISO, differenceInCalendarDays, startOfDay, format } from 'date-fns';
 import { useCloudSync } from '@/hooks/useCloudSync';
+import { PRESET_CATEGORIES } from '@/lib/categories';
 
 // Default settings
 const DEFAULT_SETTINGS: UserSettings = {
@@ -162,25 +163,26 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
     };
   }, [cloudSync.entries]);
 
-  // Get category statistics
+  // Get category statistics (handles both preset and custom categories dynamically)
   const getCategoryStats = useCallback(() => {
-    const stats: Record<GratitudeCategory, number> = {
-      'Provision': 0,
-      'Relationships': 0,
-      'Health': 0,
-      'Spiritual Growth': 0,
-      'Answered Prayer': 0,
-      'Beauty in Creation': 0,
-      'Other': 0,
-    };
+    const stats: Record<string, number> = {};
+    
+    // Initialize preset categories
+    PRESET_CATEGORIES.forEach(cat => {
+      stats[cat.value] = 0;
+    });
 
+    // Count all categories from entries (including custom ones)
     cloudSync.entries.forEach(entry => {
       entry.categories.forEach(cat => {
+        if (stats[cat] === undefined) {
+          stats[cat] = 0;
+        }
         stats[cat]++;
       });
     });
 
-    return stats;
+    return stats as Record<GratitudeCategory, number>;
   }, [cloudSync.entries]);
 
   // Get prayer requests
