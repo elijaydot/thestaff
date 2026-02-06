@@ -22,9 +22,9 @@ import {
   MessageSquare,
   Loader2,
   PartyPopper,
-  Brain,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
+  Tags
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -41,6 +41,7 @@ import { ColorPicker } from "@/components/ColorPicker";
 import { ProfileSection } from "@/components/ProfileSection";
 import { SmartReminders } from "@/components/settings/SmartReminders";
 import { StreakShield } from "@/components/gamification/StreakShield";
+import { CustomCategoriesManager } from "@/components/settings/CustomCategoriesManager";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "react-router-dom";
@@ -48,7 +49,7 @@ import { exportToPdf } from "@/lib/pdfExport";
 import { BibleVersion } from "@/types/gratitude";
 import { CelebrationType } from "@/components/GoalCelebration";
 
-type SettingsSection = 'main' | 'profile' | 'notifications' | 'appearance' | 'scripture' | 'gamification' | 'data' | 'about';
+type SettingsSection = 'main' | 'profile' | 'notifications' | 'appearance' | 'categories' | 'scripture' | 'gamification' | 'data' | 'about';
 
 const DAYS_OF_WEEK = [
   { value: 0, label: "Sun" },
@@ -77,6 +78,7 @@ const SETTINGS_CATEGORIES = [
   { id: 'profile' as const, icon: User, label: 'Profile', description: 'Name, avatar, and account' },
   { id: 'notifications' as const, icon: Bell, label: 'Notifications', description: 'Reminders and alerts' },
   { id: 'appearance' as const, icon: Palette, label: 'Appearance', description: 'Theme, colors, and fonts' },
+  { id: 'categories' as const, icon: Tags, label: 'Categories', description: 'Manage gratitude categories' },
   { id: 'scripture' as const, icon: BookOpen, label: 'Scripture', description: 'Bible version and verse settings' },
   { id: 'gamification' as const, icon: Shield, label: 'Streaks & Goals', description: 'Streak shield and celebrations' },
   { id: 'data' as const, icon: Download, label: 'Data & Privacy', description: 'Export, import, and delete' },
@@ -532,6 +534,17 @@ export default function SettingsPage() {
     </div>
   );
 
+  // Categories Section
+  const renderCategoriesSection = () => (
+    <div className="space-y-6">
+      <SectionHeader title="Categories" />
+      
+      <div className="parchment-bg rounded-xl p-6 border border-border/30">
+        <CustomCategoriesManager />
+      </div>
+    </div>
+  );
+
   // Gamification Section
   const renderGamificationSection = () => (
     <div className="space-y-6">
@@ -667,6 +680,7 @@ export default function SettingsPage() {
       case 'profile': return renderProfileSection();
       case 'notifications': return renderNotificationsSection();
       case 'appearance': return renderAppearanceSection();
+      case 'categories': return renderCategoriesSection();
       case 'scripture': return renderScriptureSection();
       case 'gamification': return renderGamificationSection();
       case 'data': return renderDataSection();

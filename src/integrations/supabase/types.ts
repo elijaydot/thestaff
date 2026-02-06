@@ -181,6 +181,33 @@ export type Database = {
           },
         ]
       }
+      user_custom_categories: {
+        Row: {
+          color: string
+          created_at: string
+          icon: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name: string
+          user_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          icon?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_settings: {
         Row: {
           appearance: Json | null
@@ -218,6 +245,7 @@ export type Database = {
           name: string
         }[]
       }
+      get_group_invite_code: { Args: { p_group_id: string }; Returns: string }
       get_group_leaderboard: {
         Args: { p_group_id: string }
         Returns: {
