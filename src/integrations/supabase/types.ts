@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       gratitude_entries: {
         Row: {
+          audio_url: string | null
           categories: string[] | null
           content: string
           created_at: string
@@ -29,6 +30,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          audio_url?: string | null
           categories?: string[] | null
           content: string
           created_at?: string
@@ -42,6 +44,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          audio_url?: string | null
           categories?: string[] | null
           content?: string
           created_at?: string
@@ -51,6 +54,36 @@ export type Database = {
           is_prayer_request?: boolean | null
           photo_url?: string | null
           scripture_reference?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      gratitude_letters: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_sent: boolean
+          recipient_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_sent?: boolean
+          recipient_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_sent?: boolean
+          recipient_name?: string
           updated_at?: string
           user_id?: string
         }
@@ -180,6 +213,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_challenges: {
+        Row: {
+          challenge_id: string
+          completed_at: string | null
+          completed_days: number
+          id: string
+          is_completed: boolean
+          last_completed_date: string | null
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          challenge_id: string
+          completed_at?: string | null
+          completed_days?: number
+          id?: string
+          is_completed?: boolean
+          last_completed_date?: string | null
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          challenge_id?: string
+          completed_at?: string | null
+          completed_days?: number
+          id?: string
+          is_completed?: boolean
+          last_completed_date?: string | null
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_custom_categories: {
         Row: {

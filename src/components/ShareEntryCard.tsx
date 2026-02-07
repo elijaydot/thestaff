@@ -21,13 +21,18 @@ const CARD_THEMES = [
   { id: 'night', name: 'Night', bg: 'from-slate-800 to-gray-900', darkBg: 'from-slate-800 to-gray-900', text: 'text-slate-100', accent: 'text-amber-400', canvasBg: '#1e293b', canvasText: '#f1f5f9', canvasAccent: '#fbbf24' },
 ];
 
-const categoryEmojis: Record<GratitudeCategory, string> = {
+const categoryEmojis: Record<string, string> = {
   'Provision': '🌾',
   'Relationships': '💕',
   'Health': '💚',
   'Spiritual Growth': '✨',
   'Answered Prayer': '🙏',
-  'Beauty in Creation': '🌸',
+  'Nature & Creation': '🌿',
+  'Work & Purpose': '💼',
+  'Personal Growth': '🌱',
+  'Simple Joys': '☀️',
+  'Community': '🤝',
+  'Self-Care': '🧘',
   'Other': '💫',
 };
 

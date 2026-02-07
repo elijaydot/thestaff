@@ -15,6 +15,8 @@ import SettingsPage from "./pages/Settings";
 import FamilyPage from "./pages/Family";
 import AchievementsPage from "./pages/Achievements";
 import InsightsPage from "./pages/Insights";
+import LettersPage from "./pages/Letters";
+import ChallengesPage from "./pages/Challenges";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -122,6 +124,24 @@ function AppRoutes() {
             <GratitudeProvider>
               <AppLayout>
                 <InsightsPage />
+              </AppLayout>
+            </GratitudeProvider>
+          </ProtectedRoute>
+        } />
+        <Route path="/letters" element={
+          <ProtectedRoute>
+            <GratitudeProvider>
+              <AppLayout>
+                <LettersPage />
+              </AppLayout>
+            </GratitudeProvider>
+          </ProtectedRoute>
+        } />
+        <Route path="/challenges" element={
+          <ProtectedRoute>
+            <GratitudeProvider>
+              <AppLayout>
+                <ChallengesPage />
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
