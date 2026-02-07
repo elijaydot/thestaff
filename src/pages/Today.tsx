@@ -12,6 +12,8 @@ import { StreakBadge } from "@/components/StreakBadge";
 import { ShareEntryCard } from "@/components/ShareEntryCard";
 import { MilestoneCelebration } from "@/components/MilestoneCelebration";
 import { LiveVoiceRecorder } from "@/components/VoiceRecorder";
+import { DailyPrompt } from "@/components/prompts/DailyPrompt";
+import { AudioMemoRecorder } from "@/components/audio/AudioMemoRecorder";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAchievements, STREAK_MILESTONES, ENTRY_MILESTONES } from "@/hooks/useAchievements";
 import { useCustomCategories } from "@/hooks/useCustomCategories";
@@ -32,6 +34,7 @@ export default function TodayPage() {
   const [photo, setPhoto] = useState<string | undefined>();
   const [isPrayerRequest, setIsPrayerRequest] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [audioUrl, setAudioUrl] = useState<string | undefined>();
   const [showSuccess, setShowSuccess] = useState(false);
   const [milestoneData, setMilestoneData] = useState<{
     milestone: number;
@@ -180,6 +183,7 @@ export default function TodayPage() {
       setCategories([]);
       setScripture("");
       setPhoto(undefined);
+      setAudioUrl(undefined);
       setIsPrayerRequest(false);
       
       toast({
@@ -213,6 +217,9 @@ export default function TodayPage() {
       <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
         {/* Verse of the Day */}
         <VerseOfTheDay />
+        
+        {/* Daily Prompt */}
+        <DailyPrompt onUsePrompt={(text) => setContent(prev => prev ? `${prev}\n\n${text}` : text)} />
         
         {/* Entry Form */}
         <div className="parchment-bg rounded-xl p-6 card-glow border border-border/30 space-y-6">
@@ -252,11 +259,16 @@ export default function TodayPage() {
             onChange={setScripture}
           />
           
-          {/* Photo Upload, Voice Recorder & Prayer Toggle */}
+          {/* Photo Upload, Voice Recorder, Audio Memo & Prayer Toggle */}
           <div className="flex flex-wrap items-center gap-4">
             <PhotoUpload value={photo} onChange={setPhoto} />
             <LiveVoiceRecorder 
               onTranscript={(text) => setContent(prev => prev ? `${prev} ${text}` : text)} 
+            />
+            <AudioMemoRecorder 
+              onAudioSaved={(url) => setAudioUrl(url)}
+              existingUrl={audioUrl}
+              onRemove={() => setAudioUrl(undefined)}
             />
             <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} />
           </div>

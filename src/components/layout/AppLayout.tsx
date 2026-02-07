@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Sheet,
@@ -27,6 +27,8 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 // Secondary items shown in "More" menu on mobile
 const SECONDARY_NAV_ITEMS: NavItem[] = [
   { path: "/insights", label: "Insights", icon: Sparkles },
+  { path: "/letters", label: "Letters", icon: Mail },
+  { path: "/challenges", label: "Challenges", icon: Flame },
   { path: "/prayers", label: "Prayers", icon: HandHeart },
   { path: "/family", label: "Family", icon: Users },
   { path: "/achievements", label: "Achievements", icon: Trophy },
