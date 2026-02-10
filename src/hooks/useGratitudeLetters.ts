@@ -6,10 +6,14 @@ import { useToast } from '@/hooks/use-toast';
 export interface GratitudeLetter {
   id: string;
   recipientName: string;
+  recipientEmail?: string | null;
+  recipientUserId?: string | null;
   content: string;
   isSent: boolean;
   createdAt: string;
   updatedAt: string;
+  senderName?: string | null;
+  sentAt?: string | null;
 }
 
 export function useGratitudeLetters() {
@@ -34,10 +38,14 @@ export function useGratitudeLetters() {
     setLetters((data || []).map(l => ({
       id: l.id,
       recipientName: l.recipient_name,
+      recipientEmail: l.recipient_email,
+      recipientUserId: l.recipient_user_id,
       content: l.content,
       isSent: l.is_sent,
       createdAt: l.created_at,
       updatedAt: l.updated_at,
+      senderName: l.sender_name,
+      sentAt: l.sent_at,
     })));
   }, [user]);
 
@@ -49,44 +57,72 @@ export function useGratitudeLetters() {
     }
   }, [user, fetchLetters]);
 
-  const addLetter = useCallback(async (recipientName: string, content: string) => {
-    if (!user) return;
+  const addLetter = useCallback(async (letterData: {
+    recipientName: string;
+    content: string;
+    recipientEmail?: string;
+    recipientUserId?: string;
+  }) => {
+    if (!user) return null;
+
+    const senderName = user.user_metadata.full_name || user.email;
 
     const { data, error } = await supabase
       .from('gratitude_letters')
-      .insert({ user_id: user.id, recipient_name: recipientName, content })
+      .insert({ 
+        user_id: user.id, 
+        recipient_name: letterData.recipientName, 
+        content: letterData.content,
+        recipient_email: letterData.recipientEmail,
+        recipient_user_id: letterData.recipientUserId,
+        sender_name: senderName,
+      })
       .select()
       .single();
 
     if (error) {
-      toast({ title: "Error saving letter", variant: "destructive" });
-      return;
+      toast({ title: "Error saving letter", description: error.message, variant: "destructive" });
+      return null;
     }
 
     if (data) {
-      setLetters(prev => [{
+      const newLetter: GratitudeLetter = {
         id: data.id,
         recipientName: data.recipient_name,
         content: data.content,
         isSent: data.is_sent,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
-      }, ...prev]);
-      toast({ title: "Letter saved ✉️" });
+        recipientEmail: data.recipient_email,
+        recipientUserId: data.recipient_user_id,
+        senderName: data.sender_name,
+        sentAt: data.sent_at,
+      };
+      setLetters(prev => [newLetter, ...prev]);
+      toast({ title: "Letter saved." });
+      return newLetter;
     }
+    return null;
   }, [user, toast]);
 
-  const markAsSent = useCallback(async (id: string) => {
-    const { error } = await supabase
-      .from('gratitude_letters')
-      .update({ is_sent: true })
-      .eq('id', id);
+  const sendLetter = useCallback(async (letterId: string) => {
+    try {
+      const { error } = await supabase.functions.invoke('send-gratitude-email', {
+        body: { letterId },
+      });
 
-    if (!error) {
-      setLetters(prev => prev.map(l => l.id === id ? { ...l, isSent: true } : l));
-      toast({ title: "Marked as sent 💌" });
+      if (error) throw error;
+
+      // Refetch to get the `sent_at` timestamp from the DB
+      await fetchLetters();
+      toast({ title: "Letter sent successfully! 💌" });
+      return true;
+    } catch (error: any) {
+      console.error('Error sending letter:', error);
+      toast({ title: "Failed to send letter", description: error.message || "Please try again.", variant: "destructive" });
+      return false;
     }
-  }, [toast]);
+  }, [toast, fetchLetters]);
 
   const deleteLetter = useCallback(async (id: string) => {
     const { error } = await supabase
@@ -100,5 +136,5 @@ export function useGratitudeLetters() {
     }
   }, [toast]);
 
-  return { letters, loading, addLetter, markAsSent, deleteLetter, refetch: fetchLetters };
+  return { letters, loading, addLetter, sendLetter, deleteLetter, refetch: fetchLetters };
 }
