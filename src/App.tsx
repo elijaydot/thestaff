@@ -6,32 +6,45 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { AppLayout } from "@/components/layout/AppLayout";
-import TodayPage from "./pages/Today";
-import StaffPage from "./pages/Staff";
-import EntriesPage from "./pages/Entries";
-import ReflectPage from "./pages/Reflect";
-import PrayersPage from "./pages/Prayers";
-import SettingsPage from "./pages/Settings";
-import FamilyPage from "./pages/Family";
-import AchievementsPage from "./pages/Achievements";
-import InsightsPage from "./pages/Insights";
-import LettersPage from "./pages/Letters";
-import ChallengesPage from "./pages/Challenges";
+import { Suspense, lazy } from "react";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
+// Lazy load pages to enable code splitting
+// Primary pages loaded eagerly
+const TodayPage = lazy(() => import("./pages/Today"));
+
+// Secondary pages loaded on demand
+const StaffPage = lazy(() => import("./pages/Staff"));
+const EntriesPage = lazy(() => import("./pages/Entries"));
+const ReflectPage = lazy(() => import("./pages/Reflect"));
+const PrayersPage = lazy(() => import("./pages/Prayers"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
+const FamilyPage = lazy(() => import("./pages/Family"));
+const AchievementsPage = lazy(() => import("./pages/Achievements"));
+const InsightsPage = lazy(() => import("./pages/Insights"));
+const LettersPage = lazy(() => import("./pages/Letters"));
+const ChallengesPage = lazy(() => import("./pages/Challenges"));
+
 const queryClient = new QueryClient();
+
+/**
+ * Loading fallback component shown while pages are being loaded
+ */
+function PageLoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="animate-pulse text-accent font-display">Loading...</div>
+    </div>
+  );
+}
 
 // Protected route wrapper
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-pulse text-accent font-display">Loading...</div>
-      </div>
-    );
+    return <PageLoadingFallback />;
   }
   
   if (!user) {
@@ -51,7 +64,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <TodayPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <TodayPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -60,7 +75,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <StaffPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <StaffPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -69,7 +86,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <EntriesPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <EntriesPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -78,7 +97,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <ReflectPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <ReflectPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -87,7 +108,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <PrayersPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <PrayersPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -96,7 +119,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <FamilyPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <FamilyPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -105,7 +130,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <SettingsPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <SettingsPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -114,7 +141,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <AchievementsPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <AchievementsPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -123,7 +152,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <InsightsPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <InsightsPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -132,7 +163,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <LettersPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <LettersPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
@@ -141,7 +174,9 @@ function AppRoutes() {
           <ProtectedRoute>
             <GratitudeProvider>
               <AppLayout>
-                <ChallengesPage />
+                <Suspense fallback={<PageLoadingFallback />}>
+                  <ChallengesPage />
+                </Suspense>
               </AppLayout>
             </GratitudeProvider>
           </ProtectedRoute>
