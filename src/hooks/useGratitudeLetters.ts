@@ -119,7 +119,13 @@ export function useGratitudeLetters() {
       return true;
     } catch (error: any) {
       console.error('Error sending letter:', error);
-      toast({ title: "Failed to send letter", description: error.message || "Please try again.", variant: "destructive" });
+      let description = "An unexpected error occurred. Please try again.";
+      if (error.message.includes('Failed to fetch') || error.message.includes('request to the Edge Function')) {
+        description = "Could not connect to the email service. This usually means the 'send-gratitude-email' Edge Function is not deployed or is having issues. Please check your Supabase project.";
+      } else if (error.message) {
+        description = error.message;
+      }
+      toast({ title: "Failed to send letter", description, variant: "destructive" });
       return false;
     }
   }, [toast, fetchLetters]);

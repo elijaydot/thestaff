@@ -80,13 +80,27 @@ export default function LettersPage() {
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setShowResults(false);
+      if (
+        searchRef.current &&
+        !searchRef.current.contains(event.target as Node)
+      ) {
+        // If results are closing and no recipient is selected yet
+        if (showResults && !selectedRecipient) {
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+          if (emailRegex.test(searchQuery)) {
+            setSelectedRecipient({
+              name: searchQuery,
+              email: searchQuery,
+              type: 'email',
+            });
+          }
+        }
+        setShowResults(false); // Always hide results on outside click
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [searchQuery, selectedRecipient, showResults]);
 
   const handleSubmit = async () => {
     if (!selectedRecipient || !content.trim() || !user) return;
