@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -56,6 +56,10 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 // Main app with routes
 function AppRoutes() {
+  useEffect(() => {
+    document.title = "THE STAFF - Gratitude Journal";
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>

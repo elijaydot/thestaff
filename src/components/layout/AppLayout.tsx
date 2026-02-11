@@ -3,6 +3,7 @@ import { useLocation, Link } from "react-router-dom";
 import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
+import staffLogoImage from "@/assets/staff-logo.png";
 
 interface NavItem {
   path: string;
@@ -94,8 +95,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="p-6 border-b border-border">
           <Link to="/" className="flex items-center gap-3">
             <img
-              src="/staff-favicon.png"
-              alt="THE STAFF"
+              src={staffLogoImage}
+              alt="THE STAFF Logo"
               className="h-12 object-contain"
             />
             <div>
