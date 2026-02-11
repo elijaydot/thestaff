@@ -186,12 +186,14 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger || (
-          <Button variant="ghost" size="sm" className="gap-1.5">
-            <Share2 className="w-4 h-4" />
-            Share
-          </Button>
-        )}
+        <div onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
+          {trigger || (
+            <Button variant="ghost" size="sm" className="gap-1.5">
+              <Share2 className="w-4 h-4" />
+              Share
+            </Button>
+          )}
+        </div>
       </DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
