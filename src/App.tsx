@@ -57,7 +57,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 // Main app with routes
 function AppRoutes() {
   useEffect(() => {
-    document.title = "THE STAFF - Gratitude Journal";
+    document.title = "THE SHEPHERD's STAFF - Gratitude Journal";
   }, []);
 
   return (
