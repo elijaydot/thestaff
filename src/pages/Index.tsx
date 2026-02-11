@@ -116,13 +116,17 @@ const Index = () => {
 
         {/* Hero Content */}
         <div className="relative z-10 container mx-auto px-4 py-12 md:py-20">
-          <div className="flex flex-col items-center text-center space-y-6">
-            {/* Logo/Staff Image */}
-            <div className="animate-float">
-              <img 
-                src={staffLogoImage} 
-                alt="The Staff" 
-                className="h-28 md:h-36 object-contain drop-shadow-lg"
+          <div className="flex flex-col items-center text-center space-y-8">
+            {/* Logo - Encapsulated and Enhanced */}
+            <div className="relative animate-float" style={{'--float-offset': '-8px'} as React.CSSProperties}>
+              {/* Pulsing glow */}
+              <div className="absolute -inset-3 bg-amber-400/10 rounded-full blur-2xl animate-pulse opacity-60"></div>
+              {/* Main logo container */}
+              <div className="relative w-32 h-32 md:w-40 md:h-40 bg-gradient-to-br from-background via-background/80 to-background/50 rounded-full flex items-center justify-center shadow-2xl border border-white/5 p-2">
+                <img 
+                  src={staffLogoImage} 
+                  alt="The Staff" 
+                  className="h-24 md:h-28 object-contain drop-shadow-lg"
               />
             </div>
 
