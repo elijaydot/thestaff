@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.annual-wrapped]
 verify_jwt = false
+
+[functions.send-gratitude-email]
+verify_jwt = false

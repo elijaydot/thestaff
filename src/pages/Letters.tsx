@@ -46,17 +46,17 @@ export default function LettersPage() {
         // Assuming 'profiles' table exists with full_name. Adjust if using 'username' or different table.
         const { data: users, error } = await supabase
           .from('profiles')
-          .select('id, full_name, email')
-          .ilike('full_name', `%${searchQuery}%`)
+          .select('id, display_name')
+          .ilike('display_name', `%${searchQuery}%`)
           .limit(3);
         
         if (error) throw error;
 
         const userResults: Recipient[] = (users || []).map(u => ({
           id: u.id,
-          name: u.full_name!,
-          email: u.email!,
-          type: 'user'
+          name: u.display_name || 'Unknown',
+          email: '',
+          type: 'user' as const,
         }));
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -65,7 +65,11 @@ export type Database = {
           created_at: string
           id: string
           is_sent: boolean
+          recipient_email: string | null
           recipient_name: string
+          recipient_user_id: string | null
+          sender_name: string | null
+          sent_at: string | null
           updated_at: string
           user_id: string
         }
@@ -74,7 +78,11 @@ export type Database = {
           created_at?: string
           id?: string
           is_sent?: boolean
+          recipient_email?: string | null
           recipient_name: string
+          recipient_user_id?: string | null
+          sender_name?: string | null
+          sent_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -83,11 +91,23 @@ export type Database = {
           created_at?: string
           id?: string
           is_sent?: boolean
+          recipient_email?: string | null
           recipient_name?: string
+          recipient_user_id?: string | null
+          sender_name?: string | null
+          sent_at?: string | null
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "gratitude_letters_recipient_user_id_fkey"
+            columns: ["recipient_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       group_members: {
         Row: {
