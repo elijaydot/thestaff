@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { EntryDetailModal } from "@/components/EntryDetailModal";
 import { cn } from "@/lib/utils";
+import { AnimatePresence, motion } from "framer-motion";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
@@ -35,6 +36,7 @@ export default function EntriesPage() {
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<GratitudeEntry | null>(null);
+  const [showShieldAnimation, setShowShieldAnimation] = useState(false);
   
   const ITEMS_PER_PAGE = 10;
 
@@ -111,8 +113,52 @@ export default function EntriesPage() {
     }
   };
 
+  const playShieldSound = () => {
+    const audio = new Audio('/sounds/shield.mp3');
+    audio.volume = 0.5;
+    audio.play().catch(e => console.log("Audio play failed", e));
+    
+    setShowShieldAnimation(true);
+    setTimeout(() => setShowShieldAnimation(false), 2000);
+  };
+
   return (
     <div className="min-h-full">
+      {/* Shield Animation Overlay */}
+      <AnimatePresence>
+        {showShieldAnimation && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none bg-background/20 backdrop-blur-[2px]"
+          >
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0, y: 20 }}
+              animate={{ 
+                scale: [0.5, 1.2, 1], 
+                opacity: 1, 
+                y: 0,
+              }}
+              exit={{ scale: 1.5, opacity: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+              className="relative flex flex-col items-center"
+            >
+               <div className="absolute inset-0 bg-amber-500/30 blur-3xl rounded-full animate-pulse" />
+               <Shield className="w-32 h-32 md:w-48 md:h-48 text-amber-600 dark:text-amber-500 drop-shadow-[0_0_15px_rgba(217,119,6,0.5)] fill-amber-500/10 relative z-10" strokeWidth={1.5} />
+               <motion.p 
+                 initial={{ opacity: 0, y: 10 }}
+                 animate={{ opacity: 1, y: 0 }}
+                 transition={{ delay: 0.2 }}
+                 className="mt-6 text-2xl md:text-3xl font-display font-bold text-amber-700 dark:text-amber-400 drop-shadow-sm relative z-10"
+               >
+                 Face Your Giant
+               </motion.p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-8 md:py-12">
         <div className="max-w-4xl mx-auto text-center space-y-2">
@@ -141,6 +187,23 @@ export default function EntriesPage() {
               />
             </div>
             
+            {/* Face Your Giant Button */}
+            <Button
+              variant={filterType === 'answered' ? "default" : "outline"}
+              onClick={() => {
+                if (filterType !== 'answered') playShieldSound();
+                setFilterType(filterType === 'answered' ? 'all' : 'answered');
+              }}
+              className={cn(
+                "gap-2",
+                filterType === 'answered' && "bg-amber-600 hover:bg-amber-700 border-amber-600 text-white"
+              )}
+              title="Face Your Giant: Show Answered Prayers"
+            >
+              <Shield className="w-4 h-4" />
+              <span className="hidden sm:inline">Face Your Giant</span>
+            </Button>
+
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="icon">
@@ -228,8 +291,11 @@ export default function EntriesPage() {
                 </span>
               )}
               {filterType !== 'all' && (
-                <span className="text-xs px-2 py-1 rounded-full bg-muted flex items-center gap-1 capitalize">
-                  {filterType === 'prayer' ? 'Prayer Requests' : 'Answered Prayers'}
+                <span className={cn(
+                  "text-xs px-2 py-1 rounded-full flex items-center gap-1 capitalize",
+                  filterType === 'answered' ? "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" : "bg-muted"
+                )}>
+                  {filterType === 'prayer' ? 'Prayer Requests' : 'Face Your Giant'}
                   <button onClick={() => setFilterType('all')}>
                     <X className="w-3 h-3" />
                   </button>
@@ -260,11 +326,21 @@ export default function EntriesPage() {
           <div className="space-y-3">
             {paginatedEntries.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-muted-foreground">
-                  {entries.length === 0 
-                    ? "Begin your journey of gratitude" 
-                    : "No entries match your filters"}
-                </p>
+                {entries.length === 0 ? (
+                  <p className="text-muted-foreground">Begin your journey of gratitude</p>
+                ) : filterType === 'answered' ? (
+                  <div className="flex flex-col items-center gap-2 animate-in fade-in zoom-in duration-300">
+                    <div className="p-3 rounded-full bg-amber-100 dark:bg-amber-900/20 mb-2">
+                      <Shield className="w-6 h-6 text-amber-600 dark:text-amber-500" />
+                    </div>
+                    <p className="text-foreground font-medium">No answered prayers found yet</p>
+                    <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                      Remember, God is working even when you don't see it. Keep standing in faith!
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">No entries match your filters</p>
+                )}
               </div>
             ) : (
               paginatedEntries.map((entry) => (
