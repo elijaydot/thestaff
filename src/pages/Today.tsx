@@ -196,118 +196,100 @@ export default function TodayPage() {
   };
 
   return (
-    <div className="min-h-full">
-      {/* Header */}
-      <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-8 md:py-12">
-        <div className="max-w-2xl mx-auto text-center space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">{today}</p>
-          <h1 className="text-2xl md:text-3xl font-display font-bold">
-            What are you <span className="gold-text">grateful</span> for today?
-          </h1>
-          {todayEntries.length > 0 && (
-            <p className="text-sm text-accent flex items-center justify-center gap-1">
-              <Sparkles className="w-4 h-4" />
-              {todayEntries.length} blessing{todayEntries.length !== 1 ? 's' : ''} recorded today
-            </p>
-          )}
-        </div>
+    <div className="min-h-full pb-24">
+      {/* Header - Simplified & Elegant */}
+      <header className="px-6 pt-10 pb-6 text-center">
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{today}</p>
+        <h1 className="mt-2 text-3xl md:text-4xl font-display font-bold text-foreground tracking-tight">
+          What are you <span className="gold-text">grateful</span> for?
+        </h1>
       </header>
       
-      {/* Main Content */}
-      <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
-        {/* Verse of the Day */}
-        <VerseOfTheDay />
+      {/* Main Content - Reordered for Focus */}
+      <div className="max-w-2xl mx-auto px-4 space-y-10">
         
-        {/* Daily Prompt */}
-        <DailyPrompt onUsePrompt={(text) => setContent(prev => prev ? `${prev}\n\n${text}` : text)} />
-        
-        {/* Entry Form */}
-        <div className="parchment-bg rounded-xl p-6 card-glow border border-border/30 space-y-6">
-          <div className="flex items-center gap-2">
-            <Heart className="w-5 h-5 text-accent" />
-            <h2 className="font-display text-lg font-medium">Record Your Gratitude</h2>
-          </div>
+        {/* 1. Entry Form - The Main Stage */}
+        <div className="relative group">
+          {/* Subtle ambient glow */}
+          <div className="absolute -inset-0.5 bg-gradient-to-r from-accent/10 to-purple-500/10 rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
           
-          {/* Main Textarea */}
-          <div className="relative">
-            <Textarea
-              ref={textareaRef}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Today I am thankful for..."
-              className={cn(
-                "min-h-[160px] resize-none font-body text-base leading-relaxed",
-                "parchment-bg border-border/50 focus:border-accent focus:ring-accent/20",
-                "transition-all duration-300"
-              )}
-            />
-            <div className="absolute bottom-2 right-2 text-xs text-muted-foreground">
-              {content.length} characters
+          <div className="relative parchment-bg rounded-xl p-5 md:p-6 border border-border/40 shadow-sm transition-all duration-300 hover:shadow-md">
+            <div className="space-y-4">
+               {/* Textarea - Clean & Open */}
+               <Textarea
+                 ref={textareaRef}
+                 value={content}
+                 onChange={(e) => setContent(e.target.value)}
+                 placeholder="I am thankful for..."
+                 className={cn(
+                   "min-h-[120px] resize-none font-body text-lg leading-relaxed bg-transparent border-0 focus-visible:ring-0 p-0 placeholder:text-muted-foreground/40",
+                 )}
+               />
+               
+               {/* Divider */}
+               <div className="h-px bg-border/30 w-full" />
+
+               {/* Controls & Tools */}
+               <div className="flex flex-col gap-4">
+                  {/* Top Row: Categories & Scripture */}
+                  <div className="flex flex-col md:flex-row gap-3">
+                     <div className="flex-1">
+                        <CategorySelector 
+                          selected={categories}
+                          onChange={setCategories}
+                          customCategories={customCategories}
+                        />
+                     </div>
+                     <div className="flex-1">
+                        <ScriptureInput
+                          value={scripture}
+                          onChange={setScripture}
+                        />
+                     </div>
+                  </div>
+
+                  {/* Bottom Row: Media, Prayer, Submit */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                     <div className="flex items-center gap-2">
+                        <PhotoUpload value={photo} onChange={setPhoto} />
+                        <LiveVoiceRecorder 
+                          onTranscript={(text) => setContent(prev => prev ? `${prev} ${text}` : text)} 
+                        />
+                        <AudioMemoRecorder 
+                          onAudioSaved={(url) => setAudioUrl(url)}
+                          existingUrl={audioUrl}
+                          onRemove={() => setAudioUrl(undefined)}
+                        />
+                        <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} />
+                     </div>
+
+                     <Button
+                       onClick={handleSubmit}
+                       disabled={!content.trim() || isSubmitting}
+                       className={cn(
+                         "gap-2 transition-all duration-300 rounded-full px-6",
+                         showSuccess && "bg-green-600 hover:bg-green-600"
+                       )}
+                     >
+                       {isSubmitting ? (
+                         <span className="animate-spin">✦</span>
+                       ) : showSuccess ? (
+                         <Sparkles className="w-4 h-4" />
+                       ) : (
+                         <Send className="w-4 h-4" />
+                       )}
+                       {isSubmitting ? "Saving..." : showSuccess ? "Saved" : "Save Entry"}
+                     </Button>
+                  </div>
+               </div>
             </div>
-          </div>
-          
-          {/* Categories */}
-          <CategorySelector 
-            selected={categories}
-            onChange={setCategories}
-            customCategories={customCategories}
-          />
-          
-          {/* Scripture Reference */}
-          <ScriptureInput
-            value={scripture}
-            onChange={setScripture}
-          />
-          
-          {/* Photo Upload, Voice Recorder, Audio Memo & Prayer Toggle */}
-          <div className="flex flex-wrap items-center gap-4">
-            <PhotoUpload value={photo} onChange={setPhoto} />
-            <LiveVoiceRecorder 
-              onTranscript={(text) => setContent(prev => prev ? `${prev} ${text}` : text)} 
-            />
-            <AudioMemoRecorder 
-              onAudioSaved={(url) => setAudioUrl(url)}
-              existingUrl={audioUrl}
-              onRemove={() => setAudioUrl(undefined)}
-            />
-            <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} />
-          </div>
-          
-          {/* Submit Button */}
-          <div className="flex justify-end">
-            <Button
-              onClick={handleSubmit}
-              disabled={!content.trim() || isSubmitting}
-              size="lg"
-              className={cn(
-                "gap-2 transition-all duration-300",
-                showSuccess && "bg-green-600 hover:bg-green-600"
-              )}
-            >
-              {isSubmitting ? (
-                <>
-                  <span className="animate-spin">✦</span>
-                  Giving Thanks...
-                </>
-              ) : showSuccess ? (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  Amen!
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  Give Thanks
-                </>
-              )}
-            </Button>
           </div>
         </div>
         
-        {/* Streak Display */}
+        {/* 2. Streak - Minimalist */}
         {streak.currentStreak > 0 && (
-          <div className="text-center py-4">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20">
+          <div className="flex justify-center">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-background/50 border border-border/50 backdrop-blur-sm">
               <StreakBadge
                 currentStreak={streak.currentStreak}
                 longestStreak={streak.longestStreak}
@@ -319,32 +301,51 @@ export default function TodayPage() {
           </div>
         )}
         
-        {/* Today's Entries Preview */}
+        {/* 3. Inspiration - Secondary (Grid layout) */}
+        <div className="grid gap-6 md:grid-cols-2 opacity-90 hover:opacity-100 transition-opacity">
+           <div className="space-y-2">
+              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Daily Verse</h3>
+              <div className="h-full">
+                 <VerseOfTheDay />
+              </div>
+           </div>
+           <div className="space-y-2">
+              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Reflection Prompt</h3>
+              <div className="h-full">
+                 <DailyPrompt onUsePrompt={(text) => setContent(prev => prev ? `${prev}\n\n${text}` : text)} />
+              </div>
+           </div>
+        </div>
+        
+        {/* 4. Recent Entries */}
         {todayEntries.length > 0 && (
-          <div className="space-y-3">
-            <h3 className="font-display text-lg font-medium">Today's Blessings</h3>
-            <div className="space-y-2">
+          <div className="space-y-4 pt-6 border-t border-border/30">
+            <div className="flex items-center justify-between px-1">
+               <h3 className="font-display text-lg font-medium">Today's Blessings</h3>
+               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent">
+                 {todayEntries.length}
+               </span>
+            </div>
+            <div className="grid gap-3">
               {todayEntries.slice(0, 3).map((entry) => (
                 <div
                   key={entry.id}
-                  className="p-4 rounded-lg bg-muted/30 border border-border/30"
+                  className="group p-4 rounded-xl bg-card/50 hover:bg-card border border-border/40 hover:border-accent/20 transition-all duration-300"
                 >
-                  <p className="text-sm line-clamp-2">{entry.content}</p>
-                  <div className="flex items-center justify-between mt-2">
-                    {entry.categories.length > 0 && (
-                      <div className="flex gap-1">
-                        {entry.categories.slice(0, 2).map((cat) => (
-                          <span
-                            key={cat}
-                            className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent"
-                          >
-                            {cat}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                  <p className="text-sm leading-relaxed text-foreground/90 font-serif">{entry.content}</p>
+                  <div className="flex items-center justify-between mt-3">
+                    <div className="flex gap-2">
+                      {entry.categories.slice(0, 2).map((cat) => (
+                        <span
+                          key={cat}
+                          className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground group-hover:bg-accent/5 group-hover:text-accent transition-colors"
+                        >
+                          {cat}
+                        </span>
+                      ))}
+                    </div>
                     <ShareEntryCard entry={entry} trigger={
-                      <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs">
+                      <Button variant="ghost" size="sm" className="h-6 gap-1 text-[10px] text-muted-foreground hover:text-foreground">
                         <Share2 className="w-3 h-3" />
                         Share
                       </Button>
@@ -353,9 +354,9 @@ export default function TodayPage() {
                 </div>
               ))}
               {todayEntries.length > 3 && (
-                <p className="text-sm text-muted-foreground text-center">
-                  +{todayEntries.length - 3} more entries
-                </p>
+                <Button variant="ghost" className="w-full text-xs text-muted-foreground hover:text-accent">
+                  View all {todayEntries.length} entries
+                </Button>
               )}
             </div>
           </div>
