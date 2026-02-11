@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Send, Sparkles, Share2, Plus, X, Check, Tags } from "lucide-react";
+import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -257,20 +257,20 @@ export default function TodayPage() {
                <div className="h-px bg-border/30 w-full" />
 
                {/* Controls & Tools */}
-               <div className="flex flex-col gap-4">
+               <div className="flex flex-col gap-5">
                   {/* Top Row: Categories & Scripture */}
-                  <div className="flex flex-col md:flex-row gap-3">
-                     <div className="flex-1 space-y-2">
-                        <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                     <div className="space-y-2.5">
+                        <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 ml-1">
                           <Tags className="w-3.5 h-3.5" />
-                          Categories (up to 3)
+                          Categories <span className="text-[10px] opacity-70">(max 3)</span>
                         </label>
-                        <div className="flex items-center gap-2 flex-wrap min-h-[36px]">
+                        <div className="flex items-center gap-2 flex-wrap min-h-[40px] content-start">
                           {categories.map(cat => (
                             <button 
                               key={cat}
                               onClick={() => handleCategoryToggle(cat)}
-                              className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20 hover:bg-accent/20 transition-colors"
+                              className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-accent/10 text-accent border border-accent/20 hover:bg-accent/20 transition-colors animate-in fade-in zoom-in duration-200"
                             >
                               {cat}
                               <X className="w-3 h-3" />
@@ -280,21 +280,26 @@ export default function TodayPage() {
                           {categories.length < 3 && (
                             <Popover>
                               <PopoverTrigger asChild>
-                                <Button variant="outline" size="icon" className="w-8 h-8 rounded-full border-dashed">
+                                <Button variant="outline" size="icon" className="w-8 h-8 rounded-full border-dashed border-muted-foreground/30 hover:border-accent/50 hover:text-accent hover:bg-accent/5">
                                   <Plus className="w-4 h-4" />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-64 p-1">
-                                <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+                              <PopoverContent className="w-64 p-1" align="start">
+                                <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto p-1">
                                   {allCategories.map(cat => (
                                     <button
                                       key={cat}
                                       onClick={() => handleCategoryToggle(cat)}
-                                      className="w-full text-left px-3 py-2 text-sm rounded-md hover:bg-accent/10 flex items-center justify-between disabled:opacity-50"
+                                      className={cn(
+                                        "w-full text-left px-3 py-2 text-sm rounded-md flex items-center justify-between transition-colors",
+                                        categories.includes(cat) 
+                                          ? "bg-accent/10 text-accent font-medium" 
+                                          : "hover:bg-muted text-foreground/80"
+                                      )}
                                       disabled={categories.includes(cat)}
                                     >
                                       {cat}
-                                      {categories.includes(cat) && <Check className="w-4 h-4 text-accent" />}
+                                      {categories.includes(cat) && <Check className="w-4 h-4" />}
                                     </button>
                                   ))}
                                 </div>
@@ -303,7 +308,11 @@ export default function TodayPage() {
                           )}
                         </div>
                      </div>
-                     <div className="flex-1">
+                     <div className="space-y-2.5">
+                        <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 ml-1">
+                          <BookOpen className="w-3.5 h-3.5" />
+                          Scripture Reference
+                        </label>
                         <ScriptureInput
                           value={scripture}
                           onChange={setScripture}
@@ -312,26 +321,28 @@ export default function TodayPage() {
                   </div>
 
                   {/* Bottom Row: Media, Prayer, Submit */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                     <div className="flex items-center gap-2">
-                        <PhotoUpload value={photo} onChange={setPhoto} />
-                        <LiveVoiceRecorder 
-                          onTranscript={(text) => setContent(prev => prev ? `${prev} ${text}` : text)} 
-                        />
-                        <AudioMemoRecorder 
-                          onAudioSaved={(url) => setAudioUrl(url)}
-                          existingUrl={audioUrl}
-                          onRemove={() => setAudioUrl(undefined)}
-                        />
-                        <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} />
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-border/30">
+                     <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                        <div className="flex items-center gap-1 p-1 bg-muted/30 rounded-lg border border-border/30">
+                           <PhotoUpload value={photo} onChange={setPhoto} />
+                           <LiveVoiceRecorder 
+                             onTranscript={(text) => setContent(prev => prev ? `${prev} ${text}` : text)} 
+                           />
+                           <AudioMemoRecorder 
+                             onAudioSaved={(url) => setAudioUrl(url)}
+                             existingUrl={audioUrl}
+                             onRemove={() => setAudioUrl(undefined)}
+                           />
+                        </div>
+                        <PrayerToggle checked={isPrayerRequest} onChange={setIsPrayerRequest} className="h-9" />
                      </div>
 
                      <Button
                        onClick={handleSubmit}
                        disabled={!content.trim() || isSubmitting}
                        className={cn(
-                         "gap-2 transition-all duration-300 rounded-full px-6",
-                         showSuccess && "bg-green-600 hover:bg-green-600"
+                         "gap-2 transition-all duration-300 rounded-full px-8 w-full sm:w-auto font-medium shadow-sm hover:shadow-md",
+                         showSuccess && "bg-green-600 hover:bg-green-600 ring-2 ring-green-600/20"
                        )}
                      >
                        {isSubmitting ? (
