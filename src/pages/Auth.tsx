@@ -105,12 +105,19 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
       {/* Logo */}
-      <div className="mb-8 text-center">
-        <img 
-          src={staffLogoImage} 
-          alt="THE STAFF Logo" 
-          className="h-32 mx-auto mb-4 object-contain"
-        />
+      <div className="mb-8 text-center flex flex-col items-center">
+        <div className="relative mb-6 animate-float" style={{'--float-offset': '-5px'} as React.CSSProperties}>
+          {/* Pulsing glow */}
+          <div className="absolute -inset-3 bg-amber-400/10 rounded-full blur-2xl animate-pulse opacity-60"></div>
+          {/* Main logo container */}
+          <div className="relative w-32 h-32 bg-gradient-to-br from-background via-background/80 to-background/50 rounded-full flex items-center justify-center shadow-2xl border border-white/5 p-2">
+            <img 
+              src={staffLogoImage} 
+              alt="THE STAFF Logo" 
+              className="h-24 object-contain drop-shadow-lg"
+            />
+          </div>
+        </div>
         <h1 className="font-display text-4xl font-extrabold gold-text tracking-wide">THE STAFF</h1>
         <p className="text-muted-foreground mt-2">Your gratitude journal</p>
       </div>
