@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Trophy, Play, CheckCircle2, Flame, Calendar } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { Trophy, Play, CheckCircle2, Flame, Calendar, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -87,11 +88,84 @@ function ChallengeCard({
   );
 }
 
+const ITEMS_PER_PAGE = 6;
+
 export default function ChallengesPage() {
   const { activeChallenges, loading, startChallenge, completeDay } = useChallenges();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const activeOnes = activeChallenges.filter(c => !c.isCompleted);
   const completedOnes = activeChallenges.filter(c => c.isCompleted);
+
+  // Filter logic
+  const filteredActive = useMemo(() => {
+    return activeOnes.filter(uc => {
+      const c = GRATITUDE_CHALLENGES.find(ch => ch.id === uc.challengeId);
+      return c && (
+        c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+        c.description.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    });
+  }, [activeOnes, searchQuery]);
+
+  const filteredBrowse = useMemo(() => {
+    return GRATITUDE_CHALLENGES.filter(c => 
+      c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      c.description.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [searchQuery]);
+
+  const filteredCompleted = useMemo(() => {
+    return completedOnes.filter(uc => {
+      const c = GRATITUDE_CHALLENGES.find(ch => ch.id === uc.challengeId);
+      return c && (
+        c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+        c.description.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    });
+  }, [completedOnes, searchQuery]);
+
+  // Pagination helper
+  const getPaginatedData = <T,>(data: T[]) => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return data.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  };
+
+  const getTotalPages = (length: number) => Math.ceil(length / ITEMS_PER_PAGE);
+
+  const renderPagination = (totalItems: number) => {
+    const totalPages = getTotalPages(totalItems);
+    if (totalPages <= 1) return null;
+
+    return (
+      <div className="flex items-center justify-center gap-4 pt-6">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+          disabled={currentPage === 1}
+          className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </Button>
+        
+        <span className="text-sm font-medium text-muted-foreground">
+          Page <span className="text-foreground">{currentPage}</span> of {totalPages}
+        </span>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+          disabled={currentPage === totalPages}
+          className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </Button>
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-full">
@@ -108,7 +182,18 @@ export default function ChallengesPage() {
       </header>
 
       <div className="max-w-2xl mx-auto px-4 pb-8">
-        <Tabs defaultValue={activeOnes.length > 0 ? "active" : "browse"} className="w-full">
+        {/* Search */}
+        <div className="relative mb-6">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search challenges..."
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+            className="pl-10 bg-card/50 backdrop-blur-sm"
+          />
+        </div>
+
+        <Tabs defaultValue={activeOnes.length > 0 ? "active" : "browse"} className="w-full" onValueChange={() => setCurrentPage(1)}>
           <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="active" className="gap-1.5">
               <Flame className="w-3.5 h-3.5" /> Active ({activeOnes.length})
@@ -122,13 +207,13 @@ export default function ChallengesPage() {
           </TabsList>
 
           <TabsContent value="active" className="space-y-4">
-            {activeOnes.length === 0 ? (
+            {filteredActive.length === 0 ? (
               <div className="text-center py-12 space-y-3">
                 <Flame className="w-12 h-12 mx-auto text-muted-foreground/40" />
-                <p className="text-muted-foreground">No active challenges. Browse and start one!</p>
+                <p className="text-muted-foreground">{searchQuery ? "No matching active challenges." : "No active challenges. Browse and start one!"}</p>
               </div>
             ) : (
-              activeOnes.map(uc => {
+              getPaginatedData(filteredActive).map(uc => {
                 const challenge = GRATITUDE_CHALLENGES.find(c => c.id === uc.challengeId);
                 if (!challenge) return null;
                 return (
@@ -142,10 +227,11 @@ export default function ChallengesPage() {
                 );
               })
             )}
+            {renderPagination(filteredActive.length)}
           </TabsContent>
 
           <TabsContent value="browse" className="space-y-4">
-            {GRATITUDE_CHALLENGES.map(challenge => {
+            {getPaginatedData(filteredBrowse).map(challenge => {
               const uc = activeChallenges.find(c => c.challengeId === challenge.id);
               return (
                 <ChallengeCard
@@ -157,16 +243,17 @@ export default function ChallengesPage() {
                 />
               );
             })}
+            {renderPagination(filteredBrowse.length)}
           </TabsContent>
 
           <TabsContent value="completed" className="space-y-4">
-            {completedOnes.length === 0 ? (
+            {filteredCompleted.length === 0 ? (
               <div className="text-center py-12 space-y-3">
                 <Trophy className="w-12 h-12 mx-auto text-muted-foreground/40" />
-                <p className="text-muted-foreground">Complete a challenge to see it here!</p>
+                <p className="text-muted-foreground">{searchQuery ? "No matching completed challenges." : "Complete a challenge to see it here!"}</p>
               </div>
             ) : (
-              completedOnes.map(uc => {
+              getPaginatedData(filteredCompleted).map(uc => {
                 const challenge = GRATITUDE_CHALLENGES.find(c => c.id === uc.challengeId);
                 if (!challenge) return null;
                 return (
@@ -180,6 +267,7 @@ export default function ChallengesPage() {
                 );
               })
             )}
+            {renderPagination(filteredCompleted.length)}
           </TabsContent>
         </Tabs>
       </div>

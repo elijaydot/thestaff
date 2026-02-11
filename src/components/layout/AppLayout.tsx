@@ -1,7 +1,8 @@
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 
 interface NavItem {
   path: string;
@@ -42,6 +43,24 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const { unreadCount } = useGratitudeLetters();
+  const prevUnreadCount = useRef(unreadCount);
+
+  // Play a sound when new letters are received
+  useEffect(() => {
+    // Only play sound if the count has increased since the last render
+    if (unreadCount > prevUnreadCount.current) {
+      // Ensure you have a sound file at /public/sounds/notification.mp3
+      const audio = new Audio('/sounds/notification.mp3');
+      audio.play().catch(error => {
+        // Autoplay is often blocked by browsers until a user interaction.
+        // This is expected behavior.
+        console.log('Notification sound was blocked by the browser:', error);
+      });
+    }
+    // Update the ref to the current count for the next check
+    prevUnreadCount.current = unreadCount;
+  }, [unreadCount]);
 
   const isSecondaryActive = SECONDARY_NAV_ITEMS.some(item => item.path === location.pathname);
   const isTodayActive = location.pathname === "/";
@@ -106,6 +125,11 @@ export function AppLayout({ children }: AppLayoutProps) {
                   >
                     <Icon className="w-5 h-5" />
                     <span className="font-body">{item.label}</span>
+                    {item.label === "Letters" && unreadCount > 0 && (
+                      <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                        {unreadCount}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );
@@ -152,7 +176,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/50 mb-1">
               More Options
             </div>
-            {SECONDARY_NAV_ITEMS.map((item) => {
+            {SECONDARY_NAV_ITEMS.map((item, index) => {
               const isActive = location.pathname === item.path;
               const Icon = item.icon;
               return (
@@ -161,14 +185,23 @@ export function AppLayout({ children }: AppLayoutProps) {
                   to={item.path}
                   onClick={() => setMoreOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200",
+                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300",
                     isActive
                       ? "bg-accent/20 text-accent font-medium translate-x-1"
-                      : "text-foreground/80 hover:bg-accent/10 hover:text-foreground hover:translate-x-1"
+                      : "text-foreground/80 hover:bg-accent/10 hover:text-foreground hover:translate-x-1",
+                    moreOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
                   )}
+                  style={{
+                    transitionDelay: moreOpen ? `${index * 35 + 50}ms` : '0ms'
+                  }}
                 >
                   <Icon className="w-5 h-5" />
                   <span className="font-body text-sm">{item.label}</span>
+                  {item.label === "Letters" && unreadCount > 0 && (
+                    <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}

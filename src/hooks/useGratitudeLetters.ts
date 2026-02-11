@@ -14,27 +14,76 @@ export interface GratitudeLetter {
   updatedAt: string;
   senderName?: string | null;
   sentAt?: string | null;
+  isRead: boolean;
 }
+
+export type LetterTab = 'received' | 'sent' | 'drafts' | 'all';
 
 export function useGratitudeLetters() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [letters, setLetters] = useState<GratitudeLetter[]>([]);
   const [loading, setLoading] = useState(true);
+  const [totalCount, setTotalCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const fetchLetters = useCallback(async () => {
+  const fetchUnreadCount = useCallback(async () => {
+    if (!user) return;
+    const { count } = await supabase
+      .from('gratitude_letters')
+      .select('*', { count: 'exact', head: true })
+      .eq('recipient_user_id', user.id)
+      .eq('is_sent', true)
+      .eq('is_read', false);
+    
+    setUnreadCount(count || 0);
+  }, [user]);
+
+  useEffect(() => {
+    fetchUnreadCount();
+  }, [fetchUnreadCount]);
+
+  const fetchLetters = useCallback(async (
+    tab: LetterTab = 'all',
+    page: number = 1,
+    limit: number = 6
+  ) => {
     if (!user) return;
     
-    const { data, error } = await supabase
+    setLoading(true);
+    const from = (page - 1) * limit;
+    const to = from + limit - 1;
+
+    let query = supabase
       .from('gratitude_letters')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .select('*', { count: 'exact' });
+
+    // Apply filters based on tab
+    if (tab === 'received') {
+      // Letters sent TO the current user
+      query = query.eq('recipient_user_id', user.id).eq('is_sent', true);
+    } else if (tab === 'sent') {
+      // Letters sent BY the current user
+      query = query.eq('user_id', user.id).eq('is_sent', true);
+    } else if (tab === 'drafts') {
+      // Drafts by the current user
+      query = query.eq('user_id', user.id).eq('is_sent', false);
+    } else {
+      // Fallback 'all' - usually just user's own letters (sent + drafts)
+      query = query.eq('user_id', user.id);
+    }
+
+    const { data, error, count } = await query
+      .order('created_at', { ascending: false })
+      .range(from, to);
 
     if (error) {
       console.error('Error fetching letters:', error);
+      setLoading(false);
       return;
     }
 
+    setTotalCount(count || 0);
     setLetters((data || []).map(l => ({
       id: l.id,
       recipientName: l.recipient_name,
@@ -46,16 +95,10 @@ export function useGratitudeLetters() {
       updatedAt: l.updated_at,
       senderName: l.sender_name,
       sentAt: l.sent_at,
+      isRead: l.is_read || false,
     })));
+    setLoading(false);
   }, [user]);
-
-  useEffect(() => {
-    if (user) {
-      fetchLetters().finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
-  }, [user, fetchLetters]);
 
   const addLetter = useCallback(async (letterData: {
     recipientName: string;
@@ -67,6 +110,18 @@ export function useGratitudeLetters() {
 
     const senderName = user.user_metadata.full_name || user.email;
 
+    // Try to link recipient_user_id if email is provided but id is not
+    let finalRecipientUserId = letterData.recipientUserId;
+    if (!finalRecipientUserId && letterData.recipientEmail) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', letterData.recipientEmail)
+        .single();
+      
+      if (profile) finalRecipientUserId = profile.id;
+    }
+
     const { data, error } = await supabase
       .from('gratitude_letters')
       .insert({ 
@@ -74,7 +129,7 @@ export function useGratitudeLetters() {
         recipient_name: letterData.recipientName, 
         content: letterData.content,
         recipient_email: letterData.recipientEmail,
-        recipient_user_id: letterData.recipientUserId,
+        recipient_user_id: finalRecipientUserId,
         sender_name: senderName,
       })
       .select()
@@ -97,6 +152,7 @@ export function useGratitudeLetters() {
         recipientUserId: data.recipient_user_id,
         senderName: data.sender_name,
         sentAt: data.sent_at,
+        isRead: data.is_read || false,
       };
       setLetters(prev => [newLetter, ...prev]);
       toast({ title: "Letter saved." });
@@ -142,5 +198,17 @@ export function useGratitudeLetters() {
     }
   }, [toast]);
 
-  return { letters, loading, addLetter, sendLetter, deleteLetter, refetch: fetchLetters };
+  const markAsRead = useCallback(async (id: string) => {
+    const { error } = await supabase
+      .from('gratitude_letters')
+      .update({ is_read: true })
+      .eq('id', id);
+
+    if (!error) {
+      setLetters(prev => prev.map(l => l.id === id ? { ...l, isRead: true } : l));
+      fetchUnreadCount();
+    }
+  }, [fetchUnreadCount]);
+
+  return { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, markAsRead };
 }

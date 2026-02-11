@@ -1,6 +1,6 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,8 @@ export default function EntriesPage() {
   
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GratitudeCategory | null>(null);
+  const [filterType, setFilterType] = useState<'all' | 'prayer' | 'answered'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
     from: undefined,
     to: undefined,
@@ -34,6 +36,8 @@ export default function EntriesPage() {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<GratitudeEntry | null>(null);
   
+  const ITEMS_PER_PAGE = 10;
+
   // Filter entries
   const filteredEntries = useMemo(() => {
     return entries.filter(entry => {
@@ -57,10 +61,25 @@ export default function EntriesPage() {
         if (dateRange.to && entryDate > dateRange.to) return false;
       }
       
+      // Type filter
+      if (filterType === 'prayer' && !entry.isPrayerRequest) return false;
+      if (filterType === 'answered' && (!entry.isPrayerRequest || !entry.isAnswered)) return false;
+
       return true;
     });
-  }, [entries, searchQuery, selectedCategory, dateRange]);
+  }, [entries, searchQuery, selectedCategory, dateRange, filterType]);
   
+  // Pagination
+  const totalPages = Math.ceil(filteredEntries.length / ITEMS_PER_PAGE);
+  const paginatedEntries = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredEntries.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredEntries, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, dateRange, filterType]);
+
   // Group entries by date for calendar view
   const entriesByDate = useMemo(() => {
     const grouped: Record<string, GratitudeEntry[]> = {};
@@ -73,12 +92,13 @@ export default function EntriesPage() {
     return grouped;
   }, [entries]);
   
-  const hasActiveFilters = searchQuery || selectedCategory || dateRange.from;
+  const hasActiveFilters = searchQuery || selectedCategory || dateRange.from || filterType !== 'all';
   
   const clearFilters = () => {
     setSearchQuery("");
     setSelectedCategory(null);
     setDateRange({ from: undefined, to: undefined });
+    setFilterType('all');
   };
   
   const handleDelete = () => {
@@ -129,6 +149,24 @@ export default function EntriesPage() {
               </PopoverTrigger>
               <PopoverContent className="w-64" align="end">
                 <div className="space-y-4">
+                  <h4 className="font-medium">Filter by Type</h4>
+                  <div className="flex flex-wrap gap-1">
+                    {(['all', 'prayer', 'answered'] as const).map((type) => (
+                      <button
+                        key={type}
+                        onClick={() => setFilterType(type)}
+                        className={cn(
+                          "text-xs px-2 py-1 rounded-full transition-all capitalize",
+                          filterType === type
+                            ? "bg-accent text-accent-foreground ring-2 ring-offset-1 ring-accent"
+                            : "bg-muted text-muted-foreground hover:bg-muted/80"
+                        )}
+                      >
+                        {type === 'prayer' ? 'Prayer Requests' : type === 'answered' ? 'Answered' : 'All'}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="h-px bg-border" />
                   <h4 className="font-medium">Filter by Category</h4>
                   <div className="flex flex-wrap gap-1">
                     {(Object.keys(CATEGORY_COLORS) as GratitudeCategory[]).map((cat) => (
@@ -189,6 +227,14 @@ export default function EntriesPage() {
                   </button>
                 </span>
               )}
+              {filterType !== 'all' && (
+                <span className="text-xs px-2 py-1 rounded-full bg-muted flex items-center gap-1 capitalize">
+                  {filterType === 'prayer' ? 'Prayer Requests' : 'Answered Prayers'}
+                  <button onClick={() => setFilterType('all')}>
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
               {dateRange.from && (
                 <span className="text-xs px-2 py-1 rounded-full bg-muted flex items-center gap-1">
                   {format(dateRange.from, 'MMM d')} - {dateRange.to ? format(dateRange.to, 'MMM d') : 'now'}
@@ -212,7 +258,7 @@ export default function EntriesPage() {
         {/* Entries List */}
         {viewMode === 'list' && (
           <div className="space-y-3">
-            {filteredEntries.length === 0 ? (
+            {paginatedEntries.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">
                   {entries.length === 0 
@@ -221,7 +267,7 @@ export default function EntriesPage() {
                 </p>
               </div>
             ) : (
-              filteredEntries.map((entry) => (
+              paginatedEntries.map((entry) => (
                 <div
                   key={entry.id}
                   onClick={() => setSelectedEntry(entry)}
@@ -255,6 +301,35 @@ export default function EntriesPage() {
                   </div>
                 </div>
               ))
+            )}
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 pt-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
+                
+                <span className="text-sm font-medium text-muted-foreground">
+                  Page <span className="text-foreground">{currentPage}</span> of {totalPages}
+                </span>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </Button>
+              </div>
             )}
           </div>
         )}

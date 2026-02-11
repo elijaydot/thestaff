@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X } from 'lucide-react';
+import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X, Inbox, FileText, ChevronLeft, ChevronRight, Calendar, MailOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { useGratitudeLetters } from '@/hooks/useGratitudeLetters';
+import { useGratitudeLetters, LetterTab } from '@/hooks/useGratitudeLetters';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
@@ -18,14 +18,17 @@ type Recipient = {
   type: 'user' | 'email';
 };
 
+const ITEMS_PER_PAGE = 6;
+
 export default function LettersPage() {
   const { user } = useAuth();
-  const { letters, loading, addLetter, sendLetter, deleteLetter } = useGratitudeLetters();
+  const { letters, totalCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, markAsRead } = useGratitudeLetters();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<Recipient | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [content, setContent] = useState('');
-  const [filter, setFilter] = useState<'all' | 'unsent' | 'sent'>('all');
+  const [activeTab, setActiveTab] = useState<LetterTab>('received');
+  const [page, setPage] = useState(1);
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -33,6 +36,10 @@ export default function LettersPage() {
   const [searchResults, setSearchResults] = useState<Recipient[]>([]);
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetchLetters(activeTab, page, ITEMS_PER_PAGE);
+  }, [activeTab, page, fetchLetters]);
 
   useEffect(() => {
     const searchUsers = async () => {
@@ -122,6 +129,7 @@ export default function LettersPage() {
         setSearchQuery('');
         setContent('');
         setIsOpen(false);
+        fetchLetters(activeTab, page, ITEMS_PER_PAGE); // Refresh list
       }
     }
     setIsSubmitting(false);
@@ -130,14 +138,20 @@ export default function LettersPage() {
   const handleSendRetry = async (letterId: string) => {
     setSendingId(letterId);
     await sendLetter(letterId);
+    fetchLetters(activeTab, page, ITEMS_PER_PAGE); // Refresh list
     setSendingId(null);
   }
 
-  const filteredLetters = letters.filter(l => {
-    if (filter === 'sent') return l.isSent;
-    if (filter === 'unsent') return !l.isSent;
-    return true;
-  });
+  const handleDelete = async (id: string) => {
+    await deleteLetter(id);
+    fetchLetters(activeTab, page, ITEMS_PER_PAGE);
+  };
+
+  const handleMarkRead = async (id: string) => {
+    await markAsRead(id);
+  };
+
+  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-full">
@@ -156,19 +170,24 @@ export default function LettersPage() {
       <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
         {/* Actions */}
         <div className="flex items-center justify-between">
-          <div className="flex gap-1">
-            {(['all', 'unsent', 'sent'] as const).map((f) => (
+          <div className="flex p-1 bg-muted/30 backdrop-blur-sm rounded-xl border border-border/50">
+            {[
+              { id: 'received', label: 'Received', icon: Inbox },
+              { id: 'sent', label: 'Sent', icon: Send },
+              { id: 'drafts', label: 'Drafts', icon: FileText },
+            ].map((tab) => (
               <button
-                key={f}
-                onClick={() => setFilter(f)}
+                key={tab.id}
+                onClick={() => { setActiveTab(tab.id as LetterTab); setPage(1); }}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-medium transition-all capitalize",
-                  filter === f
-                    ? "bg-accent text-accent-foreground"
-                    : "bg-muted/50 text-muted-foreground hover:bg-muted"
+                  "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300",
+                  activeTab === tab.id
+                    ? "bg-background text-accent shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
               >
-                {f} {f !== 'all' && `(${letters.filter(l => f === 'sent' ? l.isSent : !l.isSent).length})`}
+                <tab.icon size={14} />
+                {tab.label}
               </button>
             ))}
           </div>
@@ -273,29 +292,44 @@ export default function LettersPage() {
         {/* Letters List */}
         {loading ? (
           <div className="text-center py-12 text-muted-foreground animate-pulse">Loading letters...</div>
-        ) : filteredLetters.length === 0 ? (
+        ) : letters.length === 0 ? (
           <div className="text-center py-12 space-y-3">
             <Mail className="w-12 h-12 mx-auto text-muted-foreground/40" />
             <p className="text-muted-foreground">
-              {filter === 'all' ? "No letters yet. Write your first thank-you letter!" : `No ${filter} letters.`}
+              {activeTab === 'received' ? "No letters received yet." : `No ${activeTab} letters found.`}
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredLetters.map((letter) => (
+          <div className="space-y-4">
+            {letters.map((letter) => (
               <Card key={letter.id} className={cn(
-                "transition-all",
-                letter.isSent && "opacity-75"
+                "transition-all hover:shadow-md border-border/50 backdrop-blur-sm",
+                !letter.isRead && activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
+                letter.isSent && activeTab !== 'received' && "opacity-75"
               )}>
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="font-medium text-sm">To: {letter.recipientName}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Saved on {format(new Date(letter.createdAt), 'MMM d, yyyy')}
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent flex items-center gap-1">
+                          <Calendar size={10} />
+                          {format(new Date(letter.createdAt), 'MMM d, yyyy')}
+                        </span>
+                      </div>
+                      <p className="font-medium text-sm flex items-center gap-1.5">
+                        <User size={14} className="text-muted-foreground" />
+                        {activeTab === 'received' 
+                          ? <span>From: <span className="text-foreground">{letter.senderName || 'Anonymous'}</span></span>
+                          : <span>To: <span className="text-foreground">{letter.recipientName || letter.recipientEmail}</span></span>
+                        }
                       </p>
+                      {activeTab === 'received' && !letter.isRead && (
+                        <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold uppercase tracking-wider text-accent animate-pulse">
+                          <span className="w-1.5 h-1.5 rounded-full bg-accent" /> New Letter
+                        </span>
+                      )}
                     </div>
-                    {letter.isSent && (
+                    {letter.isSent && activeTab !== 'received' && (
                       <span 
                         title={letter.sentAt ? `Sent on ${format(new Date(letter.sentAt), 'MMM d, yyyy, h:mm a')}` : 'Sent'}
                         className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 flex items-center gap-1 cursor-help">
@@ -303,34 +337,77 @@ export default function LettersPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap line-clamp-4">
-                    {letter.content}
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap font-serif italic text-foreground/90 pl-3 border-l-2 border-accent/20">
+                    "{letter.content}"
                   </p>
-                  <div className="flex items-center gap-2 pt-1">
-                    {!letter.isSent && (
+                  
+                  {activeTab === 'received' ? (
+                    !letter.isRead && (
+                      <div className="flex justify-end pt-2 border-t border-border/30">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-accent"
+                          onClick={() => handleMarkRead(letter.id)}
+                        >
+                          <MailOpen className="w-3 h-3" />
+                          Mark as Read
+                        </Button>
+                      </div>
+                    )
+                  ) : (
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/30">
+                      {!letter.isSent && (
+                        <Button 
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-2 text-xs"
+                          onClick={() => handleSendRetry(letter.id)}
+                          disabled={sendingId === letter.id}
+                        >
+                          {sendingId === letter.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                          {sendingId === letter.id ? 'Sending...' : 'Send Now'}
+                        </Button>
+                      )}
                       <Button 
+                        variant="ghost"
                         size="sm"
-                        className="gap-2"
-                        onClick={() => handleSendRetry(letter.id)}
-                        disabled={sendingId === letter.id}
+                        className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDelete(letter.id)}
                       >
-                        {sendingId === letter.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                        {sendingId === letter.id ? 'Sending...' : 'Send Now'}
+                        <Trash2 className="w-3 h-3" />
+                        Delete
                       </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="gap-1.5 text-xs text-destructive hover:text-destructive"
-                      onClick={() => deleteLetter(letter.id)}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      Delete
-                    </Button>
-                  </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 pt-4">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="p-2 rounded-full hover:bg-accent/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            
+            <span className="text-sm font-medium text-muted-foreground">
+              Page <span className="text-foreground">{page}</span> of {totalPages}
+            </span>
+
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page === totalPages}
+              className="p-2 rounded-full hover:bg-accent/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
         )}
       </div>

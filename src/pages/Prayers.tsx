@@ -1,14 +1,20 @@
 import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { HandHeart, Check, Clock, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { HandHeart, Check, Clock, Sparkles, ChevronDown, ChevronUp, Search, ChevronLeft, ChevronRight, ArrowUpDown } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+
+const ITEMS_PER_PAGE = 6;
 
 export default function PrayersPage() {
   const { getPrayerRequests, getAnsweredPrayers, markPrayerAnswered } = useGratitude();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [currentPage, setCurrentPage] = useState(1);
   
   const prayerRequests = useMemo(() => getPrayerRequests(), [getPrayerRequests]);
   const answeredPrayers = useMemo(() => getAnsweredPrayers(), [getAnsweredPrayers]);
@@ -24,6 +30,70 @@ export default function PrayersPage() {
     percentage: prayerRequests.length > 0 
       ? Math.round((answeredPrayers.length / prayerRequests.length) * 100) 
       : 0
+  };
+
+  // Filter logic
+  const filteredUnanswered = useMemo(() => {
+    const filtered = unansweredPrayers.filter(p => 
+      p.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.scripture?.reference.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    return filtered.sort((a, b) => {
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
+    });
+  }, [unansweredPrayers, searchQuery, sortOrder]);
+
+  const filteredAnswered = useMemo(() => {
+    const filtered = answeredPrayers.filter(p => 
+      p.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.scripture?.reference.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    return filtered.sort((a, b) => {
+      const dateA = new Date(a.date).getTime();
+      const dateB = new Date(b.date).getTime();
+      return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
+    });
+  }, [answeredPrayers, searchQuery, sortOrder]);
+
+  // Pagination helper
+  const getPaginatedData = <T,>(data: T[]) => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return data.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  };
+
+  const renderPagination = (totalItems: number) => {
+    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+    if (totalPages <= 1) return null;
+
+    return (
+      <div className="flex items-center justify-center gap-4 pt-6">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+          disabled={currentPage === 1}
+          className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </Button>
+        
+        <span className="text-sm font-medium text-muted-foreground">
+          Page <span className="text-foreground">{currentPage}</span> of {totalPages}
+        </span>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+          disabled={currentPage === totalPages}
+          className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </Button>
+      </div>
+    );
   };
 
   return (
@@ -69,7 +139,29 @@ export default function PrayersPage() {
             </p>
           </div>
         ) : (
-          <Tabs defaultValue="waiting" className="w-full">
+          <Tabs defaultValue="waiting" className="w-full" onValueChange={() => setCurrentPage(1)}>
+            {/* Search & Sort */}
+            <div className="flex gap-2 mb-6">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search prayers..."
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                  className="pl-10 bg-card/50 backdrop-blur-sm"
+                />
+              </div>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest')}
+                title={sortOrder === 'newest' ? "Sort by oldest" : "Sort by newest"}
+                className="bg-card/50 backdrop-blur-sm"
+              >
+                <ArrowUpDown className="w-4 h-4" />
+              </Button>
+            </div>
+
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="waiting" className="gap-2">
                 <Clock className="w-4 h-4" />
@@ -82,13 +174,13 @@ export default function PrayersPage() {
             </TabsList>
             
             <TabsContent value="waiting" className="mt-6 space-y-3">
-              {unansweredPrayers.length === 0 ? (
+              {filteredUnanswered.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <Sparkles className="w-8 h-8 mx-auto mb-2 text-accent" />
-                  <p>All prayers have been answered!</p>
+                  <p>{searchQuery ? "No matching prayers found." : "All prayers have been answered!"}</p>
                 </div>
               ) : (
-                unansweredPrayers.map((prayer) => (
+                getPaginatedData(filteredUnanswered).map((prayer) => (
                   <PrayerCard
                     key={prayer.id}
                     prayer={prayer}
@@ -98,16 +190,17 @@ export default function PrayersPage() {
                   />
                 ))
               )}
+              {renderPagination(filteredUnanswered.length)}
             </TabsContent>
             
             <TabsContent value="answered" className="mt-6 space-y-3">
-              {answeredPrayers.length === 0 ? (
+              {filteredAnswered.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
                   <Clock className="w-8 h-8 mx-auto mb-2 text-accent" />
-                  <p>Keep praying - answers will come!</p>
+                  <p>{searchQuery ? "No matching answered prayers." : "Keep praying - answers will come!"}</p>
                 </div>
               ) : (
-                answeredPrayers.map((prayer) => (
+                getPaginatedData(filteredAnswered).map((prayer) => (
                   <PrayerCard
                     key={prayer.id}
                     prayer={prayer}
@@ -118,6 +211,7 @@ export default function PrayersPage() {
                   />
                 ))
               )}
+              {renderPagination(filteredAnswered.length)}
             </TabsContent>
           </Tabs>
         )}
