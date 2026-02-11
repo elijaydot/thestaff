@@ -1,10 +1,10 @@
 import { format } from "date-fns";
-import { Heart, Send, Sparkles, Share2 } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { Send, Sparkles, Share2, Plus, X, Check, Tags } from "lucide-react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { CategorySelector } from "@/components/CategorySelector";
 import { ScriptureInput } from "@/components/ScriptureInput";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { VerseOfTheDay } from "@/components/VerseOfTheDay";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { PrayerToggle } from "@/components/PrayerToggle";
@@ -21,6 +21,11 @@ import { getRandomEncouragement } from "@/data/verses";
 import { GratitudeCategory } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+
+const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
+  'Provision', 'Relationships', 'Health', 'Spiritual Growth', 
+  'Answered Prayer', 'Beauty in Creation', 'Other'
+];
 
 export default function TodayPage() {
   const { addEntry, getTodayEntries, streak, entries } = useGratitude();
@@ -122,6 +127,28 @@ export default function TodayPage() {
       }
     }
   }, []);
+  
+  const allCategories = useMemo(() => {
+    const custom = customCategories.map(c => c.name as GratitudeCategory);
+    return [...new Set([...PRESET_CATEGORIES_LIST, ...custom])];
+  }, [customCategories]);
+
+  const handleCategoryToggle = (category: GratitudeCategory) => {
+    setCategories(prev => {
+      const isSelected = prev.includes(category);
+      if (isSelected) {
+        return prev.filter(c => c !== category);
+      }
+      if (prev.length >= 3) {
+        toast({
+          title: "Limit Reached",
+          description: "You can select up to 3 categories.",
+        });
+        return prev;
+      }
+      return [...prev, category];
+    });
+  };
   
   const handleSubmit = async () => {
     if (!content.trim()) return;
@@ -233,12 +260,48 @@ export default function TodayPage() {
                <div className="flex flex-col gap-4">
                   {/* Top Row: Categories & Scripture */}
                   <div className="flex flex-col md:flex-row gap-3">
-                     <div className="flex-1">
-                        <CategorySelector 
-                          selected={categories}
-                          onChange={setCategories}
-                          customCategories={customCategories}
-                        />
+                     <div className="flex-1 space-y-2">
+                        <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                          <Tags className="w-3.5 h-3.5" />
+                          Categories (up to 3)
+                        </label>
+                        <div className="flex items-center gap-2 flex-wrap min-h-[36px]">
+                          {categories.map(cat => (
+                            <button 
+                              key={cat}
+                              onClick={() => handleCategoryToggle(cat)}
+                              className="flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-accent/10 text-accent border border-accent/20 hover:bg-accent/20 transition-colors"
+                            >
+                              {cat}
+                              <X className="w-3 h-3" />
+                            </button>
+                          ))}
+
+                          {categories.length < 3 && (
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button variant="outline" size="icon" className="w-8 h-8 rounded-full border-dashed">
+                                  <Plus className="w-4 h-4" />
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-64 p-1">
+                                <div className="flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+                                  {allCategories.map(cat => (
+                                    <button
+                                      key={cat}
+                                      onClick={() => handleCategoryToggle(cat)}
+                                      className="w-full text-left px-3 py-2 text-sm rounded-md hover:bg-accent/10 flex items-center justify-between disabled:opacity-50"
+                                      disabled={categories.includes(cat)}
+                                    >
+                                      {cat}
+                                      {categories.includes(cat) && <Check className="w-4 h-4 text-accent" />}
+                                    </button>
+                                  ))}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          )}
+                        </div>
                      </div>
                      <div className="flex-1">
                         <ScriptureInput
