@@ -1,14 +1,7 @@
 import { ReactNode, useState } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
 
 interface NavItem {
   path: string;
@@ -134,16 +127,64 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Mobile Bottom Navigation — Glassmorphism + Centered FAB */}
       <nav className="fixed bottom-0 left-0 right-0 md:hidden z-50">
+        {/* Backdrop for More Menu */}
+        {moreOpen && (
+          <div 
+            className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[-1]"
+            onClick={() => setMoreOpen(false)}
+          />
+        )}
+
+        {/* More Menu - Custom Glassmorphism Popup */}
+        <div
+          className={cn(
+            "absolute bottom-24 right-4 w-64 rounded-2xl border border-border/50 shadow-2xl overflow-hidden transition-all duration-300 origin-bottom-right",
+            moreOpen 
+              ? "opacity-100 scale-100 translate-y-0" 
+              : "opacity-0 scale-95 translate-y-8 pointer-events-none"
+          )}
+          style={{
+            background: 'hsl(var(--background) / 0.9)',
+            backdropFilter: 'blur(20px) saturate(180%)',
+          }}
+        >
+          <div className="p-2 flex flex-col gap-1 max-h-[60vh] overflow-y-auto">
+            <div className="px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/50 mb-1">
+              More Options
+            </div>
+            {SECONDARY_NAV_ITEMS.map((item) => {
+              const isActive = location.pathname === item.path;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={() => setMoreOpen(false)}
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200",
+                    isActive
+                      ? "bg-accent/20 text-accent font-medium translate-x-1"
+                      : "text-foreground/80 hover:bg-accent/10 hover:text-foreground hover:translate-x-1"
+                  )}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span className="font-body text-sm">{item.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
         {/* FAB — raised above the bar */}
         <div className="absolute left-1/2 -translate-x-1/2 -top-6 z-10">
           <Link
             to="/"
             className={cn(
-              "flex items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all duration-200",
+              "flex items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all duration-300 ease-out",
               "border-2",
               isTodayActive
                 ? "bg-accent border-accent text-accent-foreground scale-110 shadow-accent/40"
-                : "bg-card border-border text-accent hover:bg-accent hover:text-accent-foreground hover:border-accent hover:scale-105"
+                : "bg-card border-border text-accent hover:bg-accent hover:text-accent-foreground hover:border-accent hover:scale-105 hover:-translate-y-1"
             )}
             style={{
               boxShadow: isTodayActive
@@ -176,53 +217,22 @@ export function AppLayout({ children }: AppLayoutProps) {
 
             {/* More Menu */}
             <li className="flex-1">
-              <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-                <SheetTrigger asChild>
-                  <button
-                    className={cn(
-                      "flex flex-col items-center justify-center gap-0.5 py-2 w-full transition-colors",
-                      isSecondaryActive
-                        ? "text-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <MoreHorizontal className={cn("w-5 h-5 transition-transform", isSecondaryActive && "scale-110")} />
-                    <span className="text-[10px] font-medium">More</span>
-                  </button>
-                </SheetTrigger>
-                <SheetContent side="bottom" className="h-auto max-h-[50vh]">
-                  <SheetHeader className="mb-4">
-                    <SheetTitle className="font-display gold-text">More Options</SheetTitle>
-                  </SheetHeader>
-                  <nav>
-                    <ul className="space-y-2">
-                      {SECONDARY_NAV_ITEMS.map((item) => {
-                        const isActive = location.pathname === item.path;
-                        const Icon = item.icon;
-
-                        return (
-                          <li key={item.path}>
-                            <Link
-                              to={item.path}
-                              onClick={() => setMoreOpen(false)}
-                              className={cn(
-                                "flex items-center gap-4 px-4 py-4 rounded-lg transition-all duration-200",
-                                "hover:bg-accent/10",
-                                isActive
-                                  ? "bg-accent/20 text-accent font-medium"
-                                  : "text-muted-foreground hover:text-foreground"
-                              )}
-                            >
-                              <Icon className="w-6 h-6" />
-                              <span className="font-body text-base">{item.label}</span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </nav>
-                </SheetContent>
-              </Sheet>
+              <button
+                onClick={() => setMoreOpen(!moreOpen)}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 py-2 w-full transition-colors",
+                  moreOpen || isSecondaryActive
+                    ? "text-accent"
+                    : "text-muted-foreground"
+                )}
+              >
+                {moreOpen ? (
+                   <X className="w-5 h-5 transition-transform scale-110" />
+                ) : (
+                   <MoreHorizontal className={cn("w-5 h-5 transition-transform", isSecondaryActive && "scale-110")} />
+                )}
+                <span className="text-[10px] font-medium">{moreOpen ? "Close" : "More"}</span>
+              </button>
             </li>
           </ul>
         </div>
