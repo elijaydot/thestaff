@@ -225,7 +225,7 @@ export default function TodayPage() {
   return (
     <div className="min-h-full pb-24">
       {/* Header - Simplified & Elegant */}
-      <header className="px-6 pt-10 pb-6 text-center">
+      <header className="px-6 pt-10 pb-8 text-center">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{today}</p>
         <h1 className="mt-2 text-3xl md:text-4xl font-display font-bold text-foreground tracking-tight">
           What are you <span className="gold-text">grateful</span> for?
@@ -233,10 +233,13 @@ export default function TodayPage() {
       </header>
       
       {/* Main Content - Reordered for Focus */}
-      <div className="max-w-2xl mx-auto px-4 space-y-10">
+      <div className="max-w-6xl mx-auto px-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* 1. Entry Form - The Main Stage */}
-        <div className="relative group">
+          {/* Left Column: Entry Form & History */}
+          <div className="lg:col-span-7 space-y-8">
+            {/* 1. Entry Form - The Main Stage */}
+            <div className="relative group">
           {/* Subtle ambient glow */}
           <div className="absolute -inset-0.5 bg-gradient-to-r from-accent/10 to-purple-500/10 rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
           
@@ -359,82 +362,96 @@ export default function TodayPage() {
             </div>
           </div>
         </div>
-        
-        {/* 2. Streak - Minimalist */}
-        {streak.currentStreak > 0 && (
-          <div className="flex justify-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-background/50 border border-border/50 backdrop-blur-sm">
-              <StreakBadge
-                currentStreak={streak.currentStreak}
-                longestStreak={streak.longestStreak}
-                streakShieldAvailable={isStreakShieldAvailable()}
-                onUseShield={useStreakShield}
-                showShield
-              />
-            </div>
-          </div>
-        )}
-        
-        {/* 3. Inspiration - Secondary (Grid layout) */}
-        <div className="grid gap-6 md:grid-cols-2 opacity-90 hover:opacity-100 transition-opacity">
-           <div className="space-y-2">
-              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Daily Verse</h3>
-              <div className="h-full">
-                 <VerseOfTheDay />
-              </div>
-           </div>
-           <div className="space-y-2">
-              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Reflection Prompt</h3>
-              <div className="h-full">
-                 <DailyPrompt onUsePrompt={(text) => setContent(prev => prev ? `${prev}\n\n${text}` : text)} />
-              </div>
-           </div>
-        </div>
-        
-        {/* 4. Recent Entries */}
-        {todayEntries.length > 0 && (
-          <div className="space-y-4 pt-6 border-t border-border/30">
-            <div className="flex items-center justify-between px-1">
-               <h3 className="font-display text-lg font-medium">Today's Blessings</h3>
-               <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent">
-                 {todayEntries.length}
-               </span>
-            </div>
-            <div className="grid gap-3">
-              {todayEntries.slice(0, 3).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="group p-4 rounded-xl bg-card/50 hover:bg-card border border-border/40 hover:border-accent/20 transition-all duration-300"
-                >
-                  <p className="text-sm leading-relaxed text-foreground/90 font-serif">{entry.content}</p>
-                  <div className="flex items-center justify-between mt-3">
-                    <div className="flex gap-2">
-                      {entry.categories.slice(0, 2).map((cat) => (
-                        <span
-                          key={cat}
-                          className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground group-hover:bg-accent/5 group-hover:text-accent transition-colors"
-                        >
-                          {cat}
-                        </span>
-                      ))}
-                    </div>
-                    <ShareEntryCard entry={entry} trigger={
-                      <Button variant="ghost" size="sm" className="h-6 gap-1 text-[10px] text-muted-foreground hover:text-foreground">
-                        <Share2 className="w-3 h-3" />
-                        Share
-                      </Button>
-                    } />
-                  </div>
+
+            {/* 4. Recent Entries */}
+            {todayEntries.length > 0 && (
+              <div className="space-y-4 pt-6 border-t border-border/30">
+                <div className="flex items-center justify-between px-1">
+                   <h3 className="font-display text-lg font-medium">Today's Blessings</h3>
+                   <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent">
+                     {todayEntries.length}
+                   </span>
                 </div>
-              ))}
-              {todayEntries.length > 3 && (
-                <Button variant="ghost" className="w-full text-xs text-muted-foreground hover:text-accent">
-                  View all {todayEntries.length} entries
-                </Button>
-              )}
-            </div>
+                <div className="grid gap-3">
+                  {todayEntries.slice(0, 3).map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="group p-4 rounded-xl bg-card/50 hover:bg-card border border-border/40 hover:border-accent/20 transition-all duration-300"
+                    >
+                      <p className="text-sm leading-relaxed text-foreground/90 font-serif">{entry.content}</p>
+                      <div className="flex items-center justify-between mt-3">
+                        <div className="flex gap-2">
+                          {entry.categories.slice(0, 2).map((cat) => (
+                            <span
+                              key={cat}
+                              className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground group-hover:bg-accent/5 group-hover:text-accent transition-colors"
+                            >
+                              {cat}
+                            </span>
+                          ))}
+                        </div>
+                        <ShareEntryCard entry={entry} trigger={
+                          <Button variant="ghost" size="sm" className="h-6 gap-1 text-[10px] text-muted-foreground hover:text-foreground">
+                            <Share2 className="w-3 h-3" />
+                            Share
+                          </Button>
+                        } />
+                      </div>
+                    </div>
+                  ))}
+                  {todayEntries.length > 3 && (
+                    <Button variant="ghost" className="w-full text-xs text-muted-foreground hover:text-accent">
+                      View all {todayEntries.length} entries
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        
+          {/* Right Column: Inspiration & Streak */}
+          <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-8">
+            
+            {/* 2. Streak - Minimalist */}
+            {streak.currentStreak > 0 && (
+              <div className="flex justify-center lg:justify-start">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-background/50 border border-border/50 backdrop-blur-sm">
+                  <StreakBadge
+                    currentStreak={streak.currentStreak}
+                    longestStreak={streak.longestStreak}
+                    streakShieldAvailable={isStreakShieldAvailable()}
+                    onUseShield={useStreakShield}
+                    showShield
+                  />
+                </div>
+              </div>
+            )}
+            
+            {/* 3. Inspiration - Secondary (Grid layout) */}
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 opacity-90 hover:opacity-100 transition-opacity">
+               <div className="space-y-2 flex flex-col">
+                  <div className="flex items-center gap-1.5 pl-1">
+                    <BookOpen className="w-3.5 h-3.5 text-amber-500" />
+                    <h3 className="text-[10px] font-bold text-amber-600/90 dark:text-amber-500/90 uppercase tracking-widest">Daily Verse</h3>
+                  </div>
+                  <div className="flex-1 relative group/verse">
+                     <div className="absolute -inset-0.5 bg-gradient-to-br from-amber-500/15 to-transparent rounded-xl blur-sm -z-10 opacity-60 group-hover/verse:opacity-100 transition duration-700" />
+                     <VerseOfTheDay />
+                  </div>
+               </div>
+               <div className="space-y-2 flex flex-col">
+                  <div className="flex-1 flex items-center gap-1.5 pl-1">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                    <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Reflection Prompt</h3>
+                  </div>
+                  <div className="flex-1">
+                     <DailyPrompt onUsePrompt={(text) => setContent(prev => prev ? `${prev}\n\n${text}` : text)} />
+                  </div>
+               </div>
+            </div>
+            
+          </div>
+        </div>
       </div>
 
       {/* Milestone Celebration */}
