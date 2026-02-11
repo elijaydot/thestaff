@@ -102,7 +102,8 @@ serve(async (req) => {
     }
 
     // 4. Determine the recipient's email address
-    const recipientEmail = letter.recipient_email || letter.profiles?.email
+    const profiles = letter.profiles as any;
+    const recipientEmail = letter.recipient_email || profiles?.email
     if (!recipientEmail) {
       throw new Error(`Recipient email not found for letter ID: ${letterId}`)
     }
@@ -156,7 +157,7 @@ serve(async (req) => {
     })
   } catch (error) {
     console.error('Error in send-gratitude-email function:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: (error as Error).message }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500, // Use 500 for internal server errors
     })
