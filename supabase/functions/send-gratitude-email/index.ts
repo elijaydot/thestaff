@@ -82,8 +82,7 @@ serve(async (req) => {
         recipient_email,
         sender_name,
         recipient_user_id,
-        user_id,
-        profiles ( email )
+        user_id
       `)
       .eq('id', letterId)
       .single()
@@ -102,8 +101,7 @@ serve(async (req) => {
     }
 
     // 4. Determine the recipient's email address
-    const profiles = letter.profiles as any;
-    const recipientEmail = letter.recipient_email || profiles?.email
+    const recipientEmail = letter.recipient_email
     if (!recipientEmail) {
       throw new Error(`Recipient email not found for letter ID: ${letterId}`)
     }
