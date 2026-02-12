@@ -140,6 +140,11 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
                   50% { opacity: 1; }
                   100% { transform: scale(1.5); opacity: 0; }
                 }`}
+                {`@keyframes victory-pulse {
+                  0% { opacity: 0.3; transform: scale(1); }
+                  50% { opacity: 0.7; transform: scale(1.3); }
+                  100% { opacity: 0.3; transform: scale(1); }
+                }`}
               </style>
             </defs>
 
@@ -213,6 +218,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
                 if (!entry) return null;
                 
                 const isNewest = index === sortedEntries.length - 1;
+                const isVictory = entry.categories.includes('Victory');
                 const primaryCategory = entry.categories?.[0] || 'Other';
                 const colors = categoryColors[primaryCategory as GratitudeCategory] || categoryColors['Other'];
                 
@@ -238,6 +244,23 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
                         }}
                         onClick={() => setSelectedEntry(entry)}
                       >
+                        {/* Victory Pulse Effect */}
+                        {isVictory && !isNewest && (
+                          <ellipse
+                            cx={pos.x}
+                            cy={pos.y}
+                            rx={gemWidth / 2 + 8}
+                            ry={gemHeight / 2 + 6}
+                            fill={colors.glow}
+                            style={{
+                              filter: 'blur(8px)',
+                              transformBox: 'fill-box',
+                              transformOrigin: 'center',
+                              animation: `victory-pulse 2s ease-in-out ${randomDelay}ms infinite`
+                            }}
+                          />
+                        )}
+
                         {/* Outer glow ring */}
                         <ellipse
                           cx={pos.x}
@@ -422,17 +445,17 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
         </div>
 
         {/* Category Legend - with larger color indicators */}
-        <div className="mt-4 flex flex-wrap justify-center gap-3 max-w-sm">
-          {Object.entries(categoryColors).slice(0, 6).map(([category, colors]) => (
+        <div className="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 max-w-lg mx-auto px-4">
+          {Object.entries(categoryColors).map(([category, colors]) => (
             <div key={category} className="flex items-center gap-1.5">
               <span 
-                className="w-3.5 h-3.5 rounded-full shadow-sm" 
+                className="w-3 h-3 rounded-full shadow-sm" 
                 style={{ 
                   backgroundColor: colors.fill,
                   boxShadow: `0 0 4px ${colors.glow}`,
                 }}
               />
-              <span className="text-xs text-muted-foreground font-medium">{category}</span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground font-medium whitespace-nowrap">{category}</span>
             </div>
           ))}
         </div>
