@@ -40,9 +40,8 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
 // The main staff path (vertical shaft with curved crook at top)
 // Redesigned to be a classic, ancient Shepherd's Crook
 // Adjusted for 2048x2048 viewbox of the new visual
-const STAFF_PATH = "M 716 6500 L 716 800 C 716 100 1550 100 1550 800";
-
-
+// const STAFF_PATH = "M 716 3000 L 716 800 C 716 100 1550 100 1550 800";
+const STAFF_PATH = "M 716 1200 L 716 320 C 716 100 936 100 936 320";
 
 
 export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
