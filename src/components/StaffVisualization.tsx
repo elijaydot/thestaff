@@ -41,8 +41,7 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
 // Redesigned to be a classic, ancient Shepherd's Crook
 // Adjusted for 2048x2048 viewbox of the new visual
 // const STAFF_PATH = "M 716 3000 L 716 800 C 716 100 1550 100 1550 800";
-const STAFF_PATH = "M 716 1200 L 716 320 C 716 100 936 100 936 320";
-
+const STAFF_PATH = "M 280 980 L 280 320 C 280 50 560 50 560 320 C 560 450 440 450 400 380";
 
 export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
