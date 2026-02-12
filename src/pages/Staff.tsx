@@ -5,6 +5,7 @@ import { useGratitude } from "@/contexts/GratitudeContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffVisualization } from "@/components/StaffVisualization";
 import { cn } from "@/lib/utils";
+import { ShareStaffCard } from "@/components/ShareStaffCard";
 
 type TimeView = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
@@ -99,6 +100,10 @@ export default function StaffPage() {
           <p className="text-muted-foreground">
             Each mark represents a moment of thanksgiving
           </p>
+          
+          <div className="pt-4 flex justify-center">
+            <ShareStaffCard />
+          </div>
         </div>
       </header>
       
@@ -123,9 +128,15 @@ export default function StaffPage() {
                   <StaffVisualization entries={viewMarks} maxMarks={100} />
                 ) : (
                   <div className="text-center py-12">
-                    <p className="text-muted-foreground italic">
-                      No entries yet for this period. Begin your journey of gratitude!
-                    </p>
+                    {entries.length === 0 ? (
+                      <p className="text-muted-foreground text-lg font-serif italic max-w-md mx-auto">
+                        "An empty staff is just a life waiting to be filled with God's faithfulness."
+                      </p>
+                    ) : (
+                      <p className="text-muted-foreground italic">
+                        No entries yet for this period. Begin your journey of gratitude!
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

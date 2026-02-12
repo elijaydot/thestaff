@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen } from "lucide-react";
+import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,6 +7,7 @@ import { ScriptureInput } from "@/components/ScriptureInput";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { VerseOfTheDay } from "@/components/VerseOfTheDay";
 import { PhotoUpload } from "@/components/PhotoUpload";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { PrayerToggle } from "@/components/PrayerToggle";
 import { StreakBadge } from "@/components/StreakBadge";
 import { ShareEntryCard } from "@/components/ShareEntryCard";
@@ -46,6 +47,8 @@ export default function TodayPage() {
     type: 'streak' | 'entries';
     isOpen: boolean;
   } | null>(null);
+  const [showWorshipPrompt, setShowWorshipPrompt] = useState(false);
+  const [worshipType, setWorshipType] = useState<'hymn' | 'prayer' | null>(null);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -227,7 +230,12 @@ export default function TodayPage() {
         description: getRandomEncouragement(),
       });
       
-      setTimeout(() => setShowSuccess(false), 2000);
+      setTimeout(() => {
+        setShowSuccess(false);
+        if (!streakMilestone && !entryMilestone) {
+          setShowWorshipPrompt(true);
+        }
+      }, 2000);
     }, 300);
   };
 
@@ -364,7 +372,7 @@ export default function TodayPage() {
                        ) : (
                          <Send className="w-4 h-4" />
                        )}
-                       {isSubmitting ? "Carving..." : showSuccess ? "Marked" : "Mark Your Staff"}
+                       {isSubmitting ? "Carving..." : showSuccess ? "Marked" : "Carve a Remembrance"}
                      </Button>
                   </div>
                </div>
@@ -472,6 +480,79 @@ export default function TodayPage() {
           onClose={() => setMilestoneData(null)}
         />
       )}
+
+      {/* Worship Prompt Dialog */}
+      <Dialog open={showWorshipPrompt} onOpenChange={setShowWorshipPrompt}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-center font-display text-xl">Respond in Worship</DialogTitle>
+            <DialogDescription className="text-center">
+              "True worship comes from remembering who God is."
+            </DialogDescription>
+          </DialogHeader>
+          
+          {!worshipType ? (
+            <div className="grid gap-3 py-4">
+              <Button variant="outline" className="h-auto py-4 justify-start gap-4" onClick={() => window.open('https://open.spotify.com/search/worship', '_blank')}>
+                <div className="p-2 bg-green-100 text-green-600 rounded-full dark:bg-green-900/30">
+                  <Music className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Listen to Worship</div>
+                  <div className="text-xs text-muted-foreground">Open Spotify playlist</div>
+                </div>
+                <ExternalLink className="w-4 h-4 ml-auto text-muted-foreground" />
+              </Button>
+
+              <Button variant="outline" className="h-auto py-4 justify-start gap-4" onClick={() => setWorshipType('hymn')}>
+                <div className="p-2 bg-blue-100 text-blue-600 rounded-full dark:bg-blue-900/30">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Read a Hymn</div>
+                  <div className="text-xs text-muted-foreground">Reflect on lyrics</div>
+                </div>
+              </Button>
+
+              <Button variant="outline" className="h-auto py-4 justify-start gap-4" onClick={() => setWorshipType('prayer')}>
+                <div className="p-2 bg-amber-100 text-amber-600 rounded-full dark:bg-amber-900/30">
+                  <HandHeart className="w-5 h-5" />
+                </div>
+                <div className="text-left">
+                  <div className="font-medium">Prayer of Thanks</div>
+                  <div className="text-xs text-muted-foreground">Guided prayer</div>
+                </div>
+              </Button>
+            </div>
+          ) : (
+            <div className="py-4 space-y-4 animate-in fade-in slide-in-from-right-4">
+               {worshipType === 'hymn' && (
+                 <div className="space-y-2 text-center">
+                    <h3 className="font-display font-bold text-lg">Great is Thy Faithfulness</h3>
+                    <p className="text-sm text-muted-foreground italic whitespace-pre-line leading-relaxed">
+                      "Great is Thy faithfulness, O God my Father,{'\n'}
+                      There is no shadow of turning with Thee;{'\n'}
+                      Thou changest not, Thy compassions, they fail not{'\n'}
+                      As Thou hast been Thou forever wilt be."
+                    </p>
+                 </div>
+               )}
+               {worshipType === 'prayer' && (
+                 <div className="space-y-2 text-center">
+                    <h3 className="font-display font-bold text-lg">A Prayer of Thanks</h3>
+                    <p className="text-sm text-muted-foreground italic leading-relaxed">
+                      "Father, thank You for Your constant presence. Help me to remember Your goodness in every season. Tune my heart to sing Your grace and let my life be a living sacrifice of worship. Amen."
+                    </p>
+                 </div>
+               )}
+               <Button variant="ghost" onClick={() => setWorshipType(null)} className="w-full">Back</Button>
+            </div>
+          )}
+          <DialogFooter className="sm:justify-center">
+            <Button variant="ghost" onClick={() => setShowWorshipPrompt(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

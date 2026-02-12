@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine, Quote, CheckCircle2, Circle, Share2 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { EntryDetailModal } from "@/components/EntryDetailModal";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
+import { TestimonyModal } from "@/components/TestimonyModal";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
@@ -42,6 +43,9 @@ export default function EntriesPage() {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<GratitudeEntry | null>(null);
   const [showShieldAnimation, setShowShieldAnimation] = useState(false);
+  const [isTestimonyMode, setIsTestimonyMode] = useState(false);
+  const [selectedTestimonyIds, setSelectedTestimonyIds] = useState<string[]>([]);
+  const [showTestimonyModal, setShowTestimonyModal] = useState(false);
   
   const ITEMS_PER_PAGE = 10;
 
@@ -80,7 +84,11 @@ export default function EntriesPage() {
       
       // Type filter
       if (filterType === 'prayer' && !entry.isPrayerRequest) return false;
-      if (filterType === 'answered' && (!entry.isPrayerRequest || !entry.isAnswered)) return false;
+      if (filterType === 'answered') {
+        const isAnsweredPrayer = entry.isPrayerRequest && entry.isAnswered;
+        const isVictory = entry.categories.includes('Victory');
+        if (!isAnsweredPrayer && !isVictory) return false;
+      }
 
       return true;
     });
@@ -129,6 +137,12 @@ export default function EntriesPage() {
     setFilterType('all');
     setIsCommunionMode(false);
   };
+
+  const toggleTestimonySelection = (id: string) => {
+    setSelectedTestimonyIds(prev => 
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    );
+  };
   
   const handleDelete = () => {
     if (entryToDelete) {
@@ -151,6 +165,31 @@ export default function EntriesPage() {
 
   return (
     <div className="min-h-full">
+      {/* Testimony Selection Bar */}
+      <AnimatePresence>
+        {isTestimonyMode && selectedTestimonyIds.length > 0 && (
+          <motion.div
+            initial={{ y: 100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 100, opacity: 0 }}
+            className="fixed bottom-6 left-0 right-0 z-40 px-4 flex justify-center pointer-events-none"
+          >
+            <div className="bg-foreground text-background rounded-full px-6 py-3 shadow-xl flex items-center gap-4 pointer-events-auto">
+              <span className="font-medium text-sm">
+                {selectedTestimonyIds.length} selected
+              </span>
+              <div className="h-4 w-px bg-background/20" />
+              <button 
+                onClick={() => setShowTestimonyModal(true)}
+                className="font-bold text-sm hover:text-accent transition-colors flex items-center gap-2"
+              >
+                Create Story <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Shield Animation Overlay */}
       <AnimatePresence>
         {showShieldAnimation && (
@@ -241,10 +280,27 @@ export default function EntriesPage() {
                 "gap-2",
                 filterType === 'answered' && "bg-amber-600 hover:bg-amber-700 border-amber-600 text-white"
               )}
-              title="Face Your Giant: Show Answered Prayers"
+              title="Face Your Giant: Show Victories & Answered Prayers"
             >
               <Shield className="w-4 h-4" />
               <span className="hidden sm:inline">Face Your Giant</span>
+            </Button>
+
+            {/* Testimony Mode Button */}
+            <Button
+              variant={isTestimonyMode ? "default" : "outline"}
+              onClick={() => {
+                setIsTestimonyMode(!isTestimonyMode);
+                setSelectedTestimonyIds([]);
+              }}
+              className={cn(
+                "gap-2",
+                isTestimonyMode && "bg-indigo-600 hover:bg-indigo-700 border-indigo-600 text-white"
+              )}
+              title="Testimony Mode: Select entries to create a story"
+            >
+              <Quote className="w-4 h-4" />
+              <span className="hidden sm:inline">Testimony Mode</span>
             </Button>
 
             {/* Communion Mode Button */}
@@ -255,7 +311,7 @@ export default function EntriesPage() {
                 "gap-2",
                 isCommunionMode && "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
               )}
-              title="Communion Mode: Reflect on the past week"
+              title="Communion Mode: Reboot your heart by reflecting on the past week"
             >
               <Wine className="w-4 h-4" />
               <span className="hidden sm:inline">Communion</span>
@@ -395,13 +451,20 @@ export default function EntriesPage() {
             {paginatedEntries.length === 0 ? (
               <div className="text-center py-12">
                 {entries.length === 0 ? (
-                  <p className="text-muted-foreground">Begin your journey of gratitude</p>
+                  <div className="flex flex-col items-center gap-3 max-w-md mx-auto px-4">
+                    <p className="text-muted-foreground text-lg font-serif italic">
+                      "An empty staff is just a life waiting to be filled with God's faithfulness."
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Begin your journey by carving your first remembrance.
+                    </p>
+                  </div>
                 ) : filterType === 'answered' ? (
                   <div className="flex flex-col items-center gap-2 animate-in fade-in zoom-in duration-300">
                     <div className="p-3 rounded-full bg-amber-100 dark:bg-amber-900/20 mb-2">
                       <Shield className="w-6 h-6 text-amber-600 dark:text-amber-500" />
                     </div>
-                    <p className="text-foreground font-medium">No answered prayers found yet</p>
+                    <p className="text-foreground font-medium">No victories or answered prayers found yet</p>
                     <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                       Remember, God is working even when you don't see it. Keep standing in faith!
                     </p>
@@ -414,9 +477,28 @@ export default function EntriesPage() {
               paginatedEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  onClick={() => setSelectedEntry(entry)}
-                  className="p-4 rounded-xl parchment-bg border border-border/30 hover:card-glow transition-all cursor-pointer"
+                  onClick={() => {
+                    if (isTestimonyMode) {
+                      toggleTestimonySelection(entry.id);
+                    } else {
+                      setSelectedEntry(entry);
+                    }
+                  }}
+                  className={cn(
+                    "p-4 rounded-xl parchment-bg border transition-all cursor-pointer relative",
+                    isTestimonyMode && selectedTestimonyIds.includes(entry.id) 
+                      ? "border-indigo-500 ring-1 ring-indigo-500 bg-indigo-50/50 dark:bg-indigo-900/10" 
+                      : "border-border/30 hover:card-glow"
+                  )}
                 >
+                  {isTestimonyMode && (
+                    <div className="absolute top-4 right-4 text-indigo-500">
+                      {selectedTestimonyIds.includes(entry.id) 
+                        ? <CheckCircle2 className="w-5 h-5 fill-indigo-100 dark:fill-indigo-900" />
+                        : <Circle className="w-5 h-5 text-muted-foreground" />
+                      }
+                    </div>
+                  )}
                   <div className="flex justify-between items-start mb-2">
                     <p className="text-sm font-medium text-accent">
                       {format(parseISO(entry.date), 'EEEE, MMMM d, yyyy')}
@@ -486,10 +568,36 @@ export default function EntriesPage() {
                 <p className="text-muted-foreground">Your story is waiting to be written.</p>
               </div>
             ) : (
-              <div className="relative max-w-2xl mx-auto">
+              <div className="relative max-w-2xl mx-auto space-y-6">
+                <div className="flex justify-end">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="gap-2"
+                    onClick={() => {
+                      setSelectedTestimonyIds(filteredEntries.map(e => e.id));
+                      setShowTestimonyModal(true);
+                    }}
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Share Full Story
+                  </Button>
+                </div>
+
                 <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
                 {paginatedEntries.map((entry) => (
-                  <div key={entry.id} className="relative pl-10 pb-12 last:pb-0 group">
+                  <div 
+                    key={entry.id} 
+                    className={cn(
+                      "relative pl-10 pb-12 last:pb-0 group cursor-pointer",
+                      isTestimonyMode && "hover:opacity-90"
+                    )}
+                    onClick={() => {
+                      if (isTestimonyMode) {
+                        toggleTestimonySelection(entry.id);
+                      }
+                    }}
+                  >
                     {/* Timeline dot */}
                     <div className="absolute left-[13px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background group-hover:scale-125 transition-transform" />
                     
@@ -505,7 +613,20 @@ export default function EntriesPage() {
                         )}
                       </div>
                       
-                      <div className="parchment-bg p-6 rounded-xl border border-border/30 shadow-sm relative hover:shadow-md transition-shadow">
+                      <div className={cn(
+                        "parchment-bg p-6 rounded-xl border shadow-sm relative transition-all",
+                        isTestimonyMode && selectedTestimonyIds.includes(entry.id)
+                          ? "border-indigo-500 ring-1 ring-indigo-500 bg-indigo-50/50 dark:bg-indigo-900/10"
+                          : "border-border/30 hover:shadow-md"
+                      )}>
+                        {isTestimonyMode && (
+                          <div className="absolute top-4 right-4 text-indigo-500">
+                            {selectedTestimonyIds.includes(entry.id) 
+                              ? <CheckCircle2 className="w-5 h-5 fill-indigo-100 dark:fill-indigo-900" />
+                              : <Circle className="w-5 h-5 text-muted-foreground" />
+                            }
+                          </div>
+                        )}
                         <p className="font-serif text-lg leading-relaxed text-foreground/90">
                           {entry.content}
                         </p>
@@ -614,6 +735,13 @@ export default function EntriesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Testimony Modal */}
+      <TestimonyModal 
+        isOpen={showTestimonyModal}
+        onClose={() => setShowTestimonyModal(false)}
+        entries={entries.filter(e => selectedTestimonyIds.includes(e.id))}
+      />
     </div>
   );
 }
