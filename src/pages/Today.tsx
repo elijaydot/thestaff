@@ -23,8 +23,8 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
-  'Provision', 'Relationships', 'Health', 'Spiritual Growth', 
-  'Answered Prayer', 'Beauty in Creation', 'Other'
+  'Provision', 'Healing', 'Deliverance', 'Calling', 'Victory',
+  'Relationships', 'Spiritual Growth', 'Answered Prayer', 'Beauty in Creation', 'Other'
 ];
 
 export default function TodayPage() {
@@ -150,6 +150,12 @@ export default function TodayPage() {
     });
   };
   
+  const playCarvingSound = () => {
+    const audio = new Audio('/sounds/carving.mp3');
+    audio.volume = 0.6;
+    audio.play().catch(e => console.log("Audio play failed", e));
+  };
+
   const handleSubmit = async () => {
     if (!content.trim()) return;
     
@@ -157,6 +163,9 @@ export default function TodayPage() {
     
     // Clear draft
     localStorage.removeItem('gratitude_draft');
+
+    // Play sound effect
+    playCarvingSound();
     
     // Add entry
     addEntry(
@@ -351,11 +360,11 @@ export default function TodayPage() {
                        {isSubmitting ? (
                          <span className="animate-spin">✦</span>
                        ) : showSuccess ? (
-                         <Sparkles className="w-4 h-4" />
+                         <Check className="w-4 h-4" />
                        ) : (
                          <Send className="w-4 h-4" />
                        )}
-                       {isSubmitting ? "Saving..." : showSuccess ? "Saved" : "Save Entry"}
+                       {isSubmitting ? "Carving..." : showSuccess ? "Marked" : "Mark Your Staff"}
                      </Button>
                   </div>
                </div>

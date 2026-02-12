@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,10 @@ import { AnimatePresence, motion } from "framer-motion";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
+  'Healing': 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400',
+  'Deliverance': 'bg-sky-500/20 text-sky-700 dark:text-sky-400',
+  'Calling': 'bg-violet-500/20 text-violet-700 dark:text-violet-400',
+  'Victory': 'bg-red-500/20 text-red-700 dark:text-red-400',
   'Relationships': 'bg-rose-500/20 text-rose-700 dark:text-rose-400',
   'Health': 'bg-green-500/20 text-green-700 dark:text-green-400',
   'Spiritual Growth': 'bg-purple-500/20 text-purple-700 dark:text-purple-400',
@@ -33,7 +37,8 @@ export default function EntriesPage() {
     from: undefined,
     to: undefined,
   });
-  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar' | 'legacy'>('list');
+  const [isCommunionMode, setIsCommunionMode] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<GratitudeEntry | null>(null);
   const [showShieldAnimation, setShowShieldAnimation] = useState(false);
@@ -42,7 +47,17 @@ export default function EntriesPage() {
 
   // Filter entries
   const filteredEntries = useMemo(() => {
-    return entries.filter(entry => {
+    let baseEntries = entries;
+
+    // Communion Mode: Filter to last 7 days
+    if (isCommunionMode) {
+      const today = new Date();
+      const lastWeek = new Date(today);
+      lastWeek.setDate(today.getDate() - 7);
+      baseEntries = baseEntries.filter(e => new Date(e.date) >= lastWeek);
+    }
+
+    return baseEntries.filter(entry => {
       // Search filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -69,18 +84,29 @@ export default function EntriesPage() {
 
       return true;
     });
-  }, [entries, searchQuery, selectedCategory, dateRange, filterType]);
+  }, [entries, searchQuery, selectedCategory, dateRange, filterType, isCommunionMode]);
+  
+  // Sort entries based on view mode
+  const sortedEntries = useMemo(() => {
+    const sorted = [...filteredEntries];
+    if (viewMode === 'legacy') {
+      // Oldest first for legacy view (chronological story)
+      return sorted.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    }
+    // Default (usually newest first from context)
+    return sorted;
+  }, [filteredEntries, viewMode]);
   
   // Pagination
-  const totalPages = Math.ceil(filteredEntries.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(sortedEntries.length / ITEMS_PER_PAGE);
   const paginatedEntries = useMemo(() => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-    return filteredEntries.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-  }, [filteredEntries, currentPage]);
+    return sortedEntries.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [sortedEntries, currentPage]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedCategory, dateRange, filterType]);
+  }, [searchQuery, selectedCategory, dateRange, filterType, isCommunionMode, viewMode]);
 
   // Group entries by date for calendar view
   const entriesByDate = useMemo(() => {
@@ -94,13 +120,14 @@ export default function EntriesPage() {
     return grouped;
   }, [entries]);
   
-  const hasActiveFilters = searchQuery || selectedCategory || dateRange.from || filterType !== 'all';
+  const hasActiveFilters = searchQuery || selectedCategory || dateRange.from || filterType !== 'all' || isCommunionMode;
   
   const clearFilters = () => {
     setSearchQuery("");
     setSelectedCategory(null);
     setDateRange({ from: undefined, to: undefined });
     setFilterType('all');
+    setIsCommunionMode(false);
   };
   
   const handleDelete = () => {
@@ -173,6 +200,22 @@ export default function EntriesPage() {
       </header>
       
       <div className="max-w-4xl mx-auto px-4 pb-8 space-y-6">
+        {/* Communion Mode Banner */}
+        {isCommunionMode && (
+          <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+            <div className="p-2 bg-accent/20 rounded-full">
+              <Wine className="w-5 h-5 text-accent" />
+            </div>
+            <div>
+              <h3 className="font-medium text-accent">Communion Mode Active</h3>
+              <p className="text-sm text-muted-foreground">Reflecting on God's faithfulness this week.</p>
+            </div>
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setIsCommunionMode(false)}>
+              Exit
+            </Button>
+          </div>
+        )}
+
         {/* Search & Filters */}
         <div className="space-y-4">
           <div className="flex gap-2">
@@ -202,6 +245,20 @@ export default function EntriesPage() {
             >
               <Shield className="w-4 h-4" />
               <span className="hidden sm:inline">Face Your Giant</span>
+            </Button>
+
+            {/* Communion Mode Button */}
+            <Button
+              variant={isCommunionMode ? "default" : "outline"}
+              onClick={() => setIsCommunionMode(!isCommunionMode)}
+              className={cn(
+                "gap-2",
+                isCommunionMode && "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
+              )}
+              title="Communion Mode: Reflect on the past week"
+            >
+              <Wine className="w-4 h-4" />
+              <span className="hidden sm:inline">Communion</span>
             </Button>
 
             <Popover>
@@ -264,9 +321,14 @@ export default function EntriesPage() {
             <Button
               variant="outline"
               size="icon"
-              onClick={() => setViewMode(viewMode === 'list' ? 'calendar' : 'list')}
+              onClick={() => {
+                if (viewMode === 'list') setViewMode('calendar');
+                else if (viewMode === 'calendar') setViewMode('legacy');
+                else setViewMode('list');
+              }}
+              title={viewMode === 'list' ? "Switch to Calendar" : viewMode === 'calendar' ? "Switch to Legacy View" : "Switch to List"}
             >
-              {viewMode === 'list' ? <CalendarIcon className="w-4 h-4" /> : <List className="w-4 h-4" />}
+              {viewMode === 'list' ? <CalendarIcon className="w-4 h-4" /> : viewMode === 'calendar' ? <Scroll className="w-4 h-4" /> : <List className="w-4 h-4" />}
             </Button>
           </div>
           
@@ -301,6 +363,12 @@ export default function EntriesPage() {
                   </button>
                 </span>
               )}
+              {isCommunionMode && (
+                <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 flex items-center gap-1">
+                  Communion Mode
+                  <button onClick={() => setIsCommunionMode(false)}><X className="w-3 h-3" /></button>
+                </span>
+              )}
               {dateRange.from && (
                 <span className="text-xs px-2 py-1 rounded-full bg-muted flex items-center gap-1">
                   {format(dateRange.from, 'MMM d')} - {dateRange.to ? format(dateRange.to, 'MMM d') : 'now'}
@@ -318,7 +386,7 @@ export default function EntriesPage() {
         
         {/* Results Count */}
         <p className="text-sm text-muted-foreground">
-          {filteredEntries.length} entr{filteredEntries.length === 1 ? 'y' : 'ies'} found
+          {sortedEntries.length} entr{sortedEntries.length === 1 ? 'y' : 'ies'} found
         </p>
         
         {/* Entries List */}
@@ -410,6 +478,88 @@ export default function EntriesPage() {
           </div>
         )}
         
+        {/* Legacy View (Story Mode) */}
+        {viewMode === 'legacy' && (
+          <div className="space-y-8 py-4">
+            {paginatedEntries.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">Your story is waiting to be written.</p>
+              </div>
+            ) : (
+              <div className="relative max-w-2xl mx-auto">
+                <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
+                {paginatedEntries.map((entry) => (
+                  <div key={entry.id} className="relative pl-10 pb-12 last:pb-0 group">
+                    {/* Timeline dot */}
+                    <div className="absolute left-[13px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background group-hover:scale-125 transition-transform" />
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <span className="font-display font-bold text-lg text-foreground/80">
+                          {format(parseISO(entry.date), 'MMMM d, yyyy')}
+                        </span>
+                        {entry.categories.includes('Victory') && (
+                          <span className="text-[10px] bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-2 py-0.5 rounded-full font-medium">
+                            Victory
+                          </span>
+                        )}
+                      </div>
+                      
+                      <div className="parchment-bg p-6 rounded-xl border border-border/30 shadow-sm relative hover:shadow-md transition-shadow">
+                        <p className="font-serif text-lg leading-relaxed text-foreground/90">
+                          {entry.content}
+                        </p>
+                        {entry.scripture && (
+                          <div className="mt-4 pt-4 border-t border-border/20">
+                            <p className="text-sm text-muted-foreground italic font-serif">
+                              "{entry.scripture.reference}"
+                            </p>
+                          </div>
+                        )}
+                        {entry.categories.length > 0 && (
+                          <div className="mt-4 flex gap-2">
+                            {entry.categories.map(cat => (
+                              <span key={cat} className="text-[10px] text-muted-foreground uppercase tracking-wider opacity-60">{cat}</span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {/* Pagination controls reused from list view logic if needed, or we can duplicate the pagination block here */}
+             {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-4 pt-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </Button>
+                
+                <span className="text-sm font-medium text-muted-foreground">
+                  Page <span className="text-foreground">{currentPage}</span> of {totalPages}
+                </span>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Calendar View */}
         {viewMode === 'calendar' && (
           <div className="parchment-bg rounded-xl p-4 border border-border/30">

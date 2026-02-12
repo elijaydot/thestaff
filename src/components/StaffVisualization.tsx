@@ -25,6 +25,10 @@ interface StaffVisualizationProps {
 // Category color mapping using more vibrant, saturated HSL values for better visibility
 const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> = {
   'Provision': { fill: 'hsl(43, 100%, 50%)', glow: 'hsl(43, 100%, 65%)' },          // Bright gold/amber
+  'Healing': { fill: 'hsl(145, 80%, 45%)', glow: 'hsl(145, 80%, 60%)' },             // Rich emerald
+  'Deliverance': { fill: 'hsl(200, 90%, 50%)', glow: 'hsl(200, 90%, 70%)' },         // Bright Sky Blue
+  'Calling': { fill: 'hsl(260, 80%, 60%)', glow: 'hsl(260, 80%, 75%)' },             // Royal Purple
+  'Victory': { fill: 'hsl(0, 90%, 60%)', glow: 'hsl(0, 100%, 75%)' },                // Victory Red
   'Relationships': { fill: 'hsl(340, 100%, 60%)', glow: 'hsl(340, 100%, 75%)' },    // Vibrant rose
   'Health': { fill: 'hsl(145, 80%, 45%)', glow: 'hsl(145, 80%, 60%)' },             // Rich emerald
   'Spiritual Growth': { fill: 'hsl(280, 85%, 60%)', glow: 'hsl(280, 85%, 75%)' },   // Vibrant purple
@@ -34,9 +38,8 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
 };
 
 // The main staff path (vertical shaft with curved crook at top)
-// Based on the SVG viewBox 0 0 666 1000, the staff shaft runs from bottom at ~x=280 
-// up to the crook which curves to the right. Path traces centerline from bottom to crook end.
-const STAFF_PATH = "M 280 980 L 280 450 C 280 350 280 280 300 220 C 320 160 360 120 420 100 C 480 80 540 100 580 140 C 620 180 640 240 620 300 C 600 360 540 400 480 400 C 420 400 380 360 380 300 C 380 240 420 200 480 200 C 540 200 580 240 580 300";
+// Redesigned to be a classic, ancient Shepherd's Crook
+const STAFF_PATH = "M 280 980 L 280 320 C 280 50 560 50 560 320 C 560 450 440 450 400 380";
 
 export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
@@ -108,6 +111,26 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
             }}
           >
             <defs>
+              {/* Wood Gradient for the Staff */}
+              <linearGradient id="woodGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#5D4037" />
+                <stop offset="20%" stopColor="#8D6E63" />
+                <stop offset="40%" stopColor="#5D4037" />
+                <stop offset="60%" stopColor="#795548" />
+                <stop offset="80%" stopColor="#4E342E" />
+                <stop offset="100%" stopColor="#3E2723" />
+              </linearGradient>
+              
+              {/* Wood Texture Filter */}
+              <filter id="woodTexture">
+                <feTurbulence type="fractalNoise" baseFrequency="0.1 0.01" numOctaves="3" result="noise" />
+                <feDiffuseLighting lightingColor="#D7CCC8" surfaceScale="2" result="light">
+                  <feDistantLight azimuth="45" elevation="60" />
+                </feDiffuseLighting>
+                <feComposite operator="in" in="light" in2="SourceGraphic" result="composite" />
+                <feBlend mode="multiply" in="composite" in2="SourceGraphic" />
+              </filter>
+
               {Object.entries(categoryColors).map(([cat, colors]) => (
                 <linearGradient 
                   key={cat} 
@@ -127,22 +150,24 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               </style>
             </defs>
 
-            {/* Hidden path for calculating marker positions */}
+            {/* The Ancient Staff Rendered Directly */}
+            <path
+              d={STAFF_PATH}
+              fill="none"
+              stroke="url(#woodGradient)"
+              strokeWidth="45"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              filter="url(#woodTexture)"
+            />
+            
+            {/* Hidden path for calculating marker positions (ref attached here) */}
             <path
               ref={pathRef}
               d={STAFF_PATH}
               fill="none"
               stroke="transparent"
-              strokeWidth="0"
-            />
-            
-            {/* Actual staff image embedded */}
-            <image 
-              href="/the-staff.svg" 
-              x="0" 
-              y="0" 
-              width="666" 
-              height="1000"
+              strokeWidth="45" // Match visual width for hit area if needed
             />
             
             {/* Animated Trace Path */}
