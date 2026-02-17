@@ -394,102 +394,107 @@ export default function EntriesPage() {
           {sortedEntries.length} entr{sortedEntries.length === 1 ? 'y' : 'ies'} found
         </p>
         
-        {/* Entries List */}
-        {viewMode === 'list' && (
-          <div className="space-y-3">
-            {paginatedEntries.length === 0 ? (
-              <div className="text-center py-12">
-                {entries.length === 0 ? (
-                  <div className="flex flex-col items-center gap-3 max-w-md mx-auto px-4">
-                    <p className="text-muted-foreground text-lg font-serif italic">
-                      "An empty staff is just a life waiting to be filled with God's faithfulness."
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      Begin your journey by carving your first remembrance.
-                    </p>
-                  </div>
-                ) : filterType === 'answered' ? (
-                  <div className="flex flex-col items-center gap-2 animate-in fade-in zoom-in duration-300">
-                    <div className="p-3 rounded-full bg-amber-100 dark:bg-amber-900/20 mb-2">
-                      <Shield className="w-6 h-6 text-amber-600 dark:text-amber-500" />
-                    </div>
-                    <p className="text-foreground font-medium">No victories or answered prayers found yet</p>
-                    <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                      Remember, God is working even when you don't see it. Keep standing in faith!
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">No entries match your filters</p>
-                )}
-              </div>
-            ) : (
-            {paginatedEntries.map((entry) => (
-              <div
-                key={entry.id}
-                className="parchment-bg rounded-xl p-4 card-glow border border-border/30"
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <p className="text-sm font-medium text-accent">
-                    {format(parseISO(entry.date), "EEEE, MMMM d, yyyy")}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {format(new Date(entry.timestamp), "h:mm a")}
-                  </p>
-                </div>
-            
-                <p className="text-foreground line-clamp-3 mb-3">{entry.content}</p>
-            
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex gap-1 flex-wrap">
-                    {entry.categories.map((cat) => (
-                      <span
-                        key={cat}
-                        className={cn("text-xs px-2 py-0.5 rounded-full", CATEGORY_COLORS[cat])}
-                      >
-                        {cat}
-                      </span>
-                    ))}
-                  </div>
-            
-                  {entry.scripture && (
-                    <span className="text-xs text-muted-foreground italic">
-                      {entry.scripture.reference}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
+{/* Entries List */}
+{viewMode === 'list' && (
+  <div className="space-y-3">
+    {paginatedEntries.length === 0 ? (
+      <div className="text-center py-12">
+        {entries.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 max-w-md mx-auto px-4">
+            <p className="text-muted-foreground text-lg font-serif italic">
+              "An empty staff is just a life waiting to be filled with God's faithfulness."
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Begin your journey by carving your first remembrance.
+            </p>
+          </div>
+        ) : filterType === "answered" ? (
+          <div className="flex flex-col items-center gap-2 animate-in fade-in zoom-in duration-300">
+            <div className="p-3 rounded-full bg-amber-100 dark:bg-amber-900/20 mb-2">
+              <Shield className="w-6 h-6 text-amber-600 dark:text-amber-500" />
+            </div>
+            <p className="text-foreground font-medium">
+              No victories or answered prayers found yet
+            </p>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+              Remember, God is working even when you don't see it. Keep standing in faith!
+            </p>
+          </div>
+        ) : (
+          <p className="text-muted-foreground">No entries match your filters</p>
+        )}
+      </div>
+    ) : (
+      <>
+        {paginatedEntries.map((entry) => (
+          <div
+            key={entry.id}
+            className="parchment-bg rounded-xl p-4 card-glow border border-border/30"
+          >
+            <div className="flex justify-between items-start mb-2">
+              <p className="text-sm font-medium text-accent">
+                {format(parseISO(entry.date), "EEEE, MMMM d, yyyy")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {format(new Date(entry.timestamp), "h:mm a")}
+              </p>
+            </div>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-4 pt-6">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="rounded-full hover:bg-accent/10 disabled:opacity-30"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </Button>
-                
-                <span className="text-sm font-medium text-muted-foreground">
-                  Page <span className="text-foreground">{currentPage}</span> of {totalPages}
+            <p className="text-foreground line-clamp-3 mb-3">{entry.content}</p>
+
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex gap-1 flex-wrap">
+                {entry.categories.map((cat) => (
+                  <span
+                    key={cat}
+                    className={cn("text-xs px-2 py-0.5 rounded-full", CATEGORY_COLORS[cat])}
+                  >
+                    {cat}
+                  </span>
+                ))}
+              </div>
+
+              {entry.scripture && (
+                <span className="text-xs text-muted-foreground italic">
+                  {entry.scripture.reference}
                 </span>
+              )}
+            </div>
+          </div>
+        ))}
 
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="rounded-full hover:bg-accent/10 disabled:opacity-30"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </Button>
-              </div>
-            )}
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-center gap-4 pt-6">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+
+            <span className="text-sm font-medium text-muted-foreground">
+              Page <span className="text-foreground">{currentPage}</span> of {totalPages}
+            </span>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="rounded-full hover:bg-accent/10 disabled:opacity-30"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
           </div>
         )}
+      </>
+    )}
+  </div>
+)}
         
         {/* Legacy View (Story Mode) */}
         {viewMode === 'legacy' && (
