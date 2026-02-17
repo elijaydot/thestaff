@@ -423,36 +423,42 @@ export default function EntriesPage() {
                 )}
               </div>
             ) : (
-              paginatedEntries.map((entry) => (
-                  <div className="flex justify-between items-start mb-2">
-                    <p className="text-sm font-medium text-accent">
-                      {format(parseISO(entry.date), 'EEEE, MMMM d, yyyy')}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {format(new Date(entry.timestamp), 'h:mm a')}
-                    </p>
-                  </div>
-                  <p className="text-foreground line-clamp-3 mb-3">{entry.content}</p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-1 flex-wrap">
-                      {entry.categories.map((cat) => (
-                        <span
-                          key={cat}
-                          className={cn("text-xs px-2 py-0.5 rounded-full", CATEGORY_COLORS[cat])}
-                        >
-                          {cat}
-                        </span>
-                      ))}
-                    </div>
-                    {entry.scripture && (
-                      <span className="text-xs text-muted-foreground italic">
-                        {entry.scripture.reference}
-                      </span>
-                    )}
-                  </div>
+            {paginatedEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className="parchment-bg rounded-xl p-4 card-glow border border-border/30"
+              >
+                <div className="flex justify-between items-start mb-2">
+                  <p className="text-sm font-medium text-accent">
+                    {format(parseISO(entry.date), "EEEE, MMMM d, yyyy")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {format(new Date(entry.timestamp), "h:mm a")}
+                  </p>
                 </div>
-              ))
-            )}
+            
+                <p className="text-foreground line-clamp-3 mb-3">{entry.content}</p>
+            
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex gap-1 flex-wrap">
+                    {entry.categories.map((cat) => (
+                      <span
+                        key={cat}
+                        className={cn("text-xs px-2 py-0.5 rounded-full", CATEGORY_COLORS[cat])}
+                      >
+                        {cat}
+                      </span>
+                    ))}
+                  </div>
+            
+                  {entry.scripture && (
+                    <span className="text-xs text-muted-foreground italic">
+                      {entry.scripture.reference}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ))}
 
             {/* Pagination */}
             {totalPages > 1 && (
@@ -494,11 +500,12 @@ export default function EntriesPage() {
               </div>
             ) : (
               <div className="relative max-w-2xl mx-auto space-y-6">
-                <div className="flex justify-end">
-                    <Share2 className="w-4 h-4" />
+            <div className="flex justify-end">
+               <Button variant="outline" size="sm" className="gap-2">
+                  <Share2 className="w-4 h-4" />
                     Share Full Story
                   </Button>
-                </div>
+              </div>
 
                 <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
                 {paginatedEntries.map((entry) => (
