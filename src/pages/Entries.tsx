@@ -508,42 +508,50 @@ export default function EntriesPage() {
               </div>
 
                 <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
-                {paginatedEntries.map((entry) => (
-                    {/* Timeline dot */}
-                    <div className="absolute left-[13px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background group-hover:scale-125 transition-transform" />
-                    
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <span className="font-display font-bold text-lg text-foreground/80">
-                          {format(parseISO(entry.date), 'MMMM d, yyyy')}
-                        </span>
-                        {entry.categories.includes('Victory') && (
-                          <span className="text-[10px] bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-2 py-0.5 rounded-full font-medium">
-                            Victory
-                          </span>
-                        )}
-                      </div>
-                        <p className="font-serif text-lg leading-relaxed text-foreground/90">
-                          {entry.content}
-                        </p>
-                        {entry.scripture && (
-                          <div className="mt-4 pt-4 border-t border-border/20">
-                            <p className="text-sm text-muted-foreground italic font-serif">
-                              "{entry.scripture.reference}"
-                            </p>
-                          </div>
-                        )}
-                        {entry.categories.length > 0 && (
-                          <div className="mt-4 flex gap-2">
-                            {entry.categories.map(cat => (
-                              <span key={cat} className="text-[10px] text-muted-foreground uppercase tracking-wider opacity-60">{cat}</span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+               {paginatedEntries.map((entry) => (
+  <div key={entry.id} className="relative pl-10">
+    {/* Timeline dot */}
+    <div className="absolute left-[13px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background transition-transform" />
+
+    <div className="space-y-3">
+      <div className="flex items-center gap-3">
+        <span className="font-display font-bold text-lg text-foreground/80">
+          {format(parseISO(entry.date), "MMMM d, yyyy")}
+        </span>
+        {entry.categories.includes("Victory") && (
+          <span className="text-[10px] bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-2 py-0.5 rounded-full font-medium">
+            Victory
+          </span>
+        )}
+      </div>
+
+      <p className="font-serif text-lg leading-relaxed text-foreground/90">
+        {entry.content}
+      </p>
+
+      {entry.scripture && (
+        <div className="mt-4 pt-4 border-t border-border/20">
+          <p className="text-sm text-muted-foreground italic font-serif">
+            "{entry.scripture.reference}"
+          </p>
+        </div>
+      )}
+
+      {entry.categories.length > 0 && (
+        <div className="mt-4 flex gap-2 flex-wrap">
+          {entry.categories.map((cat) => (
+            <span
+              key={cat}
+              className="text-[10px] text-muted-foreground uppercase tracking-wider opacity-60"
+            >
+              {cat}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  </div>
+))}
               </div>
             )}
             {/* Pagination controls reused from list view logic if needed, or we can duplicate the pagination block here */}
