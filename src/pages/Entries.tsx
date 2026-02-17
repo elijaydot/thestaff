@@ -155,7 +155,6 @@ export default function EntriesPage() {
 
   return (
     <div className="min-h-full">
-      </AnimatePresence>
 
       {/* Shield Animation Overlay */}
       <AnimatePresence>
