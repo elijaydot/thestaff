@@ -126,8 +126,9 @@ const Index = () => {
                 <img 
                   src={staffLogoImage} 
                   alt="The Staff" 
-                  className="h-24 md:h-28 object-contain drop-shadow-lg"
+              className="h-24 md:h-28 object-contain drop-shadow-lg"
               />
+              </div>
             </div>
 
             {/* Title */}

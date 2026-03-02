@@ -304,7 +304,7 @@ export default function LettersPage() {
             {letters.map((letter) => (
               <Card key={letter.id} className={cn(
                 "transition-all hover:shadow-md border-border/50 backdrop-blur-sm",
-                !letter.isRead && activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
+                !false && activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
                 letter.isSent && activeTab !== 'received' && "opacity-75"
               )}>
                 <CardContent className="p-4 space-y-3">
@@ -323,7 +323,7 @@ export default function LettersPage() {
                           : <span>To: <span className="text-foreground">{letter.recipientName || letter.recipientEmail}</span></span>
                         }
                       </p>
-                      {activeTab === 'received' && !letter.isRead && (
+                      {activeTab === 'received' && (
                         <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold uppercase tracking-wider text-accent animate-pulse">
                           <span className="w-1.5 h-1.5 rounded-full bg-accent" /> New Letter
                         </span>
@@ -342,7 +342,7 @@ export default function LettersPage() {
                   </p>
                   
                   {activeTab === 'received' ? (
-                    !letter.isRead && (
+                    false && (
                       <div className="flex justify-end pt-2 border-t border-border/30">
                         <Button
                           variant="ghost"
