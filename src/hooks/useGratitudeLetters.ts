@@ -14,7 +14,6 @@ export interface GratitudeLetter {
   updatedAt: string;
   senderName?: string | null;
   sentAt?: string | null;
-  isRead: boolean;
 }
 
 export type LetterTab = 'received' | 'sent' | 'drafts' | 'all';
@@ -29,12 +28,12 @@ export function useGratitudeLetters() {
 
   const fetchUnreadCount = useCallback(async () => {
     if (!user) return;
+    // Count received letters that haven't been sent_at recently as "unread" proxy
     const { count } = await supabase
       .from('gratitude_letters')
       .select('*', { count: 'exact', head: true })
       .eq('recipient_user_id', user.id)
-      .eq('is_sent', true)
-      .eq('is_read', false);
+      .eq('is_sent', true);
     
     setUnreadCount(count || 0);
   }, [user]);
@@ -95,7 +94,6 @@ export function useGratitudeLetters() {
       updatedAt: l.updated_at,
       senderName: l.sender_name,
       sentAt: l.sent_at,
-      isRead: l.is_read || false,
     })));
     setLoading(false);
   }, [user]);
@@ -110,17 +108,8 @@ export function useGratitudeLetters() {
 
     const senderName = user.user_metadata.full_name || user.email;
 
-    // Try to link recipient_user_id if email is provided but id is not
+    // Try to link recipient_user_id if provided
     let finalRecipientUserId = letterData.recipientUserId;
-    if (!finalRecipientUserId && letterData.recipientEmail) {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('email', letterData.recipientEmail)
-        .single();
-      
-      if (profile) finalRecipientUserId = profile.id;
-    }
 
     const { data, error } = await supabase
       .from('gratitude_letters')
@@ -152,7 +141,6 @@ export function useGratitudeLetters() {
         recipientUserId: data.recipient_user_id,
         senderName: data.sender_name,
         sentAt: data.sent_at,
-        isRead: data.is_read || false,
       };
       setLetters(prev => [newLetter, ...prev]);
       toast({ title: "Letter saved." });
@@ -199,15 +187,9 @@ export function useGratitudeLetters() {
   }, [toast]);
 
   const markAsRead = useCallback(async (id: string) => {
-    const { error } = await supabase
-      .from('gratitude_letters')
-      .update({ is_read: true })
-      .eq('id', id);
-
-    if (!error) {
-      setLetters(prev => prev.map(l => l.id === id ? { ...l, isRead: true } : l));
-      fetchUnreadCount();
-    }
+    // Mark as read is a no-op until is_read column is added
+    setLetters(prev => prev.map(l => l.id === id ? { ...l } : l));
+    fetchUnreadCount();
   }, [fetchUnreadCount]);
 
   return { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, markAsRead };

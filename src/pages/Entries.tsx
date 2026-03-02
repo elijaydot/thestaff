@@ -429,7 +429,8 @@ export default function EntriesPage() {
         {paginatedEntries.map((entry) => (
           <div
             key={entry.id}
-            className="parchment-bg rounded-xl p-4 card-glow border border-border/30"
+            className="parchment-bg rounded-xl p-4 card-glow border border-border/30 cursor-pointer hover:border-accent/50 transition-all"
+            onClick={() => setSelectedEntry(entry)}
           >
             <div className="flex justify-between items-start mb-2">
               <p className="text-sm font-medium text-accent">

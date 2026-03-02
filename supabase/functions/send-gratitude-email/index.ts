@@ -4,6 +4,15 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { Resend } from 'https://esm.sh/resend@3.2.0'
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 // CORS headers for preflight and actual requests
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -114,16 +123,20 @@ serve(async (req) => {
     console.log(`Sending email via Resend from ${fromEmail} to ${recipientEmail}`);
     const resend = new Resend(Deno.env.get('RESEND_API_KEY')!)
 
+    const safeSenderName = escapeHtml(senderName);
+    const safeRecipientName = escapeHtml(recipientName);
+    const safeContent = escapeHtml(letter.content);
+
     const { data: sendData, error: sendError } = await resend.emails.send({
       from: fromEmail,
       to: [recipientEmail],
-      subject: `A letter of gratitude from ${senderName}`,
+      subject: `A letter of gratitude from ${safeSenderName}`,
       html: `
         <div style="font-family: sans-serif; line-height: 1.6; color: #333;">
           <h2 style="color: #1a1a1a;">A Letter of Gratitude</h2>
-          <p>Hi ${recipientName},</p>
-          <p>${senderName} wanted to share a note of thankfulness with you:</p>
-          <blockquote style="border-left: 4px solid #e0e0e0; padding-left: 1rem; margin: 1rem 0; white-space: pre-wrap; font-style: italic;">${letter.content}</blockquote>
+          <p>Hi ${safeRecipientName},</p>
+          <p>${safeSenderName} wanted to share a note of thankfulness with you:</p>
+          <blockquote style="border-left: 4px solid #e0e0e0; padding-left: 1rem; margin: 1rem 0; white-space: pre-wrap; font-style: italic;">${safeContent}</blockquote>
           <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 20px 0;" />
           <p style="font-size: 0.9em; color: #777;">Sent from <a href="https://thestaff.app" style="color: #555;">The Staff</a>, a gratitude journaling app.</p>
         </div>

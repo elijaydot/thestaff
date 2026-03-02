@@ -12,8 +12,8 @@ interface ScriptureInputProps {
 export function ScriptureInput({ value, onChange, className }: ScriptureInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   
-  // Basic validation for scripture format - supports ranges like Matthew 28:18-20
-  const isValidFormat = !value || /^(\d?\s?[A-Za-z]+)\s+\d+:\d+(-\d+)?$/.test(value.trim());
+  // Basic validation for scripture format - supports ranges and comma-separated references
+  const isValidFormat = !value || /^(\d?\s?[A-Za-z]+)\s+\d+:\d+(-\d+)?(,\s*(\d?\s?[A-Za-z]+\s+)?\d+:\d+(-\d+)?)*$/.test(value.trim());
 
   return (
     <div className={cn("space-y-2", className)}>
@@ -36,7 +36,7 @@ export function ScriptureInput({ value, onChange, className }: ScriptureInputPro
         />
         {isFocused && (
           <p className="text-xs text-muted-foreground mt-1">
-            Format: Book Chapter:Verse or Chapter:Verse-Verse (e.g., John 3:16, Matthew 28:18-20)
+            Format: Book Chapter:Verse (e.g., John 3:16, Matthew 28:18-20, Psalm 23:1, 46:1)
           </p>
         )}
         {!isValidFormat && value && (
