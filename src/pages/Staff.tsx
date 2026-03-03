@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import { Flame, Heart, Calendar, Tag } from "lucide-react";
+import { Flame, Heart, Calendar, Tag, CheckCircle2 } from "lucide-react";
 import { format, startOfWeek, startOfMonth, startOfYear } from "date-fns";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { ShareStaffCard } from "@/components/ShareStaffCard";
 import { GratitudeEntry } from "@/types/gratitude";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { motion, AnimatePresence } from "framer-motion";
 
 type TimeView = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
@@ -218,26 +220,35 @@ export default function StaffPage() {
                       const isFull = chunk.length >= capacity;
                       const isSelected = i === safeIndex;
                       return (
-                        <button
+                        <motion.button
                           key={i}
                           onClick={() => setSelectedStaffIndex(i)}
+                          initial={{ opacity: 0, scale: 0.9 }}
+                          animate={{
+                            opacity: 1,
+                            scale: isSelected ? 1.05 : 1,
+                          }}
+                          transition={{ duration: 0.2, ease: "easeOut" }}
+                          whileTap={{ scale: 0.95 }}
                           className={cn(
-                            "shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 border",
+                            "shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5",
                             isSelected
-                              ? "bg-accent text-accent-foreground border-accent shadow-md scale-105"
+                              ? "bg-accent text-accent-foreground border-accent shadow-md"
                               : "bg-muted/50 text-muted-foreground border-border/50 hover:bg-muted hover:border-border"
                           )}
                         >
                           Staff {i + 1}
-                          {isFull && (
-                            <span className="ml-1 opacity-70">✓</span>
-                          )}
-                          {!isFull && (
-                            <span className="ml-1 opacity-60">
+                          {isFull ? (
+                            <Badge variant="secondary" className="px-1.5 py-0 text-[10px] gap-0.5 bg-accent/20 text-accent-foreground border-0">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Complete
+                            </Badge>
+                          ) : (
+                            <span className="opacity-60">
                               ({chunk.length}/{capacity})
                             </span>
                           )}
-                        </button>
+                        </motion.button>
                       );
                     })}
                   </div>
