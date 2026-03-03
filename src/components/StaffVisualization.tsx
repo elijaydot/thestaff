@@ -70,25 +70,41 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
     }
   }, []);
 
-  // Calculate marker positions along the path
+  // Piecewise bead distribution: shaft zone (70%) + hook zone (30%)
+  // These are percentages of total pathLength
+  const SHAFT_START = 0.02;
+  const SHAFT_END = 0.75;
+  const HOOK_START = 0.75;
+  const HOOK_END = 0.995;
+
+  // Calculate marker positions along the path with shaft/hook zones
   useEffect(() => {
     if (!pathRef.current || pathLength === 0 || sortedEntries.length === 0) {
       setMarkerPositions([]);
       return;
     }
 
+    // 70% of capacity fills shaft, 30% fills hook
+    const shaftBeadCount = Math.ceil(maxMarks * 0.7);
+    const hookBeadCount = maxMarks - shaftBeadCount;
+
+    const shaftLen = (SHAFT_END - SHAFT_START) * pathLength;
+    const hookLen = (HOOK_END - HOOK_START) * pathLength;
+
     const positions = sortedEntries.map((_, index) => {
-      // Start from bottom (0) and go to top (pathLength)
-      // Leave some margin at both ends
-      const startOffset = pathLength * 0.02; // 2% from bottom
-      const endOffset = pathLength * 0.95; // 95% of path (near crook end)
-      const usableLength = endOffset - startOffset;
-      
-      // Calculate position based on capacity (maxMarks) rather than just current count
-      // This creates the "filling up" effect where notches form the staff shape over time
-      const percent = index / Math.max(maxMarks - 1, 1);
-      const distance = startOffset + percent * usableLength;
-      
+      let distance: number;
+
+      if (index < shaftBeadCount) {
+        // Shaft zone
+        const percent = index / Math.max(shaftBeadCount - 1, 1);
+        distance = SHAFT_START * pathLength + percent * shaftLen;
+      } else {
+        // Hook zone
+        const hookIndex = index - shaftBeadCount;
+        const percent = hookIndex / Math.max(hookBeadCount - 1, 1);
+        distance = HOOK_START * pathLength + percent * hookLen;
+      }
+
       const point = pathRef.current!.getPointAtLength(distance);
       return { x: point.x, y: point.y };
     });
