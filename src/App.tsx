@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Suspense, lazy, useEffect } from "react";
+import { useNativeApp } from "@/hooks/useNativeApp";
+import { platform } from "@/lib/platform";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -56,8 +58,16 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 // Main app with routes
 function AppRoutes() {
+  // Initialize native app lifecycle (back button, status bar, deep links, etc.)
+  useNativeApp();
+
   useEffect(() => {
     document.title = "THE SHEPHERD's STAFF - Gratitude Journal";
+
+    // Add native class to html for CSS targeting
+    if (platform.isNative) {
+      document.documentElement.classList.add('cap-native');
+    }
   }, []);
 
   return (

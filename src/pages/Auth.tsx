@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { lovable } from "@/integrations/lovable/index";
+import { platform } from "@/lib/platform";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,16 +74,34 @@ export default function AuthPage() {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
+      // On native, use in-app browser for OAuth flow
+      if (platform.isNative) {
+        const { Browser } = await import('@capacitor/browser');
 
-      if (result.error) {
-        toast({
-          title: "Google sign-in failed",
-          description: result.error.message,
-          variant: "destructive",
+        const result = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
         });
+
+        if (result.error) {
+          toast({
+            title: "Google sign-in failed",
+            description: result.error.message,
+            variant: "destructive",
+          });
+        }
+        // The deep link handler in useNativeApp will handle the callback
+      } else {
+        const result = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
+        });
+
+        if (result.error) {
+          toast({
+            title: "Google sign-in failed",
+            description: result.error.message,
+            variant: "destructive",
+          });
+        }
       }
       // If redirected or successful, the auth state listener will handle navigation
     } catch (error: any) {
@@ -105,7 +124,7 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+    <div className={`min-h-screen flex flex-col items-center justify-center bg-background px-4 ${platform.isNative ? 'safe-area-top safe-area-bottom' : ''}`}>
       {/* Logo */}
       <div className="mb-8 text-center flex flex-col items-center">
         <div className="relative mb-6 animate-float" style={{'--float-offset': '-5px'} as React.CSSProperties}>

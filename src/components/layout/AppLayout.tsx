@@ -3,6 +3,7 @@ import { useLocation, Link } from "react-router-dom";
 import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
+import { platform } from "@/lib/platform";
 import staffLogoImage from "@/assets/staff-logo.png";
 
 interface NavItem {
@@ -89,7 +90,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row">
+    <div className="min-h-screen bg-background flex flex-col md:flex-row safe-area-x">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 border-r border-border bg-sidebar">
         <div className="p-6 border-b border-border">
@@ -146,12 +147,12 @@ export function AppLayout({ children }: AppLayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 pb-24 md:pb-0 overflow-y-auto">
+      <main className={cn("flex-1 pb-24 md:pb-0 overflow-y-auto", platform.isNative && "safe-area-top")}>
         {children}
       </main>
 
       {/* Mobile Bottom Navigation — Glassmorphism + Centered FAB */}
-      <nav className="fixed bottom-0 left-0 right-0 md:hidden z-50">
+      <nav className="fixed bottom-0 left-0 right-0 md:hidden z-50 mobile-bottom-nav transition-all duration-300">
         {/* Backdrop for More Menu */}
         {moreOpen && (
           <div 
@@ -232,11 +233,12 @@ export function AppLayout({ children }: AppLayoutProps) {
 
         {/* Glassmorphism bar */}
         <div
-          className="mx-2 mb-2 rounded-2xl border border-border/50"
+          className="mx-2 rounded-2xl border border-border/50 safe-area-bottom"
           style={{
             background: 'hsl(var(--background) / 0.7)',
             backdropFilter: 'blur(16px) saturate(180%)',
             WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+            marginBottom: platform.isNative ? '0px' : '8px',
           }}
         >
           <ul className="flex items-center h-16">
