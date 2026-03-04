@@ -3,6 +3,7 @@ import { Camera, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeCamera } from "@/hooks/useNativeCamera";
 
 interface PhotoUploadProps {
   value?: string;
@@ -14,6 +15,19 @@ export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { takePhoto, isNativeCamera } = useNativeCamera();
+
+  const handleNativePhoto = async () => {
+    setIsLoading(true);
+    try {
+      const dataUrl = await takePhoto();
+      if (dataUrl) {
+        onChange(dataUrl);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -118,7 +132,13 @@ export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => inputRef.current?.click()}
+          onClick={() => {
+            if (isNativeCamera) {
+              handleNativePhoto();
+            } else {
+              inputRef.current?.click();
+            }
+          }}
           disabled={isLoading}
           className="gap-2"
         >
