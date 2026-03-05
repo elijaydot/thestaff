@@ -1,11 +1,13 @@
 import { useState, useCallback, useRef } from "react";
 import { Share2, Download, Twitter, Facebook, Copy, Check, Sparkles, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { GratitudeEntry, GratitudeCategory } from "@/types/gratitude";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeShare } from "@/hooks/useNativeShare";
+import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 
 interface ShareEntryCardProps {
   entry: GratitudeEntry;
@@ -38,6 +40,8 @@ const categoryEmojis: Record<string, string> = {
 
 export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
   const { toast } = useToast();
+  const { share } = useNativeShare();
+  const { impact } = useNativeHaptics();
   const [open, setOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(CARD_THEMES[0]);
   const [copied, setCopied] = useState(false);
@@ -48,9 +52,24 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     return format(new Date(dateStr), 'MMMM d, yyyy');
   };
 
-  const truncateContent = (content: string, maxLength = 280) => {
-    if (content.length <= maxLength) return content;
-    return content.substring(0, maxLength).trim() + '...';
+  /** Wrap text into lines that fit within maxWidth, returns all lines (no truncation). */
+  const wrapText = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] => {
+    const words = text.split(' ');
+    const lines: string[] = [];
+    let currentLine = '';
+
+    for (const word of words) {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        currentLine = testLine;
+      }
+    }
+    if (currentLine) lines.push(currentLine);
+    return lines;
   };
 
   const generateCardImage = useCallback(async (): Promise<Blob | null> => {
@@ -61,14 +80,25 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     if (!ctx) return null;
 
     const width = 600;
-    const height = 800;
+    const padding = 50;
+    const lineHeight = 36;
+
+    // Measure content height dynamically
+    ctx.font = 'italic 24px Georgia, serif';
+    const contentLines = wrapText(ctx, entry.content, width - padding * 2);
+    const contentHeight = contentLines.length * lineHeight;
+
+    // Calculate total canvas height based on content
+    const headerHeight = 100; // emojis + quote mark
+    const footerHeight = 200; // scripture + divider + date + branding
+    const height = Math.max(500, headerHeight + contentHeight + footerHeight + 60);
+
     canvas.width = width;
     canvas.height = height;
 
     // Background gradient
     const isDark = selectedTheme.id === 'night';
     const bgGradient = ctx.createLinearGradient(0, 0, width, height);
-    
     if (isDark) {
       bgGradient.addColorStop(0, '#1e293b');
       bgGradient.addColorStop(1, '#0f172a');
@@ -76,7 +106,6 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
       bgGradient.addColorStop(0, selectedTheme.canvasBg);
       bgGradient.addColorStop(1, '#ffffff');
     }
-    
     ctx.fillStyle = bgGradient;
     ctx.fillRect(0, 0, width, height);
 
@@ -84,8 +113,6 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     ctx.strokeStyle = selectedTheme.canvasAccent;
     ctx.lineWidth = 4;
     ctx.strokeRect(20, 20, width - 40, height - 40);
-
-    // Inner decorative line
     ctx.strokeStyle = selectedTheme.canvasAccent + '40';
     ctx.lineWidth = 1;
     ctx.strokeRect(30, 30, width - 60, height - 60);
@@ -100,36 +127,15 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     ctx.font = 'bold 80px Georgia, serif';
     ctx.fillStyle = selectedTheme.canvasAccent + '30';
     ctx.textAlign = 'left';
-    ctx.fillText('"', 50, 180);
+    ctx.fillText('"', padding, 180);
 
-    // Main content
+    // Main content — render ALL lines (no truncation)
     ctx.font = 'italic 24px Georgia, serif';
     ctx.fillStyle = selectedTheme.canvasText;
     ctx.textAlign = 'center';
-    
-    const content = truncateContent(entry.content, 300);
-    const words = content.split(' ');
-    const lines: string[] = [];
-    let currentLine = '';
-    const maxWidth = width - 100;
 
-    for (const word of words) {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      
-      if (metrics.width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    if (currentLine) lines.push(currentLine);
-
-    const lineHeight = 36;
     const startY = 220;
-    
-    lines.forEach((line, i) => {
+    contentLines.forEach((line, i) => {
       ctx.fillText(line, width / 2, startY + i * lineHeight);
     });
 
@@ -137,14 +143,16 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     ctx.font = 'bold 80px Georgia, serif';
     ctx.fillStyle = selectedTheme.canvasAccent + '30';
     ctx.textAlign = 'right';
-    ctx.fillText('"', width - 50, startY + lines.length * lineHeight + 40);
+    ctx.fillText('"', width - padding, startY + contentLines.length * lineHeight + 40);
 
     // Scripture reference if exists
+    let scriptureOffset = 0;
     if (entry.scripture?.reference) {
+      scriptureOffset = 80;
       ctx.font = 'bold 18px Georgia, serif';
       ctx.fillStyle = selectedTheme.canvasAccent;
       ctx.textAlign = 'center';
-      ctx.fillText(`— ${entry.scripture.reference}`, width / 2, startY + lines.length * lineHeight + 80);
+      ctx.fillText(`— ${entry.scripture.reference}`, width / 2, startY + contentLines.length * lineHeight + 80);
     }
 
     // Decorative divider
@@ -178,11 +186,10 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
 
   const downloadAsImage = useCallback(async () => {
     setGenerating(true);
+    impact('light');
     try {
       const blob = await generateCardImage();
-      if (!blob) {
-        throw new Error('Failed to generate image');
-      }
+      if (!blob) throw new Error('Failed to generate image');
 
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -193,26 +200,24 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
       toast({ title: "Image saved! 📸" });
     } catch (error) {
       console.error('Error generating image:', error);
-      toast({ 
-        title: "Couldn't generate image", 
-        description: "Try copying the text instead.",
-        variant: "destructive"
-      });
+      toast({ title: "Couldn't generate image", description: "Try copying the text instead.", variant: "destructive" });
     } finally {
       setGenerating(false);
     }
-  }, [generateCardImage, entry.date, toast]);
+  }, [generateCardImage, entry.date, toast, impact]);
 
   const copyToClipboard = async () => {
     const text = `"${entry.content}"\n\n— ${formatDate(entry.date)}\n\n#Gratitude #TheStaff`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    impact('light');
     toast({ title: "Copied to clipboard!" });
     setTimeout(() => setCopied(false), 2000);
   };
 
   const shareToTwitter = () => {
-    const text = `"${truncateContent(entry.content, 200)}"\n\n#Gratitude #Thankful`;
+    const truncated = entry.content.length > 200 ? entry.content.substring(0, 200).trim() + '...' : entry.content;
+    const text = `"${truncated}"\n\n#Gratitude #Thankful`;
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank');
   };
@@ -222,27 +227,25 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     window.open(url, '_blank');
   };
 
-  const nativeShare = async () => {
-    if (navigator.share) {
+  const handleNativeShare = async () => {
+    impact('medium');
+    // Try to share image first
+    const blob = await generateCardImage();
+    if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'gratitude.png', { type: 'image/png' })] })) {
       try {
-        // Try to share image first
-        const blob = await generateCardImage();
-        if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'gratitude.png', { type: 'image/png' })] })) {
-          await navigator.share({
-            title: 'My Gratitude',
-            text: `"${entry.content}"\n\n— ${formatDate(entry.date)}`,
-            files: [new File([blob], 'gratitude.png', { type: 'image/png' })]
-          });
-        } else {
-          await navigator.share({
-            title: 'My Gratitude',
-            text: `"${entry.content}"\n\n— ${formatDate(entry.date)}`,
-          });
-        }
-      } catch (error) {
-        // User cancelled or share failed
-      }
+        await navigator.share({
+          title: 'My Gratitude',
+          text: `"${entry.content}"\n\n— ${formatDate(entry.date)}`,
+          files: [new File([blob], 'gratitude.png', { type: 'image/png' })]
+        });
+        return;
+      } catch { /* fall through */ }
     }
+    // Text-only fallback via native share
+    await share({
+      title: 'My Gratitude',
+      text: `"${entry.content}"\n\n— ${formatDate(entry.date)}`,
+    });
   };
 
   return (
@@ -261,9 +264,9 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
             <Sparkles className="w-5 h-5 text-accent" />
             Share Gratitude
           </DialogTitle>
+          <DialogDescription>Choose a theme and share your gratitude entry.</DialogDescription>
         </DialogHeader>
 
-        {/* Hidden canvas for image generation */}
         <canvas ref={canvasRef} style={{ display: 'none' }} />
 
         {/* Theme Selector */}
@@ -287,15 +290,12 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
         {/* Card Preview */}
         <div
           className={cn(
-            "rounded-xl p-6 space-y-4 transition-all bg-gradient-to-br border-2",
+            "rounded-xl p-6 space-y-4 transition-all bg-gradient-to-br border-2 max-h-80 overflow-y-auto",
             selectedTheme.bg,
             "border-current/10"
           )}
         >
-          {/* Decorative top border */}
           <div className={cn("h-1 rounded-full mx-auto w-16", selectedTheme.accent, "bg-current opacity-50")} />
-          
-          {/* Category badges */}
           {entry.categories.length > 0 && (
             <div className="flex flex-wrap gap-1.5 justify-center">
               {entry.categories.map((cat) => (
@@ -305,20 +305,14 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
               ))}
             </div>
           )}
-
-          {/* Content */}
           <blockquote className={cn("text-lg font-serif italic leading-relaxed text-center", selectedTheme.text)}>
-            "{truncateContent(entry.content)}"
+            "{entry.content}"
           </blockquote>
-
-          {/* Scripture */}
           {entry.scripture?.reference && (
             <p className={cn("text-sm font-medium text-center", selectedTheme.accent)}>
               — {entry.scripture.reference}
             </p>
           )}
-
-          {/* Footer */}
           <div className={cn("flex items-center justify-between pt-4 border-t border-current/10", selectedTheme.text)}>
             <span className="text-xs opacity-70">{formatDate(entry.date)}</span>
             <span className="text-xs font-semibold opacity-50">THE STAFF</span>
@@ -327,17 +321,8 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
 
         {/* Share Actions */}
         <div className="grid grid-cols-2 gap-2">
-          <Button 
-            variant="outline" 
-            className="gap-2" 
-            onClick={downloadAsImage}
-            disabled={generating}
-          >
-            {generating ? (
-              <Sparkles className="w-4 h-4 animate-spin" />
-            ) : (
-              <Image className="w-4 h-4" />
-            )}
+          <Button variant="outline" className="gap-2" onClick={downloadAsImage} disabled={generating}>
+            {generating ? <Sparkles className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
             {generating ? 'Creating...' : 'Save Image'}
           </Button>
           <Button variant="outline" className="gap-2" onClick={copyToClipboard}>
@@ -347,32 +332,18 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
         </div>
 
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            className="flex-1 gap-2"
-            onClick={shareToTwitter}
-          >
+          <Button variant="outline" className="flex-1 gap-2" onClick={shareToTwitter}>
             <Twitter className="w-4 h-4" />
             Twitter
           </Button>
-          <Button 
-            variant="outline" 
-            className="flex-1 gap-2"
-            onClick={shareToFacebook}
-          >
+          <Button variant="outline" className="flex-1 gap-2" onClick={shareToFacebook}>
             <Facebook className="w-4 h-4" />
             Facebook
           </Button>
-          {navigator.share && (
-            <Button 
-              variant="outline" 
-              className="flex-1 gap-2"
-              onClick={nativeShare}
-            >
-              <Share2 className="w-4 h-4" />
-              More
-            </Button>
-          )}
+          <Button variant="outline" className="flex-1 gap-2" onClick={handleNativeShare}>
+            <Share2 className="w-4 h-4" />
+            More
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

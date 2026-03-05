@@ -7,7 +7,8 @@
    DialogHeader,
    DialogTitle,
  } from "@/components/ui/dialog";
- import { useWebShare } from "@/hooks/useWebShare";
+import { useNativeShare } from "@/hooks/useNativeShare";
+import { useNativeHaptics } from "@/hooks/useNativeHaptics";
  import { useToast } from "@/hooks/use-toast";
  import staffLogo from "@/assets/staff-logo.png";
  
@@ -36,8 +37,9 @@
    const canvasRef = useRef<HTMLCanvasElement>(null);
    const [generating, setGenerating] = useState(false);
    const [imageUrl, setImageUrl] = useState<string | null>(null);
-   const { share } = useWebShare();
-   const { toast } = useToast();
+  const { share } = useNativeShare();
+  const { impact } = useNativeHaptics();
+  const { toast } = useToast();
  
    useEffect(() => {
      if (open && insight) {
@@ -203,35 +205,37 @@
      setGenerating(false);
    };
  
-   const handleDownload = () => {
-     if (!imageUrl) return;
-     const a = document.createElement("a");
-     a.href = imageUrl;
-     a.download = `the-staff-insight-${Date.now()}.png`;
-     a.click();
-     toast({ title: "Image downloaded!" });
-   };
+  const handleDownload = () => {
+    if (!imageUrl) return;
+    impact('light');
+    const a = document.createElement("a");
+    a.href = imageUrl;
+    a.download = `the-staff-insight-${Date.now()}.png`;
+    a.click();
+    toast({ title: "Image downloaded!" });
+  };
  
-   const handleShare = async () => {
-     if (!imageUrl) return;
-     
-     try {
-       const response = await fetch(imageUrl);
-       const blob = await response.blob();
-       const file = new File([blob], "insight.png", { type: "image/png" });
-       
-       if (navigator.share && navigator.canShare({ files: [file] })) {
-         await navigator.share({
-           files: [file],
-           title: "My AI Insight from The Staff",
-         });
-       } else {
-         handleDownload();
-       }
-     } catch (err) {
-       handleDownload();
-     }
-   };
+  const handleShare = async () => {
+    if (!imageUrl) return;
+    impact('medium');
+    
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const file = new File([blob], "insight.png", { type: "image/png" });
+      
+      if (navigator.share && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "My AI Insight from The Staff",
+        });
+      } else {
+        handleDownload();
+      }
+    } catch (err) {
+      handleDownload();
+    }
+  };
  
    return (
      <Dialog open={open} onOpenChange={onOpenChange}>

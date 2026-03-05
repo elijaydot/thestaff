@@ -22,6 +22,7 @@ import { getRandomEncouragement } from "@/data/verses";
 import { GratitudeCategory } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 
 const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
   'Provision', 'Healing', 'Deliverance', 'Calling', 'Victory',
@@ -33,6 +34,7 @@ export default function TodayPage() {
   const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
   const { customCategories } = useCustomCategories();
   const { toast } = useToast();
+  const { impact, notification: hapticNotification } = useNativeHaptics();
   
   const [content, setContent] = useState("");
   const [categories, setCategories] = useState<GratitudeCategory[]>([]);
@@ -164,6 +166,9 @@ export default function TodayPage() {
     
     setIsSubmitting(true);
     
+    // Haptic feedback on submission
+    impact('medium');
+    
     // Clear draft
     localStorage.removeItem('gratitude_draft');
 
@@ -189,10 +194,12 @@ export default function TodayPage() {
     
     if (streakMilestone) {
       setTimeout(() => {
+        hapticNotification('success');
         setMilestoneData({ milestone: streakMilestone, type: 'streak', isOpen: true });
       }, 500);
     } else if (entryMilestone) {
       setTimeout(() => {
+        hapticNotification('success');
         setMilestoneData({ milestone: entryMilestone, type: 'entries', isOpen: true });
       }, 500);
     }

@@ -1,9 +1,11 @@
 import { useState, useCallback, useRef } from "react";
 import { Share2, Download, Copy, Check, Sparkles, Image, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeShare } from "@/hooks/useNativeShare";
+import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 import { format } from "date-fns";
 
 interface ShareStreakCardProps {
@@ -21,6 +23,8 @@ const CARD_THEMES = [
 
 export function ShareStreakCard({ currentStreak, longestStreak, trigger }: ShareStreakCardProps) {
   const { toast } = useToast();
+  const { share } = useNativeShare();
+  const { impact } = useNativeHaptics();
   const [open, setOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(CARD_THEMES[0]);
   const [copied, setCopied] = useState(false);
@@ -30,7 +34,6 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
   const generateCardImage = useCallback(async (): Promise<Blob | null> => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
@@ -39,41 +42,32 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
     canvas.width = width;
     canvas.height = height;
 
-    // Background
     ctx.fillStyle = selectedTheme.bg;
     ctx.fillRect(0, 0, width, height);
-
-    // Decorative border
     ctx.strokeStyle = selectedTheme.border;
     ctx.lineWidth = 6;
     ctx.strokeRect(15, 15, width - 30, height - 30);
 
-    // Flame emoji
     ctx.font = '80px serif';
     ctx.textAlign = 'center';
     ctx.fillText('🔥', width / 2, 100);
 
-    // Streak number
     ctx.font = 'bold 72px Georgia, serif';
     ctx.fillStyle = selectedTheme.accent;
     ctx.fillText(`${currentStreak}`, width / 2, 180);
 
-    // Days label
     ctx.font = '24px sans-serif';
     ctx.fillStyle = selectedTheme.text;
     ctx.fillText(`day${currentStreak !== 1 ? 's' : ''} streak`, width / 2, 215);
 
-    // Longest streak
     ctx.font = '16px sans-serif';
     ctx.fillStyle = selectedTheme.text + 'aa';
     ctx.fillText(`🏆 Longest: ${longestStreak} days`, width / 2, 260);
 
-    // Date
     ctx.font = 'italic 14px sans-serif';
     ctx.fillStyle = selectedTheme.accent;
     ctx.fillText(format(new Date(), 'MMMM d, yyyy'), width / 2, 295);
 
-    // Divider
     ctx.beginPath();
     ctx.moveTo(100, height - 80);
     ctx.lineTo(width - 100, height - 80);
@@ -81,7 +75,6 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Branding
     ctx.font = 'bold 20px Cinzel, Georgia, serif';
     ctx.fillStyle = selectedTheme.accent;
     ctx.fillText('THE STAFF', width / 2, height - 45);
@@ -90,17 +83,15 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
     ctx.fillStyle = selectedTheme.text + '80';
     ctx.fillText('Gratitude Journal', width / 2, height - 25);
 
-    return new Promise((resolve) => {
-      canvas.toBlob(resolve, 'image/png', 1.0);
-    });
+    return new Promise((resolve) => { canvas.toBlob(resolve, 'image/png', 1.0); });
   }, [currentStreak, longestStreak, selectedTheme]);
 
   const downloadAsImage = useCallback(async () => {
     setGenerating(true);
+    impact('light');
     try {
       const blob = await generateCardImage();
-      if (!blob) throw new Error('Failed to generate image');
-
+      if (!blob) throw new Error('Failed');
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.download = `streak-${currentStreak}-days.png`;
@@ -113,36 +104,34 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
     } finally {
       setGenerating(false);
     }
-  }, [generateCardImage, currentStreak, toast]);
+  }, [generateCardImage, currentStreak, toast, impact]);
 
   const copyToClipboard = async () => {
     const text = `🔥 ${currentStreak}-day gratitude streak!\n\n🏆 Longest streak: ${longestStreak} days\n\n#TheStaff #GratitudeStreak #Consistency`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    impact('light');
     toast({ title: "Copied to clipboard!" });
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const nativeShare = async () => {
-    if (navigator.share) {
+  const handleNativeShare = async () => {
+    impact('medium');
+    const blob = await generateCardImage();
+    if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'streak.png', { type: 'image/png' })] })) {
       try {
-        const blob = await generateCardImage();
-        if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'streak.png', { type: 'image/png' })] })) {
-          await navigator.share({
-            title: `${currentStreak}-day Gratitude Streak`,
-            text: `I'm on a ${currentStreak}-day gratitude streak! 🔥`,
-            files: [new File([blob], 'streak.png', { type: 'image/png' })]
-          });
-        } else {
-          await navigator.share({
-            title: `${currentStreak}-day Gratitude Streak`,
-            text: `🔥 I'm on a ${currentStreak}-day gratitude streak!\n🏆 Longest: ${longestStreak} days`,
-          });
-        }
-      } catch {
-        // User cancelled
-      }
+        await navigator.share({
+          title: `${currentStreak}-day Gratitude Streak`,
+          text: `I'm on a ${currentStreak}-day gratitude streak! 🔥`,
+          files: [new File([blob], 'streak.png', { type: 'image/png' })]
+        });
+        return;
+      } catch { /* fall through */ }
     }
+    await share({
+      title: `${currentStreak}-day Gratitude Streak`,
+      text: `🔥 I'm on a ${currentStreak}-day gratitude streak!\n🏆 Longest: ${longestStreak} days`,
+    });
   };
 
   return (
@@ -161,11 +150,11 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
             <Flame className="w-5 h-5 text-orange-500" />
             Share Your Streak
           </DialogTitle>
+          <DialogDescription>Share your gratitude streak with others.</DialogDescription>
         </DialogHeader>
 
         <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-        {/* Theme Selector */}
         <div className="flex gap-2 overflow-x-auto pb-2">
           {CARD_THEMES.map((theme) => (
             <button
@@ -173,9 +162,7 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
               onClick={() => setSelectedTheme(theme)}
               className={cn(
                 "w-8 h-8 rounded-full border-2 transition-all flex-shrink-0",
-                selectedTheme.id === theme.id
-                  ? "border-accent ring-2 ring-accent/30"
-                  : "border-transparent hover:scale-110"
+                selectedTheme.id === theme.id ? "border-accent ring-2 ring-accent/30" : "border-transparent hover:scale-110"
               )}
               style={{ backgroundColor: theme.bg }}
               title={theme.name}
@@ -183,33 +170,23 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
           ))}
         </div>
 
-        {/* Preview */}
         <div
           className="rounded-xl p-6 space-y-3 text-center border-2"
-          style={{ 
-            backgroundColor: selectedTheme.bg, 
-            color: selectedTheme.text,
-            borderColor: selectedTheme.border
-          }}
+          style={{ backgroundColor: selectedTheme.bg, color: selectedTheme.text, borderColor: selectedTheme.border }}
         >
           <div className="text-5xl">🔥</div>
           <div>
-            <span className="text-5xl font-display font-bold" style={{ color: selectedTheme.accent }}>
-              {currentStreak}
-            </span>
+            <span className="text-5xl font-display font-bold" style={{ color: selectedTheme.accent }}>{currentStreak}</span>
             <p className="text-lg">day{currentStreak !== 1 ? 's' : ''} streak</p>
           </div>
           <p className="text-sm opacity-80">🏆 Longest: {longestStreak} days</p>
-          <p className="text-xs font-medium" style={{ color: selectedTheme.accent }}>
-            {format(new Date(), 'MMMM d, yyyy')}
-          </p>
+          <p className="text-xs font-medium" style={{ color: selectedTheme.accent }}>{format(new Date(), 'MMMM d, yyyy')}</p>
           <div className="pt-3 border-t" style={{ borderColor: selectedTheme.accent + '40' }}>
             <p className="text-xs font-bold" style={{ color: selectedTheme.accent }}>THE STAFF</p>
             <p className="text-xs opacity-60">Gratitude Journal</p>
           </div>
         </div>
 
-        {/* Actions */}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="gap-2" onClick={downloadAsImage} disabled={generating}>
             {generating ? <Sparkles className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
@@ -221,12 +198,10 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
           </Button>
         </div>
 
-        {navigator.share && (
-          <Button variant="default" className="w-full gap-2" onClick={nativeShare}>
-            <Share2 className="w-4 h-4" />
-            Share Streak
-          </Button>
-        )}
+        <Button variant="default" className="w-full gap-2" onClick={handleNativeShare}>
+          <Share2 className="w-4 h-4" />
+          Share Streak
+        </Button>
       </DialogContent>
     </Dialog>
   );

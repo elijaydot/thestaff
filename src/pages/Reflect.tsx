@@ -11,7 +11,7 @@ import {
   SeasonsAnalysis,
   GratitudeThemes,
 } from "@/components/reflect";
-import { useWebShare } from "@/hooks/useWebShare";
+import { useNativeShare } from "@/hooks/useNativeShare";
 
 export default function ReflectPage() {
   const { 
@@ -22,7 +22,7 @@ export default function ReflectPage() {
     addEntry 
   } = useGratitude();
   const navigate = useNavigate();
-  const { share } = useWebShare();
+  const { share } = useNativeShare();
 
   // Consistency score (entries per day this month)
   const consistencyData = useMemo(() => {

@@ -7,7 +7,7 @@ import heroPastoral from "@/assets/hero-pastoral.jpg";
 import staffLogoImage from "@/assets/staff-logo.png";
 import { Target, Share2, Edit2, Check, X, Trophy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useWebShare } from "@/hooks/useWebShare";
+import { useNativeShare } from "@/hooks/useNativeShare";
 import { GoalCelebration, CelebrationType } from "@/components/GoalCelebration";
 
 const Index = () => {
@@ -30,7 +30,7 @@ const Index = () => {
   ]);
 
   const { toast } = useToast();
-  const { share } = useWebShare();
+  const { share } = useNativeShare();
   
   // Goal State
   const [dailyGoal, setDailyGoal] = useState(() => {

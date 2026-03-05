@@ -1,11 +1,13 @@
 import { useState, useCallback, useRef } from "react";
 import { Share2, Download, Copy, Check, Sparkles, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { Achievement, UserAchievement } from "@/types/gratitude";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeShare } from "@/hooks/useNativeShare";
+import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 
 interface ShareAchievementCardProps {
   achievement: Achievement;
@@ -30,6 +32,8 @@ const tierGradients: Record<string, string[]> = {
 
 export function ShareAchievementCard({ achievement, userAchievement, trigger }: ShareAchievementCardProps) {
   const { toast } = useToast();
+  const { share } = useNativeShare();
+  const { impact } = useNativeHaptics();
   const [open, setOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState(CARD_THEMES[0]);
   const [copied, setCopied] = useState(false);
@@ -41,7 +45,6 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
   const generateCardImage = useCallback(async (): Promise<Blob | null> => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
@@ -51,12 +54,9 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     canvas.height = height;
 
     const isDark = selectedTheme.id === 'night';
-
-    // Background
     ctx.fillStyle = selectedTheme.bg;
     ctx.fillRect(0, 0, width, height);
 
-    // Decorative border
     ctx.strokeStyle = selectedTheme.border;
     ctx.lineWidth = 6;
     ctx.strokeRect(15, 15, width - 30, height - 30);
@@ -64,7 +64,6 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     ctx.lineWidth = 2;
     ctx.strokeRect(25, 25, width - 50, height - 50);
 
-    // Tier ribbon at top
     const tier = achievement.tier || 'bronze';
     const tierColors = tierGradients[tier] || tierGradients.bronze;
     const ribbonGradient = ctx.createLinearGradient(0, 0, width, 0);
@@ -74,29 +73,23 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     ctx.fillStyle = ribbonGradient;
     ctx.fillRect(0, 0, width, 8);
 
-    // Achievement icon/emoji
     ctx.font = '72px serif';
     ctx.textAlign = 'center';
     ctx.fillText(achievement.icon, width / 2, 110);
 
-    // Achievement name
     ctx.font = 'bold 28px Georgia, serif';
     ctx.fillStyle = selectedTheme.text;
-    ctx.textAlign = 'center';
     ctx.fillText(achievement.name, width / 2, 165);
 
-    // Description
     ctx.font = '16px sans-serif';
     ctx.fillStyle = selectedTheme.text + (isDark ? 'cc' : 'aa');
     const words = achievement.description.split(' ');
     let line = '';
     let y = 200;
     const maxWidth = width - 80;
-
     for (const word of words) {
       const testLine = line ? `${line} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && line) {
+      if (ctx.measureText(testLine).width > maxWidth && line) {
         ctx.fillText(line, width / 2, y);
         line = word;
         y += 24;
@@ -106,12 +99,10 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     }
     if (line) ctx.fillText(line, width / 2, y);
 
-    // Unlocked date
     ctx.font = 'italic 14px sans-serif';
     ctx.fillStyle = selectedTheme.accent;
     ctx.fillText(`Unlocked ${formatDate(userAchievement.unlockedAt)}`, width / 2, y + 50);
 
-    // Divider
     ctx.beginPath();
     ctx.moveTo(100, height - 80);
     ctx.lineTo(width - 100, height - 80);
@@ -119,7 +110,6 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Branding
     ctx.font = 'bold 20px Cinzel, Georgia, serif';
     ctx.fillStyle = selectedTheme.accent;
     ctx.fillText('THE STAFF', width / 2, height - 45);
@@ -128,17 +118,15 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     ctx.fillStyle = selectedTheme.text + '80';
     ctx.fillText('Gratitude Journal', width / 2, height - 25);
 
-    return new Promise((resolve) => {
-      canvas.toBlob(resolve, 'image/png', 1.0);
-    });
+    return new Promise((resolve) => { canvas.toBlob(resolve, 'image/png', 1.0); });
   }, [achievement, userAchievement, selectedTheme]);
 
   const downloadAsImage = useCallback(async () => {
     setGenerating(true);
+    impact('light');
     try {
       const blob = await generateCardImage();
-      if (!blob) throw new Error('Failed to generate image');
-
+      if (!blob) throw new Error('Failed');
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.download = `achievement-${achievement.id}.png`;
@@ -151,36 +139,34 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     } finally {
       setGenerating(false);
     }
-  }, [generateCardImage, achievement.id, toast]);
+  }, [generateCardImage, achievement.id, toast, impact]);
 
   const copyToClipboard = async () => {
     const text = `🏆 ${achievement.icon} ${achievement.name}\n\n${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}\n\n#TheStaff #GratitudeJourney`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    impact('light');
     toast({ title: "Copied to clipboard!" });
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const nativeShare = async () => {
-    if (navigator.share) {
+  const handleNativeShare = async () => {
+    impact('medium');
+    const blob = await generateCardImage();
+    if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'achievement.png', { type: 'image/png' })] })) {
       try {
-        const blob = await generateCardImage();
-        if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'achievement.png', { type: 'image/png' })] })) {
-          await navigator.share({
-            title: `${achievement.icon} ${achievement.name}`,
-            text: achievement.description,
-            files: [new File([blob], 'achievement.png', { type: 'image/png' })]
-          });
-        } else {
-          await navigator.share({
-            title: `${achievement.icon} ${achievement.name}`,
-            text: `${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}`,
-          });
-        }
-      } catch {
-        // User cancelled
-      }
+        await navigator.share({
+          title: `${achievement.icon} ${achievement.name}`,
+          text: achievement.description,
+          files: [new File([blob], 'achievement.png', { type: 'image/png' })]
+        });
+        return;
+      } catch { /* fall through */ }
     }
+    await share({
+      title: `${achievement.icon} ${achievement.name}`,
+      text: `${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}`,
+    });
   };
 
   return (
@@ -201,11 +187,11 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
             <Sparkles className="w-5 h-5 text-accent" />
             Share Achievement
           </DialogTitle>
+          <DialogDescription>Share your unlocked achievement with others.</DialogDescription>
         </DialogHeader>
 
         <canvas ref={canvasRef} style={{ display: 'none' }} />
 
-        {/* Theme Selector */}
         <div className="flex gap-2 overflow-x-auto pb-2">
           {CARD_THEMES.map((theme) => (
             <button
@@ -213,9 +199,7 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
               onClick={() => setSelectedTheme(theme)}
               className={cn(
                 "w-8 h-8 rounded-full border-2 transition-all flex-shrink-0",
-                selectedTheme.id === theme.id
-                  ? "border-accent ring-2 ring-accent/30"
-                  : "border-transparent hover:scale-110"
+                selectedTheme.id === theme.id ? "border-accent ring-2 ring-accent/30" : "border-transparent hover:scale-110"
               )}
               style={{ backgroundColor: theme.bg }}
               title={theme.name}
@@ -223,14 +207,9 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
           ))}
         </div>
 
-        {/* Preview */}
         <div
           className="rounded-xl p-6 space-y-4 text-center border-2"
-          style={{ 
-            backgroundColor: selectedTheme.bg, 
-            color: selectedTheme.text,
-            borderColor: selectedTheme.border
-          }}
+          style={{ backgroundColor: selectedTheme.bg, color: selectedTheme.text, borderColor: selectedTheme.border }}
         >
           <div className="text-5xl">{achievement.icon}</div>
           <h3 className="font-display text-xl font-bold">{achievement.name}</h3>
@@ -244,7 +223,6 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
           </div>
         </div>
 
-        {/* Actions */}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="gap-2" onClick={downloadAsImage} disabled={generating}>
             {generating ? <Sparkles className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
@@ -256,12 +234,10 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
           </Button>
         </div>
 
-        {navigator.share && (
-          <Button variant="default" className="w-full gap-2" onClick={nativeShare}>
-            <Share2 className="w-4 h-4" />
-            Share Achievement
-          </Button>
-        )}
+        <Button variant="default" className="w-full gap-2" onClick={handleNativeShare}>
+          <Share2 className="w-4 h-4" />
+          Share Achievement
+        </Button>
       </DialogContent>
     </Dialog>
   );
