@@ -56,147 +56,151 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-// Main app with routes
-function AppRoutes() {
-  // Initialize native app lifecycle (back button, status bar, deep links, etc.)
+// Inner component that uses router hooks
+function AppRoutesInner() {
   useNativeApp();
 
   useEffect(() => {
     document.title = "THE SHEPHERD's STAFF - Gratitude Journal";
-
-    // Add native class to html for CSS targeting
     if (platform.isNative) {
       document.documentElement.classList.add('cap-native');
     }
   }, []);
 
   return (
+    <Routes>
+      <Route path="/auth" element={<AuthPage />} />
+      <Route path="/" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <TodayPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/staff" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <StaffPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/entries" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <EntriesPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/reflect" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <ReflectPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/prayers" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <PrayersPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/family" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <FamilyPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/settings" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <SettingsPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/achievements" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <AchievementsPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/insights" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <InsightsPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/letters" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <LettersPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/challenges" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <ChallengesPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}
+
+// Wraps everything with BrowserRouter so hooks like useNavigate work
+function AppRoutes() {
+  return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <TodayPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/staff" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <StaffPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/entries" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <EntriesPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/reflect" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <ReflectPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/prayers" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <PrayersPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/family" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <FamilyPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/settings" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <SettingsPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/achievements" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <AchievementsPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/insights" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <InsightsPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/letters" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <LettersPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="/challenges" element={
-          <ProtectedRoute>
-            <GratitudeProvider>
-              <AppLayout>
-                <Suspense fallback={<PageLoadingFallback />}>
-                  <ChallengesPage />
-                </Suspense>
-              </AppLayout>
-            </GratitudeProvider>
-          </ProtectedRoute>
-        } />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+      <AppRoutesInner />
     </BrowserRouter>
   );
 }
