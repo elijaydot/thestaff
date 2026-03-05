@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { useNativePushNotifications } from "@/hooks/useNativePushNotifications";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -89,7 +89,7 @@ export default function SettingsPage() {
   const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
   const { user, signOut } = useAuth();
   const { toast } = useToast();
-  const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = usePushNotifications();
+  const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = useNativePushNotifications();
   
   const [activeSection, setActiveSection] = useState<SettingsSection>('main');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);

@@ -53,12 +53,14 @@ export function useGratitudeLetters() {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
 
+    const isReceivedTab = tab === 'received';
+
     let query = supabase
       .from('gratitude_letters')
       .select('*', { count: 'exact' });
 
     // Apply filters based on tab
-    if (tab === 'received') {
+    if (isReceivedTab) {
       // Letters sent TO the current user
       query = query.eq('recipient_user_id', user.id).eq('is_sent', true);
     } else if (tab === 'sent') {
@@ -86,7 +88,8 @@ export function useGratitudeLetters() {
     setLetters((data || []).map(l => ({
       id: l.id,
       recipientName: l.recipient_name,
-      recipientEmail: l.recipient_email,
+      // Strip recipient_email for received letters to prevent data leakage
+      recipientEmail: isReceivedTab ? undefined : l.recipient_email,
       recipientUserId: l.recipient_user_id,
       content: l.content,
       isSent: l.is_sent,

@@ -9,6 +9,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useNativeShare } from "@/hooks/useNativeShare";
 
 /**
  * Minimal share action used on the Staff page header.
@@ -18,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
  */
 export function ShareStaffCard({ trigger }: { trigger?: React.ReactNode }) {
   const { toast } = useToast();
+  const { share } = useNativeShare();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -47,33 +49,16 @@ export function ShareStaffCard({ trigger }: { trigger?: React.ReactNode }) {
   }, [shareUrl, toast]);
 
   const nativeShare = useCallback(async () => {
-    try {
-      if (!shareUrl) return;
-      if (typeof navigator !== "undefined" && "share" in navigator) {
-        await (navigator as Navigator & { share: (data: { url: string; title?: string; text?: string }) => Promise<void> }).share({
-          title: "My Staff of Gratitude",
-          text: "Come see my staff of gratitude",
-          url: shareUrl,
-        });
-        toast({
-          title: "Shared",
-          description: "Thanks for spreading gratitude.",
-        });
-        setOpen(false);
-        return;
-      }
-
-      // Fallback to copy flow
-      await copyLink();
+    if (!shareUrl) return;
+    const result = await share({
+      title: "My Staff of Gratitude",
+      text: "Come see my staff of gratitude",
+      url: shareUrl,
+    });
+    if (result) {
       setOpen(false);
-    } catch {
-      // Swallow abort errors and show a gentle message otherwise.
-      toast({
-        title: "Share cancelled",
-        description: "No worries — you can try again.",
-      });
     }
-  }, [copyLink, shareUrl, toast]);
+  }, [shareUrl, share]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
