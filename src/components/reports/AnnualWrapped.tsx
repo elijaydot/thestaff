@@ -17,6 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
+import { useSmartFeatures } from '@/contexts/SmartFeaturesContext';
 import { cn } from '@/lib/utils';
 
 interface WrappedData {
@@ -40,6 +41,7 @@ interface AnnualWrappedProps {
 
 export function AnnualWrapped({ className }: AnnualWrappedProps) {
   const { toast } = useToast();
+  const { isEnabled } = useSmartFeatures();
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<WrappedData | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -108,6 +110,8 @@ export function AnnualWrapped({ className }: AnnualWrappedProps) {
       setCurrentSlide(prev => prev - 1);
     }
   };
+
+  if (!isEnabled) return null;
 
   if (!isExpanded) {
     return (
