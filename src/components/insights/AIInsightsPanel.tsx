@@ -8,10 +8,12 @@
    RefreshCw,
    Calendar,
    Loader2,
-   Share2
+   Share2,
+   Lock
  } from "lucide-react";
  import { useAIInsights, InsightType } from "@/hooks/useAIInsights";
  import { useGratitude } from "@/contexts/GratitudeContext";
+ import { useSmartFeatures } from "@/contexts/SmartFeaturesContext";
  import { Button } from "@/components/ui/button";
  import { cn } from "@/lib/utils";
  import { format, subDays, parseISO } from "date-fns";
@@ -52,8 +54,27 @@
  export function AIInsightsPanel() {
    const { entries, streak } = useGratitude();
    const { insights, loading, generateInsight } = useAIInsights();
+   const { isEnabled, openConsent } = useSmartFeatures();
    const [activeType, setActiveType] = useState<InsightType>('weekly_summary');
    const [shareDialogOpen, setShareDialogOpen] = useState(false);
+
+   if (!isEnabled) {
+     return (
+       <div className="parchment-bg rounded-xl border border-border/30 p-8 text-center space-y-3">
+         <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto">
+           <Lock className="w-6 h-6 text-muted-foreground" />
+         </div>
+         <h3 className="font-display font-semibold">Smart Features Disabled</h3>
+         <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+           Enable Smart Features to unlock AI-powered insights, pattern analysis, and personalized encouragement.
+         </p>
+         <Button variant="outline" className="gap-2" onClick={openConsent}>
+           <Sparkles className="w-4 h-4" />
+           Enable Smart Features
+         </Button>
+       </div>
+     );
+   }
  
    const getRecentEntries = () => {
      const weekAgo = subDays(new Date(), 7);
