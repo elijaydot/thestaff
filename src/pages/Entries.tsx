@@ -506,11 +506,8 @@ export default function EntriesPage() {
               </div>
             ) : (
               <div className="relative max-w-2xl mx-auto space-y-6">
-            <div className="flex justify-end">
-               <Button variant="outline" size="sm" className="gap-2">
-                  <Share2 className="w-4 h-4" />
-                    Share Full Story
-                  </Button>
+              <div className="flex justify-end">
+               <ShareFullStoryButton entries={paginatedEntries} />
               </div>
 
                 <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
