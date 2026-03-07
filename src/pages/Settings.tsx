@@ -87,6 +87,28 @@ const SETTINGS_CATEGORIES = [
   { id: 'about' as const, icon: Info, label: 'About', description: 'App info and support' },
 ];
 
+function SmartFeaturesToggle() {
+  const { isEnabled, toggle, openConsent } = useSmartFeatures();
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+          <Sparkles className="w-5 h-5 text-accent" />
+        </div>
+        <div>
+          <Label htmlFor="smart-features" className="font-medium">Smart Features</Label>
+          <p className="text-sm text-muted-foreground">AI-powered insights and personalization</p>
+        </div>
+      </div>
+      <Switch
+        id="smart-features"
+        checked={isEnabled}
+        onCheckedChange={toggle}
+      />
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
   const { user, signOut } = useAuth();
