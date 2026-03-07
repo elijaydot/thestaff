@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { format, parseISO } from "date-fns";
 import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine, Quote, CheckCircle2, Circle, Share2 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
@@ -11,6 +11,36 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { EntryDetailModal } from "@/components/EntryDetailModal";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
+import { useNativeShare } from "@/hooks/useNativeShare";
+import { useToast } from "@/hooks/use-toast";
+
+function ShareFullStoryButton({ entries }: { entries: GratitudeEntry[] }) {
+  const { share } = useNativeShare();
+  const { toast } = useToast();
+
+  const handleShare = useCallback(async () => {
+    if (entries.length === 0) {
+      toast({ title: "No entries to share" });
+      return;
+    }
+    const storyText = entries
+      .map(e => `${format(parseISO(e.date), "MMMM d, yyyy")}\n"${e.content}"${e.scripture ? `\n— ${e.scripture.reference}` : ""}`)
+      .join("\n\n---\n\n");
+
+    const fullText = `My Gratitude Story\n\n${storyText}\n\n— Shared from THE STAFF`;
+    await share({
+      title: "My Gratitude Story",
+      text: fullText,
+    });
+  }, [entries, share, toast]);
+
+  return (
+    <Button variant="outline" size="sm" className="gap-2" onClick={handleShare}>
+      <Share2 className="w-4 h-4" />
+      Share Full Story
+    </Button>
+  );
+}
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
