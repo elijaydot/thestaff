@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Share2, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,11 +23,7 @@ export function ShareStaffCard({ trigger }: { trigger?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = useMemo(() => {
-    // Prefer the current URL when running in the browser, fallback during SSR/build.
-    if (typeof window === "undefined") return "";
-    return window.location.href;
-  }, []);
+  const shareUrl = "https://thestaff.lovable.app/staff";
 
   const copyLink = useCallback(async () => {
     try {

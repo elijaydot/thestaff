@@ -164,7 +164,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {/* More Menu - Custom Glassmorphism Popup */}
         <div
           className={cn(
-            "absolute bottom-24 right-4 w-64 rounded-2xl border border-border/50 shadow-2xl overflow-hidden transition-all duration-300 origin-bottom-right",
+            "absolute bottom-24 right-2 w-52 rounded-2xl border border-border/50 shadow-2xl overflow-hidden transition-all duration-300 origin-bottom-right",
             moreOpen 
               ? "opacity-100 scale-100 translate-y-0" 
               : "opacity-0 scale-95 translate-y-8 pointer-events-none"

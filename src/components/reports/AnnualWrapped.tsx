@@ -154,12 +154,22 @@ export function AnnualWrapped({ className }: AnnualWrappedProps) {
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.9 }}
         className={cn(
-          "fixed inset-0 z-50 bg-background/95 backdrop-blur-sm",
+          "fixed inset-0 z-[100] bg-background/95 backdrop-blur-sm",
           "flex flex-col items-center justify-center p-4"
         )}
+        onClick={(e) => {
+          // Tap left half = prev, right half = next (like Instagram stories)
+          const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          if (x < rect.width / 3) {
+            prevSlide();
+          } else if (x > rect.width * 2 / 3) {
+            nextSlide();
+          }
+        }}
       >
         {/* Progress indicator */}
-        <div className="absolute top-4 left-4 right-4 flex gap-1">
+        <div className="absolute top-4 left-4 right-4 flex gap-1 z-10">
           {slides.map((_, i) => (
             <div
               key={i}
@@ -173,17 +183,18 @@ export function AnnualWrapped({ className }: AnnualWrappedProps) {
 
         {/* Close button */}
         <button
-          onClick={() => {
+          onClick={(e) => {
+            e.stopPropagation();
             setIsExpanded(false);
             setCurrentSlide(0);
           }}
-          className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+          className="absolute top-8 right-4 z-20 text-muted-foreground hover:text-foreground p-2"
         >
           ✕
         </button>
 
         {/* Slide content */}
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
           <AnimatePresence mode="wait">
             <motion.div
               key={currentSlide}
@@ -197,14 +208,14 @@ export function AnnualWrapped({ className }: AnnualWrappedProps) {
           </AnimatePresence>
         </div>
 
-        {/* Navigation */}
-        <div className="absolute bottom-8 flex gap-4">
+        {/* Navigation buttons */}
+        <div className="absolute bottom-8 flex gap-4 z-20">
           {currentSlide > 0 && (
-            <Button variant="outline" onClick={prevSlide}>
+            <Button variant="outline" onClick={(e) => { e.stopPropagation(); prevSlide(); }}>
               Back
             </Button>
           )}
-          <Button onClick={nextSlide} className="gap-2">
+          <Button onClick={(e) => { e.stopPropagation(); nextSlide(); }} className="gap-2">
             {currentSlide === slides.length - 1 ? 'Done' : 'Next'}
             <ChevronRight className="w-4 h-4" />
           </Button>

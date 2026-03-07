@@ -15,7 +15,8 @@ export default {
     extend: {
       fontFamily: {
         display: ['Cinzel', 'serif'],
-        body: ['Lora', 'serif'],
+        body: ['Inter', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
