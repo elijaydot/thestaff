@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { GratitudeProvider } from "@/contexts/GratitudeContext";
+import { SmartFeaturesProvider } from "@/contexts/SmartFeaturesContext";
+import { SmartFeaturesConsent } from "@/components/SmartFeaturesConsent";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Suspense, lazy, useEffect } from "react";
 import { useNativeApp } from "@/hooks/useNativeApp";
@@ -209,9 +211,12 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
-        <Toaster />
-        <Sonner />
-        <AppRoutes />
+        <SmartFeaturesProvider>
+          <Toaster />
+          <Sonner />
+          <SmartFeaturesConsent />
+          <AppRoutes />
+        </SmartFeaturesProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
