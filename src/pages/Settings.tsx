@@ -24,9 +24,11 @@ import {
   PartyPopper,
   ChevronRight,
   ChevronLeft,
-  Tags
+  Tags,
+  Sparkles
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
+import { useSmartFeatures } from "@/contexts/SmartFeaturesContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNativePushNotifications } from "@/hooks/useNativePushNotifications";
 import { Button } from "@/components/ui/button";
@@ -562,6 +564,9 @@ export default function SettingsPage() {
       <SectionHeader title="Data & Privacy" />
       
       <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+        {/* Smart Features Toggle */}
+        <SmartFeaturesToggle />
+        <Separator />
         {/* Cloud sync status */}
         {user && (
           <div className="flex items-center justify-between">
