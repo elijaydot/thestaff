@@ -15,8 +15,8 @@ export default {
     extend: {
       fontFamily: {
         display: ['Cinzel', 'serif'],
-        body: ['Google Sans Text', 'Google Sans', 'sans-serif'],
-        sans: ['Google Sans Text', 'Google Sans', 'sans-serif'],
+        body: ['Inter', 'sans-serif'],
+        sans: ['Inter', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
