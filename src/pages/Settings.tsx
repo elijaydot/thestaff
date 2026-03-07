@@ -24,9 +24,11 @@ import {
   PartyPopper,
   ChevronRight,
   ChevronLeft,
-  Tags
+  Tags,
+  Sparkles
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
+import { useSmartFeatures } from "@/contexts/SmartFeaturesContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNativePushNotifications } from "@/hooks/useNativePushNotifications";
 import { Button } from "@/components/ui/button";
@@ -84,6 +86,28 @@ const SETTINGS_CATEGORIES = [
   { id: 'data' as const, icon: Download, label: 'Data & Privacy', description: 'Export, import, and delete' },
   { id: 'about' as const, icon: Info, label: 'About', description: 'App info and support' },
 ];
+
+function SmartFeaturesToggle() {
+  const { isEnabled, toggle, openConsent } = useSmartFeatures();
+  return (
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+          <Sparkles className="w-5 h-5 text-accent" />
+        </div>
+        <div>
+          <Label htmlFor="smart-features" className="font-medium">Smart Features</Label>
+          <p className="text-sm text-muted-foreground">AI-powered insights and personalization</p>
+        </div>
+      </div>
+      <Switch
+        id="smart-features"
+        checked={isEnabled}
+        onCheckedChange={toggle}
+      />
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
@@ -562,6 +586,9 @@ export default function SettingsPage() {
       <SectionHeader title="Data & Privacy" />
       
       <div className="parchment-bg rounded-xl p-6 border border-border/30 space-y-4">
+        {/* Smart Features Toggle */}
+        <SmartFeaturesToggle />
+        <Separator />
         {/* Cloud sync status */}
         {user && (
           <div className="flex items-center justify-between">
