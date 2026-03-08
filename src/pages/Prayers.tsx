@@ -62,6 +62,17 @@ export default function PrayersPage() {
     });
   }, [answeredPrayers, searchQuery, sortOrder]);
 
+  const openEntry = (entry: GratitudeEntry) => {
+    setSelectedEntry(entry);
+    setModalOpen(true);
+  };
+
+  const handleDelete = (entry: GratitudeEntry) => {
+    deleteEntry(entry.id);
+    setModalOpen(false);
+    setSelectedEntry(null);
+  };
+
   const getPaginatedData = <T,>(data: T[]) => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     return data.slice(startIndex, startIndex + ITEMS_PER_PAGE);
