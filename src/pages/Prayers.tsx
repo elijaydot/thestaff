@@ -347,7 +347,24 @@ export default function PrayersPage() {
         entry={selectedEntry}
         open={modalOpen}
         onOpenChange={setModalOpen}
-        onDelete={handleDelete}
+        onDelete={modalAnswered ? undefined : handleDelete}
+        readOnly={modalAnswered}
+        extraActions={
+          !modalAnswered && selectedEntry ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={() => {
+                markPrayerAnswered(selectedEntry.id, true);
+                setModalOpen(false);
+              }}
+            >
+              <Check className="w-4 h-4" />
+              Mark Answered
+            </Button>
+          ) : undefined
+        }
       />
     </div>
   );
