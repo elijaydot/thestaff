@@ -1,4 +1,4 @@
-package com.thestaff.app;
+package com.thestaffjournal.app;
 
 import com.getcapacitor.BridgeActivity;
 
