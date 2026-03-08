@@ -192,16 +192,26 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
   const recentEntries = useMemo(() => {
     return [...entries]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 18)
+      .slice(0, 30)
       .reverse();
   }, [entries]);
 
-  // Randomized but stable positions for plants
-  const plantPositions = useMemo(() => {
-    return recentEntries.map((_, i) => {
-      const base = (i / Math.max(recentEntries.length - 1, 1)) * 85 + 5;
-      const jitter = ((i * 7 + 3) % 11 - 5) * 1.2;
-      return Math.max(3, Math.min(92, base + jitter));
+  // Place plants in two staggered rows: back (shorter/smaller) and front (taller)
+  const plantLayout = useMemo(() => {
+    return recentEntries.map((entry, i) => {
+      const isBackRow = i % 2 === 0;
+      const half = Math.ceil(recentEntries.length / 2);
+      const rowIndex = Math.floor(i / 2);
+      const rowTotal = isBackRow ? half : recentEntries.length - half;
+      const base = (rowIndex / Math.max(rowTotal - 1, 1)) * 82 + 6;
+      const jitter = ((i * 7 + 3) % 9 - 4) * 1.0;
+      return {
+        x: Math.max(3, Math.min(94, base + jitter)),
+        isBackRow,
+        // Back row plants are smaller, front row taller
+        sizeScale: isBackRow ? 0.6 : 1.0,
+        bottomOffset: isBackRow ? 20 : 0, // back row sits higher (further away)
+      };
     });
   }, [recentEntries]);
 
@@ -314,25 +324,28 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
               const category = entry.categories[0]?.toLowerCase() || "other";
               const palette = CATEGORY_PALETTE[category] || CATEGORY_PALETTE.other;
               const stageMultiplier = { seed: 0.4, sprout: 0.55, bud: 0.7, bloom: 0.85, full: 1 }[stage];
-              const plantSize = 60 + stageMultiplier * 50;
+              const layout = plantLayout[index];
+              const plantSize = (50 + stageMultiplier * 45) * layout.sizeScale;
 
               return (
                 <motion.div
                   key={entry.id}
-                  className="absolute bottom-0 cursor-pointer"
+                  className="absolute cursor-pointer"
                   style={{
-                    left: `${plantPositions[index]}%`,
+                    left: `${layout.x}%`,
+                    bottom: `${layout.bottomOffset}px`,
                     transform: "translateX(-50%)",
-                    zIndex: stage === "full" ? 10 : stage === "bloom" ? 8 : 5,
+                    zIndex: layout.isBackRow ? 3 : (stage === "full" ? 10 : stage === "bloom" ? 8 : 5),
                     filter: `drop-shadow(0 0 ${stage === "full" ? "8px" : "4px"} ${palette.glow})`,
+                    opacity: layout.isBackRow ? 0.75 : 1,
                   }}
-                  initial={loaded ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0, y: 20 }}
-                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  initial={loaded ? { scale: 1, opacity: layout.isBackRow ? 0.75 : 1 } : { scale: 0, opacity: 0, y: 20 }}
+                  animate={{ scale: 1, opacity: layout.isBackRow ? 0.75 : 1, y: 0 }}
                   transition={{
                     type: "spring",
                     stiffness: 200,
                     damping: 15,
-                    delay: index * 0.08,
+                    delay: index * 0.06,
                   }}
                   whileHover={{
                     scale: 1.15,
