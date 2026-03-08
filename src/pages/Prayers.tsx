@@ -130,7 +130,7 @@ export default function PrayersPage() {
                   "parchment-bg rounded-xl border p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5",
                   answered ? "border-green-500/30 bg-green-500/5" : "border-border/30"
                 )}
-                onClick={() => setExpandedId(expandedId === prayer.id ? null : prayer.id)}
+                onClick={() => openEntry(prayer)}
               >
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center mb-3",
@@ -141,21 +141,11 @@ export default function PrayersPage() {
                 <p className="text-xs text-muted-foreground mb-1">
                   {format(parseISO(prayer.date), "MMM d, yyyy")}
                 </p>
-                <p className={cn("text-sm leading-relaxed", expandedId !== prayer.id && "line-clamp-3")}>
+                <p className="text-sm leading-relaxed line-clamp-3">
                   {prayer.content}
                 </p>
                 {prayer.scripture && (
                   <p className="text-xs text-accent italic mt-2">📖 {prayer.scripture.reference}</p>
-                )}
-                {expandedId === prayer.id && !answered && (
-                  <Button
-                    size="sm"
-                    variant="default"
-                    onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, true); }}
-                    className="gap-1.5 mt-3 w-full text-xs"
-                  >
-                    <Check className="w-3 h-3" /> Mark Answered
-                  </Button>
                 )}
               </div>
             ))}
