@@ -342,6 +342,17 @@ export default function PrayersPage() {
   );
 }
 
+      {/* Entry Detail Modal */}
+      <EntryDetailModal
+        entry={selectedEntry}
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        onDelete={handleDelete}
+      />
+    </div>
+  );
+}
+
 interface PrayerCardProps {
   prayer: {
     id: string;
@@ -350,24 +361,22 @@ interface PrayerCardProps {
     scripture?: { reference: string };
     photo?: string;
   };
-  expanded: boolean;
-  onToggle: () => void;
-  onMarkAnswered: () => void;
+  onOpen: () => void;
   answered?: boolean;
 }
 
-function PrayerCard({ prayer, expanded, onToggle, onMarkAnswered, answered }: PrayerCardProps) {
+function PrayerCard({ prayer, onOpen, answered }: PrayerCardProps) {
   return (
-    <div className={cn(
-      "parchment-bg rounded-xl border transition-all duration-300",
-      answered 
-        ? "border-green-500/30 bg-green-500/5" 
-        : "border-border/30"
-    )}>
-      <button
-        onClick={onToggle}
-        className="w-full p-4 text-left flex items-start gap-3"
-      >
+    <div
+      className={cn(
+        "parchment-bg rounded-xl border transition-all duration-300 cursor-pointer hover:shadow-md hover:-translate-y-0.5",
+        answered 
+          ? "border-green-500/30 bg-green-500/5" 
+          : "border-border/30"
+      )}
+      onClick={onOpen}
+    >
+      <div className="w-full p-4 text-left flex items-start gap-3">
         <div className={cn(
           "w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5",
           answered ? "bg-green-500/20" : "bg-accent/20"
@@ -382,48 +391,14 @@ function PrayerCard({ prayer, expanded, onToggle, onMarkAnswered, answered }: Pr
           <p className="text-sm text-muted-foreground">
             {format(parseISO(prayer.date), 'MMMM d, yyyy')}
           </p>
-          <p className={cn(
-            "mt-1",
-            !expanded && "line-clamp-2"
-          )}>
+          <p className="mt-1 line-clamp-2">
             {prayer.content}
           </p>
-        </div>
-        {expanded ? (
-          <ChevronUp className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-        ) : (
-          <ChevronDown className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-        )}
-      </button>
-      
-      {expanded && (
-        <div className="px-4 pb-4 space-y-3 border-t border-border/30 pt-3 ml-11">
           {prayer.scripture && (
-            <p className="text-sm text-accent italic">📖 {prayer.scripture.reference}</p>
-          )}
-          {prayer.photo && (
-            <img 
-              src={prayer.photo} 
-              alt="Prayer attachment" 
-              className="w-32 h-32 object-cover rounded-lg"
-            />
-          )}
-          {!answered && (
-            <Button
-              size="sm"
-              variant="default"
-              onClick={(e) => {
-                e.stopPropagation();
-                onMarkAnswered();
-              }}
-              className="gap-2"
-            >
-              <Check className="w-4 h-4" />
-              Mark as Answered
-            </Button>
+            <p className="text-xs text-accent italic mt-2">📖 {prayer.scripture.reference}</p>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }
