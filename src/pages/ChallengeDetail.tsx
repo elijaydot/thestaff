@@ -123,6 +123,17 @@ export default function ChallengeDetailPage() {
             <Button variant="outline" className="gap-2" onClick={() => setShowCreateRoom(true)}>
               <Users className="w-4 h-4" /> Start Group
             </Button>
+            <Button variant="outline" className="gap-2" onClick={() => {
+              const deepLink = `${window.location.origin}/challenges/${challenge.id}`;
+              nativeShare({
+                title: challenge.title,
+                text: `Join me in the "${challenge.title}" gratitude challenge on The Staff! ${challenge.duration} days of ${challenge.theme.toLowerCase()}.`,
+                url: deepLink,
+                dialogTitle: 'Share Challenge',
+              });
+            }}>
+              <Share2 className="w-4 h-4" /> Share
+            </Button>
           </div>
         </div>
       </header>
