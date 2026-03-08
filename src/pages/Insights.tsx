@@ -14,16 +14,6 @@ export default function InsightsPage() {
   const answeredCount = prayerRequests.filter(e => e.isAnswered).length;
   const activeCount = prayerRequests.length - answeredCount;
 
-  const handleExport = () => {
-    const data = exportData();
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `gratitude-report-${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div className="min-h-full">
