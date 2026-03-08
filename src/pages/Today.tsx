@@ -249,6 +249,11 @@ export default function TodayPage() {
         title: "Thanks be to God! ✨",
         description: getRandomEncouragement(),
       });
+
+      // Clear quick-add mode after successful submission
+      if (isQuickAdd) {
+        setSearchParams({}, { replace: true });
+      }
       
       setTimeout(() => {
         setShowSuccess(false);
