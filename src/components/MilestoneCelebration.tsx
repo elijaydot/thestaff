@@ -1,8 +1,11 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Sparkles, Share2, X } from "lucide-react";
+import { Sparkles, Share2, X, Download } from "lucide-react";
+import { useNativeShare } from "@/hooks/useNativeShare";
+import { useNativeHaptics } from "@/hooks/useNativeHaptics";
+import { useToast } from "@/hooks/use-toast";
 
 interface MilestoneCelebrationProps {
   milestone: number;
@@ -31,7 +34,6 @@ const entryMessages: Record<number, { title: string; message: string; emoji: str
   1000: { title: "Gratitude Legend!", emoji: "👑", message: "1000 entries! You've built a monument of blessings." },
 };
 
-// Simple CSS confetti animation component
 function ConfettiPiece({ delay, left }: { delay: number; left: number }) {
   const colors = ['#FFD700', '#FFA500', '#FF6347', '#9B59B6', '#3498DB', '#2ECC71'];
   const color = colors[Math.floor(Math.random() * colors.length)];
@@ -51,6 +53,11 @@ function ConfettiPiece({ delay, left }: { delay: number; left: number }) {
 
 export function MilestoneCelebration({ milestone, type, isOpen, onClose }: MilestoneCelebrationProps) {
   const [showConfetti, setShowConfetti] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { share } = useNativeShare();
+  const { impact } = useNativeHaptics();
+  const { toast } = useToast();
   
   const messages = type === 'streak' ? milestoneMessages : entryMessages;
   const data = messages[milestone] || { 
@@ -67,21 +74,145 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
     }
   }, [isOpen]);
 
+  const generateImage = useCallback(async (): Promise<Blob | null> => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const w = 600, h = 400;
+    canvas.width = w;
+    canvas.height = h;
+
+    // Background gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#1e293b');
+    bg.addColorStop(1, '#0f172a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Gold accent bar
+    const gold = ctx.createLinearGradient(0, 0, w, 0);
+    gold.addColorStop(0, '#ffd700');
+    gold.addColorStop(0.5, '#daa520');
+    gold.addColorStop(1, '#ffd700');
+    ctx.fillStyle = gold;
+    ctx.fillRect(0, 0, w, 6);
+
+    // Border
+    ctx.strokeStyle = '#ffd70050';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(15, 15, w - 30, h - 30);
+
+    // Emoji
+    ctx.font = '64px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(data.emoji, w / 2, 100);
+
+    // Title
+    ctx.font = 'bold 28px Georgia, serif';
+    ctx.fillStyle = '#ffd700';
+    ctx.fillText(data.title, w / 2, 155);
+
+    // Milestone number
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillText(`${milestone} ${type === 'streak' ? 'Day Streak' : 'Gratitudes'}`, w / 2, 190);
+
+    // Message (word-wrap)
+    ctx.font = '15px sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    const words = data.message.split(' ');
+    let line = '';
+    let y = 230;
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > w - 80 && line) {
+        ctx.fillText(line, w / 2, y);
+        line = word;
+        y += 22;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, w / 2, y);
+
+    // Divider
+    ctx.beginPath();
+    ctx.moveTo(150, h - 70);
+    ctx.lineTo(w - 150, h - 70);
+    ctx.strokeStyle = '#ffd70040';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Branding
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.fillStyle = '#ffd700';
+    ctx.fillText('THE STAFF', w / 2, h - 40);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('Gratitude Journal • thestaffjournal.com', w / 2, h - 20);
+
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 1.0));
+  }, [milestone, type, data]);
+
+  const handleShare = useCallback(async () => {
+    setSharing(true);
+    impact('medium');
+    try {
+      const blob = await generateImage();
+      const shareText = `${data.emoji} ${data.title}\n\n${milestone} ${type === 'streak' ? 'Day Streak' : 'Gratitudes'}!\n\n${data.message}\n\nStart your gratitude journey: https://thestaffjournal.com`;
+
+      if (blob) {
+        const file = new File([blob], `milestone-${milestone}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ title: data.title, text: shareText, files: [file] });
+            return;
+          } catch (err) {
+            if ((err as Error).name === 'AbortError') return;
+          }
+        }
+      }
+
+      await share({
+        title: data.title,
+        text: shareText,
+        url: 'https://thestaffjournal.com',
+        dialogTitle: 'Share Milestone',
+      });
+    } catch {
+      toast({ title: "Couldn't share", variant: "destructive" });
+    } finally {
+      setSharing(false);
+    }
+  }, [generateImage, share, impact, toast, data, milestone, type]);
+
+  const handleDownload = useCallback(async () => {
+    impact('light');
+    const blob = await generateImage();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `milestone-${milestone}.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Image saved! 🎉" });
+  }, [generateImage, milestone, impact, toast]);
+
   return (
     <Dialog open={isOpen} onOpenChange={() => onClose()}>
       <DialogContent className="max-w-sm text-center border-accent/50 overflow-hidden">
-        {/* CSS Confetti */}
         {showConfetti && (
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             {Array.from({ length: 30 }).map((_, i) => (
-              <ConfettiPiece 
-                key={i} 
-                delay={i * 100} 
-                left={Math.random() * 100} 
-              />
+              <ConfettiPiece key={i} delay={i * 100} left={Math.random() * 100} />
             ))}
           </div>
         )}
+
+        <canvas ref={canvasRef} style={{ display: 'none' }} />
 
         <button
           onClick={onClose}
@@ -91,45 +222,36 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
         </button>
 
         <div className="py-6 space-y-4 relative z-10">
-          {/* Animated emoji */}
-          <div className="text-6xl animate-bounce">
-            {data.emoji}
-          </div>
+          <div className="text-6xl animate-bounce">{data.emoji}</div>
 
-          {/* Title with sparkle effect */}
           <div className="space-y-1">
             <div className="flex items-center justify-center gap-2">
               <Sparkles className="w-5 h-5 text-yellow-500 animate-pulse" />
-              <h2 className="text-2xl font-display font-bold gold-text">
-                {data.title}
-              </h2>
+              <h2 className="text-2xl font-display font-bold gold-text">{data.title}</h2>
               <Sparkles className="w-5 h-5 text-yellow-500 animate-pulse" />
             </div>
-            
             <p className="text-lg font-medium text-accent">
               {milestone} {type === 'streak' ? 'Day Streak' : 'Gratitudes'}
             </p>
           </div>
 
-          {/* Message */}
-          <p className="text-muted-foreground">
-            {data.message}
-          </p>
+          <p className="text-muted-foreground">{data.message}</p>
 
-          {/* Scripture */}
           <blockquote className="text-sm italic text-muted-foreground border-l-2 border-accent/30 pl-3 text-left">
             "His mercies are new every morning; great is Your faithfulness."
             <footer className="text-xs mt-1">— Lamentations 3:23</footer>
           </blockquote>
 
-          {/* Actions */}
           <div className="flex gap-2 pt-2">
-            <Button variant="outline" className="flex-1 gap-2" onClick={onClose}>
+            <Button variant="outline" className="flex-1" onClick={onClose}>
               Continue
             </Button>
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2" onClick={handleDownload}>
+              <Download className="w-4 h-4" />
+            </Button>
+            <Button variant="default" className="gap-2" onClick={handleShare} disabled={sharing}>
               <Share2 className="w-4 h-4" />
-              Share
+              {sharing ? '...' : 'Share'}
             </Button>
           </div>
         </div>
