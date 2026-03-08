@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { GRATITUDE_CHALLENGES } from '@/data/challenges';
+import { sendChallengeEmailNotification } from '@/lib/challengeEmailNotify';
 
 export interface ChallengeRoom {
   id: string;
@@ -179,6 +181,17 @@ export function useChallengeRooms() {
 
     toast({ title: 'Joined challenge! 🙌' });
     await fetchRooms();
+
+    // Fire-and-forget email notification
+    const profile = await supabase.from('profiles').select('display_name').eq('id', user.id).single();
+    const challengeData = GRATITUDE_CHALLENGES.find(c => c.id === challengeId);
+    sendChallengeEmailNotification({
+      roomId: roomId,
+      eventType: 'member_joined',
+      actorName: profile.data?.display_name || undefined,
+      challengeTitle: challengeData?.title,
+    });
+
     return true;
   }, [user, toast, fetchRooms]);
 
