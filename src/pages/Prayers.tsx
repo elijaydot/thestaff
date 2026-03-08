@@ -338,9 +338,6 @@ export default function PrayersPage() {
           </div>
         )}
       </div>
-    </div>
-  );
-}
 
       {/* Entry Detail Modal */}
       <EntryDetailModal
