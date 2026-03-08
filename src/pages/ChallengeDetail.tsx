@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, Users, CheckCircle2, RotateCcw, Trophy, Share2, Copy, Clock, Calendar, Flame } from 'lucide-react';
+import { ArrowLeft, Play, Users, CheckCircle2, RotateCcw, Trophy, Share2, Copy, Clock, Calendar, Flame, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
