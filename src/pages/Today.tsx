@@ -135,6 +135,16 @@ export default function TodayPage() {
       }
     }
   }, []);
+
+  // Quick-add mode: auto-focus textarea and scroll to it
+  useEffect(() => {
+    if (isQuickAdd && textareaRef.current) {
+      setTimeout(() => {
+        textareaRef.current?.focus();
+        textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+    }
+  }, [isQuickAdd]);
   
   const allCategories = useMemo(() => {
     const custom = customCategories.map(c => c.name as GratitudeCategory);
