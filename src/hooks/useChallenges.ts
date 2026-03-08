@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { GRATITUDE_CHALLENGES } from '@/data/challenges';
+import { sendChallengeEmailNotification } from '@/lib/challengeEmailNotify';
 import { format } from 'date-fns';
 
 export interface UserChallenge {
