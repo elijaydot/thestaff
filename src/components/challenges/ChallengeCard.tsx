@@ -205,13 +205,13 @@ export function ChallengeCard({
         )}
 
         {!isActive && !isCompleted && (
-          <div className="flex gap-2 mt-auto">
-            <Button variant="outline" size="sm" className="flex-1 gap-2" onClick={onStart}>
-              <Play className="w-4 h-4" />
+          <div className="flex flex-col gap-2 mt-auto">
+            <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs" onClick={onStart}>
+              <Play className="w-3.5 h-3.5 shrink-0" />
               Start Solo
             </Button>
-            <Button size="sm" className="flex-1 gap-2" onClick={onStartGroup}>
-              <Users className="w-4 h-4" />
+            <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onStartGroup}>
+              <Users className="w-3.5 h-3.5 shrink-0" />
               Start Group
             </Button>
           </div>
