@@ -153,19 +153,34 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
   const handleNativeShare = async () => {
     impact('medium');
     const blob = await generateCardImage();
-    if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'achievement.png', { type: 'image/png' })] })) {
-      try {
-        await navigator.share({
-          title: `${achievement.icon} ${achievement.name}`,
-          text: achievement.description,
-          files: [new File([blob], 'achievement.png', { type: 'image/png' })]
-        });
-        return;
-      } catch { /* fall through */ }
+    const shareText = `🏆 ${achievement.icon} ${achievement.name}\n\n${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}\n\nStart your gratitude journey: https://thestaffjournal.com`;
+
+    // Try sharing with the image file attached
+    if (blob) {
+      const file = new File([blob], `achievement-${achievement.id}.png`, { type: 'image/png' });
+      
+      // Web Share API with files
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `${achievement.icon} ${achievement.name}`,
+            text: shareText,
+            files: [file],
+          });
+          return;
+        } catch (err) {
+          if ((err as Error).name === 'AbortError') return;
+          // Fall through to text-only share
+        }
+      }
     }
+
+    // Fallback: text-only share via native/web/clipboard
     await share({
       title: `${achievement.icon} ${achievement.name}`,
-      text: `${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}`,
+      text: shareText,
+      url: 'https://thestaffjournal.com',
+      dialogTitle: 'Share Achievement',
     });
   };
 
