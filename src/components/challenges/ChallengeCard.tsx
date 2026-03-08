@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { Play, CheckCircle2, Users, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,6 +29,7 @@ export function ChallengeCard({
   onRestart,
   viewMode,
 }: ChallengeCardProps) {
+  const navigate = useNavigate();
   const isActive = userChallenge && !userChallenge.isCompleted;
   const isCompleted = userChallenge?.isCompleted;
   const progress = userChallenge ? (userChallenge.completedDays / challenge.duration) * 100 : 0;
@@ -35,13 +37,16 @@ export function ChallengeCard({
   const currentDay = userChallenge ? Math.min(userChallenge.completedDays, challenge.duration - 1) : 0;
   const todayTask = challenge.dailyTasks[currentDay];
 
+  const goToDetail = () => navigate(`/challenges/${challenge.id}`);
+  const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
+
   if (viewMode === 'compact') {
     return (
       <Card className={cn(
-        "transition-all",
+        "transition-all cursor-pointer hover:shadow-md",
         isActive && "border-accent/40 ring-1 ring-accent/20",
         isCompleted && "opacity-75"
-      )}>
+      )} onClick={goToDetail}>
         <div className="flex items-center gap-3 px-4 py-3">
           <span className="text-xl shrink-0">{challenge.icon}</span>
           <div className="flex-1 min-w-0">
@@ -63,7 +68,7 @@ export function ChallengeCard({
           </div>
           <div className="shrink-0">
             {isActive && !todayDone && (
-              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onCompleteDay}>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={stop(onCompleteDay)}>
                 <CheckCircle2 className="w-3 h-3" /> Complete
               </Button>
             )}
@@ -71,16 +76,16 @@ export function ChallengeCard({
               <span className="text-xs text-green-600">✅</span>
             )}
             {isCompleted && onRestart && (
-              <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={onRestart}>
+              <Button size="sm" variant="ghost" className="h-7 text-xs gap-1" onClick={stop(onRestart)}>
                 <RotateCcw className="w-3 h-3" /> Restart
               </Button>
             )}
             {!isActive && !isCompleted && (
               <div className="flex gap-1">
-                <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onStart}>
+                <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={stop(onStart)}>
                   <Play className="w-3 h-3" />
                 </Button>
-                <Button size="sm" className="h-7 text-xs gap-1" onClick={onStartGroup}>
+                <Button size="sm" className="h-7 text-xs gap-1" onClick={stop(onStartGroup)}>
                   <Users className="w-3 h-3" />
                 </Button>
               </div>
@@ -94,10 +99,10 @@ export function ChallengeCard({
   if (viewMode === 'list') {
     return (
       <Card className={cn(
-        "transition-all",
+        "transition-all cursor-pointer hover:shadow-md",
         isActive && "border-accent/40 ring-1 ring-accent/20",
         isCompleted && "opacity-75"
-      )}>
+      )} onClick={goToDetail}>
         <div className="flex gap-4 p-4">
           <span className="text-2xl shrink-0 mt-0.5">{challenge.icon}</span>
           <div className="flex-1 min-w-0 space-y-2">
@@ -119,7 +124,7 @@ export function ChallengeCard({
                 <Progress value={progress} className="h-1.5 flex-1" />
                 <span className="text-xs text-muted-foreground">{userChallenge!.completedDays}/{challenge.duration}</span>
                 {!todayDone && (
-                  <Button size="sm" className="h-7 text-xs gap-1" onClick={onCompleteDay}>
+                  <Button size="sm" className="h-7 text-xs gap-1" onClick={stop(onCompleteDay)}>
                     <CheckCircle2 className="w-3 h-3" /> Today
                   </Button>
                 )}
@@ -127,17 +132,17 @@ export function ChallengeCard({
             )}
 
             {isCompleted && onRestart && (
-              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onRestart}>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={stop(onRestart)}>
                 <RotateCcw className="w-3 h-3" /> Restart
               </Button>
             )}
 
             {!isActive && !isCompleted && (
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={onStart}>
+                <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={stop(onStart)}>
                   <Play className="w-3 h-3" /> Solo
                 </Button>
-                <Button size="sm" className="h-7 text-xs gap-1" onClick={onStartGroup}>
+                <Button size="sm" className="h-7 text-xs gap-1" onClick={stop(onStartGroup)}>
                   <Users className="w-3 h-3" /> Group
                 </Button>
               </div>
@@ -151,10 +156,10 @@ export function ChallengeCard({
   // Grid view (default) — full card
   return (
     <Card className={cn(
-      "transition-all flex flex-col h-full",
+      "transition-all flex flex-col h-full cursor-pointer hover:shadow-md",
       isActive && "border-accent/40 ring-1 ring-accent/20",
       isCompleted && "opacity-75"
-    )}>
+    )} onClick={goToDetail}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
@@ -189,7 +194,7 @@ export function ChallengeCard({
             </div>
 
             {!todayDone && (
-              <Button size="sm" className="w-full gap-2" onClick={onCompleteDay}>
+              <Button size="sm" className="w-full gap-2" onClick={stop(onCompleteDay)}>
                 <CheckCircle2 className="w-4 h-4" />
                 Complete Today
               </Button>
@@ -198,7 +203,7 @@ export function ChallengeCard({
         )}
 
         {isCompleted && onRestart && (
-          <Button size="sm" variant="outline" className="w-full gap-2 mt-auto" onClick={onRestart}>
+          <Button size="sm" variant="outline" className="w-full gap-2 mt-auto" onClick={stop(onRestart)}>
             <RotateCcw className="w-4 h-4" />
             Restart Challenge
           </Button>
@@ -206,11 +211,11 @@ export function ChallengeCard({
 
         {!isActive && !isCompleted && (
           <div className="flex flex-col gap-2 mt-auto">
-            <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs" onClick={onStart}>
+            <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs" onClick={stop(onStart)}>
               <Play className="w-3.5 h-3.5 shrink-0" />
               Start Solo
             </Button>
-            <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onStartGroup}>
+            <Button size="sm" className="w-full gap-1.5 text-xs" onClick={stop(onStartGroup)}>
               <Users className="w-3.5 h-3.5 shrink-0" />
               Start Group
             </Button>
