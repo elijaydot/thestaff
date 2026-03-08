@@ -166,7 +166,7 @@ export default function PrayersPage() {
                   "flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer hover:bg-muted/30",
                   answered && "bg-green-500/5"
                 )}
-                onClick={() => setExpandedId(expandedId === prayer.id ? null : prayer.id)}
+                onClick={() => openEntry(prayer)}
               >
                 <div className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0",
@@ -176,24 +176,6 @@ export default function PrayersPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm line-clamp-1">{prayer.content}</p>
-                  {expandedId === prayer.id && (
-                    <div className="mt-2 space-y-2">
-                      <p className="text-sm text-foreground/80">{prayer.content}</p>
-                      {prayer.scripture && (
-                        <p className="text-xs text-accent italic">📖 {prayer.scripture.reference}</p>
-                      )}
-                      {!answered && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, true); }}
-                          className="gap-1.5 text-xs"
-                        >
-                          <Check className="w-3 h-3" /> Mark Answered
-                        </Button>
-                      )}
-                    </div>
-                  )}
                 </div>
                 <span className="text-xs text-muted-foreground flex-shrink-0">
                   {format(parseISO(prayer.date), "MMM d")}
