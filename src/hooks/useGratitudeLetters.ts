@@ -9,6 +9,7 @@ export interface GratitudeLetter {
   recipientEmail?: string | null;
   recipientUserId?: string | null;
   content: string;
+  subject: string;
   isSent: boolean;
   createdAt: string;
   updatedAt: string;
@@ -28,7 +29,6 @@ export function useGratitudeLetters() {
 
   const fetchUnreadCount = useCallback(async () => {
     if (!user) return;
-    // Count received letters that haven't been sent_at recently as "unread" proxy
     const { count } = await supabase
       .from('gratitude_letters')
       .select('*', { count: 'exact', head: true })
@@ -59,18 +59,13 @@ export function useGratitudeLetters() {
       .from('gratitude_letters')
       .select('*', { count: 'exact' });
 
-    // Apply filters based on tab
     if (isReceivedTab) {
-      // Letters sent TO the current user
       query = query.eq('recipient_user_id', user.id).eq('is_sent', true);
     } else if (tab === 'sent') {
-      // Letters sent BY the current user
       query = query.eq('user_id', user.id).eq('is_sent', true);
     } else if (tab === 'drafts') {
-      // Drafts by the current user
       query = query.eq('user_id', user.id).eq('is_sent', false);
     } else {
-      // Fallback 'all' - usually just user's own letters (sent + drafts)
       query = query.eq('user_id', user.id);
     }
 
@@ -88,10 +83,10 @@ export function useGratitudeLetters() {
     setLetters((data || []).map(l => ({
       id: l.id,
       recipientName: l.recipient_name,
-      // Strip recipient_email for received letters to prevent data leakage
       recipientEmail: isReceivedTab ? undefined : l.recipient_email,
       recipientUserId: l.recipient_user_id,
       content: l.content,
+      subject: (l as any).subject || 'A Letter of Gratitude',
       isSent: l.is_sent,
       createdAt: l.created_at,
       updatedAt: l.updated_at,
@@ -104,6 +99,7 @@ export function useGratitudeLetters() {
   const addLetter = useCallback(async (letterData: {
     recipientName: string;
     content: string;
+    subject?: string;
     recipientEmail?: string;
     recipientUserId?: string;
   }) => {
@@ -111,7 +107,6 @@ export function useGratitudeLetters() {
 
     const senderName = user.user_metadata.full_name || user.email;
 
-    // Try to link recipient_user_id if provided
     let finalRecipientUserId = letterData.recipientUserId;
 
     const { data, error } = await supabase
@@ -123,7 +118,8 @@ export function useGratitudeLetters() {
         recipient_email: letterData.recipientEmail,
         recipient_user_id: finalRecipientUserId,
         sender_name: senderName,
-      })
+        subject: letterData.subject || 'A Letter of Gratitude',
+      } as any)
       .select()
       .single();
 
@@ -137,6 +133,7 @@ export function useGratitudeLetters() {
         id: data.id,
         recipientName: data.recipient_name,
         content: data.content,
+        subject: (data as any).subject || 'A Letter of Gratitude',
         isSent: data.is_sent,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
@@ -160,15 +157,14 @@ export function useGratitudeLetters() {
 
       if (error) throw error;
 
-      // Refetch to get the `sent_at` timestamp from the DB
       await fetchLetters();
       toast({ title: "Letter sent successfully! 💌" });
       return true;
     } catch (error: any) {
       console.error('Error sending letter:', error);
       let description = "An unexpected error occurred. Please try again.";
-      if (error.message.includes('Failed to fetch') || error.message.includes('request to the Edge Function')) {
-        description = "Could not connect to the email service. This usually means the 'send-gratitude-email' Edge Function is not deployed or is having issues. Please check your Supabase project.";
+      if (error.message?.includes('Failed to fetch') || error.message?.includes('request to the Edge Function')) {
+        description = "Could not connect to the email service. Please try again later.";
       } else if (error.message) {
         description = error.message;
       }
@@ -190,7 +186,6 @@ export function useGratitudeLetters() {
   }, [toast]);
 
   const markAsRead = useCallback(async (id: string) => {
-    // Mark as read is a no-op until is_read column is added
     setLetters(prev => prev.map(l => l.id === id ? { ...l } : l));
     fetchUnreadCount();
   }, [fetchUnreadCount]);

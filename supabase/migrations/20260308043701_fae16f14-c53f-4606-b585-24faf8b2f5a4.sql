@@ -1,0 +1,1 @@
+ALTER TABLE public.gratitude_letters ADD COLUMN subject text DEFAULT 'A Letter of Gratitude';
