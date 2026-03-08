@@ -29,12 +29,15 @@ export function ChallengeCard({
   onRestart,
   viewMode,
 }: ChallengeCardProps) {
+  const navigate = useNavigate();
   const isActive = userChallenge && !userChallenge.isCompleted;
   const isCompleted = userChallenge?.isCompleted;
   const progress = userChallenge ? (userChallenge.completedDays / challenge.duration) * 100 : 0;
   const todayDone = userChallenge?.lastCompletedDate === format(new Date(), 'yyyy-MM-dd');
   const currentDay = userChallenge ? Math.min(userChallenge.completedDays, challenge.duration - 1) : 0;
   const todayTask = challenge.dailyTasks[currentDay];
+
+  const goToDetail = () => navigate(`/challenges/${challenge.id}`);
 
   if (viewMode === 'compact') {
     return (
