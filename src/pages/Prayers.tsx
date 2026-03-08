@@ -180,7 +180,7 @@ export default function PrayersPage() {
                   "flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer hover:bg-muted/30",
                   answered && "bg-green-500/5"
                 )}
-                onClick={() => openEntry(prayer)}
+                onClick={() => openEntry(prayer, answered)}
               >
                 <div className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0",
