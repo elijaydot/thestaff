@@ -28,9 +28,11 @@ interface EntryDetailModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDelete?: (entry: GratitudeEntry) => void;
+  readOnly?: boolean;
+  extraActions?: React.ReactNode;
 }
 
-export function EntryDetailModal({ entry, open, onOpenChange, onDelete }: EntryDetailModalProps) {
+export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly, extraActions }: EntryDetailModalProps) {
   const { updateEntry } = useGratitude();
   const { toast } = useToast();
   
