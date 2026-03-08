@@ -151,7 +151,7 @@ export function ChallengeCard({
   // Grid view (default) — full card
   return (
     <Card className={cn(
-      "transition-all flex flex-col",
+      "transition-all flex flex-col h-full",
       isActive && "border-accent/40 ring-1 ring-accent/20",
       isCompleted && "opacity-75"
     )}>
@@ -160,7 +160,7 @@ export function ChallengeCard({
           <div className="flex items-center gap-2">
             <span className="text-2xl">{challenge.icon}</span>
             <div>
-              <CardTitle className="text-base">{challenge.title}</CardTitle>
+              <CardTitle className="text-sm leading-tight">{challenge.title}</CardTitle>
               <p className="text-xs text-muted-foreground">{challenge.duration}-day challenge</p>
             </div>
           </div>
