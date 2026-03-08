@@ -194,7 +194,7 @@ export function ChallengeCard({
             </div>
 
             {!todayDone && (
-              <Button size="sm" className="w-full gap-2" onClick={onCompleteDay}>
+              <Button size="sm" className="w-full gap-2" onClick={stop(onCompleteDay)}>
                 <CheckCircle2 className="w-4 h-4" />
                 Complete Today
               </Button>
