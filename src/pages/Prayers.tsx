@@ -196,9 +196,7 @@ export default function PrayersPage() {
             <PrayerCard
               key={prayer.id}
               prayer={prayer}
-              expanded={expandedId === prayer.id}
-              onToggle={() => setExpandedId(expandedId === prayer.id ? null : prayer.id)}
-              onMarkAnswered={() => markPrayerAnswered(prayer.id, !answered)}
+              onOpen={() => openEntry(prayer)}
               answered={answered}
             />
           ))}
