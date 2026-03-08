@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
-import { Trophy, Play, CheckCircle2, Flame, Calendar, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Trophy, Play, CheckCircle2, Flame, Calendar, Search, ChevronLeft, ChevronRight, Users, Link2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,18 +8,30 @@ import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { GRATITUDE_CHALLENGES, GratitudeChallenge } from '@/data/challenges';
 import { useChallenges } from '@/hooks/useChallenges';
+import { useChallengeRooms } from '@/hooks/useChallengeRooms';
+import { CreateRoomDialog } from '@/components/challenges/CreateRoomDialog';
+import { JoinByCodeDialog } from '@/components/challenges/JoinByCodeDialog';
+import { RoomCard } from '@/components/challenges/RoomCard';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 function ChallengeCard({ 
   challenge, 
   userChallenge,
   onStart,
+  onStartGroup,
   onCompleteDay 
 }: { 
   challenge: GratitudeChallenge;
   userChallenge?: ReturnType<typeof useChallenges>['activeChallenges'][number];
   onStart: () => void;
+  onStartGroup: () => void;
   onCompleteDay: () => void;
 }) {
   const isActive = userChallenge && !userChallenge.isCompleted;
@@ -60,7 +73,6 @@ function ChallengeCard({
               Day {userChallenge!.completedDays} of {challenge.duration}
             </p>
             
-            {/* Today's Task */}
             <div className="p-3 rounded-lg bg-accent/10 border border-accent/20">
               <p className="text-xs font-medium text-accent mb-1">
                 {todayDone ? "✅ Today's task (completed)" : `📝 Day ${userChallenge!.completedDays + 1} Task:`}
@@ -78,10 +90,16 @@ function ChallengeCard({
         )}
 
         {!isActive && !isCompleted && (
-          <Button variant="outline" size="sm" className="w-full gap-2" onClick={onStart}>
-            <Play className="w-4 h-4" />
-            Start Challenge
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="flex-1 gap-2" onClick={onStart}>
+              <Play className="w-4 h-4" />
+              Start Solo
+            </Button>
+            <Button size="sm" className="flex-1 gap-2" onClick={onStartGroup}>
+              <Users className="w-4 h-4" />
+              Start Group
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -91,14 +109,32 @@ function ChallengeCard({
 const ITEMS_PER_PAGE = 6;
 
 export default function ChallengesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { activeChallenges, loading, startChallenge, completeDay } = useChallenges();
-  const [searchQuery, setSearchQuery] = useState("");
+  const {
+    myRooms, exploreRooms, loading: roomsLoading,
+    createRoom, joinRoom, leaveRoom, deleteRoom,
+    getLeaderboard, joinByInviteCode,
+  } = useChallengeRooms();
+
+  const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [createDialogChallenge, setCreateDialogChallenge] = useState<GratitudeChallenge | null>(null);
+  const [showJoinDialog, setShowJoinDialog] = useState(false);
+
+  // Handle join from URL query param (?join=CODE)
+  useEffect(() => {
+    const joinCode = searchParams.get('join');
+    if (joinCode) {
+      joinByInviteCode(joinCode).then(() => {
+        setSearchParams({}, { replace: true });
+      });
+    }
+  }, [searchParams, joinByInviteCode, setSearchParams]);
 
   const activeOnes = activeChallenges.filter(c => !c.isCompleted);
   const completedOnes = activeChallenges.filter(c => c.isCompleted);
 
-  // Filter logic
   const filteredActive = useMemo(() => {
     return activeOnes.filter(uc => {
       const c = GRATITUDE_CHALLENGES.find(ch => ch.id === uc.challengeId);
@@ -126,7 +162,20 @@ export default function ChallengesPage() {
     });
   }, [completedOnes, searchQuery]);
 
-  // Pagination helper
+  const filteredMyRooms = useMemo(() => {
+    return myRooms.filter(r => 
+      r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      GRATITUDE_CHALLENGES.find(c => c.id === r.challengeId)?.title.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [myRooms, searchQuery]);
+
+  const filteredExploreRooms = useMemo(() => {
+    return exploreRooms.filter(r => 
+      r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      GRATITUDE_CHALLENGES.find(c => c.id === r.challengeId)?.title.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [exploreRooms, searchQuery]);
+
   const getPaginatedData = <T,>(data: T[]) => {
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     return data.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -149,11 +198,9 @@ export default function ChallengesPage() {
         >
           <ChevronLeft className="w-5 h-5" />
         </Button>
-        
         <span className="text-sm font-medium text-muted-foreground">
           Page <span className="text-foreground">{currentPage}</span> of {totalPages}
         </span>
-
         <Button
           variant="ghost"
           size="icon"
@@ -176,36 +223,48 @@ export default function ChallengesPage() {
             Gratitude <span className="gold-text">Challenges</span>
           </h1>
           <p className="text-sm text-muted-foreground">
-            Themed challenges to deepen your gratitude practice
+            Solo or with friends — themed challenges to deepen your gratitude
           </p>
         </div>
       </header>
 
       <div className="max-w-2xl mx-auto px-4 pb-8">
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search challenges..."
-            value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-            className="pl-10 bg-card/50 backdrop-blur-sm"
-          />
+        {/* Search + Join Button */}
+        <div className="flex gap-2 mb-6">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search challenges..."
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+              className="pl-10 bg-card/50 backdrop-blur-sm"
+            />
+          </div>
+          <Button variant="outline" size="icon" onClick={() => setShowJoinDialog(true)} title="Join with code">
+            <Link2 className="w-4 h-4" />
+          </Button>
         </div>
 
         <Tabs defaultValue={activeOnes.length > 0 ? "active" : "browse"} className="w-full" onValueChange={() => setCurrentPage(1)}>
-          <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="active" className="gap-1.5">
-              <Flame className="w-3.5 h-3.5" /> Active ({activeOnes.length})
+          <TabsList className="grid w-full grid-cols-5 mb-6">
+            <TabsTrigger value="active" className="gap-1 text-xs px-1">
+              <Flame className="w-3.5 h-3.5" /> Active
             </TabsTrigger>
-            <TabsTrigger value="browse" className="gap-1.5">
+            <TabsTrigger value="browse" className="gap-1 text-xs px-1">
               <Calendar className="w-3.5 h-3.5" /> Browse
             </TabsTrigger>
-            <TabsTrigger value="completed" className="gap-1.5">
-              <Trophy className="w-3.5 h-3.5" /> Done ({completedOnes.length})
+            <TabsTrigger value="my-groups" className="gap-1 text-xs px-1">
+              <Users className="w-3.5 h-3.5" /> Groups
+            </TabsTrigger>
+            <TabsTrigger value="explore" className="gap-1 text-xs px-1">
+              <Search className="w-3.5 h-3.5" /> Explore
+            </TabsTrigger>
+            <TabsTrigger value="completed" className="gap-1 text-xs px-1">
+              <Trophy className="w-3.5 h-3.5" /> Done
             </TabsTrigger>
           </TabsList>
 
+          {/* Active Solo Challenges */}
           <TabsContent value="active" className="space-y-4">
             {filteredActive.length === 0 ? (
               <div className="text-center py-12 space-y-3">
@@ -222,6 +281,7 @@ export default function ChallengesPage() {
                     challenge={challenge}
                     userChallenge={uc}
                     onStart={() => {}}
+                    onStartGroup={() => {}}
                     onCompleteDay={() => completeDay(uc.id, challenge.duration)}
                   />
                 );
@@ -230,6 +290,7 @@ export default function ChallengesPage() {
             {renderPagination(filteredActive.length)}
           </TabsContent>
 
+          {/* Browse Templates */}
           <TabsContent value="browse" className="space-y-4">
             {getPaginatedData(filteredBrowse).map(challenge => {
               const uc = activeChallenges.find(c => c.challengeId === challenge.id);
@@ -239,6 +300,7 @@ export default function ChallengesPage() {
                   challenge={challenge}
                   userChallenge={uc}
                   onStart={() => startChallenge(challenge.id)}
+                  onStartGroup={() => setCreateDialogChallenge(challenge)}
                   onCompleteDay={() => uc && completeDay(uc.id, challenge.duration)}
                 />
               );
@@ -246,6 +308,54 @@ export default function ChallengesPage() {
             {renderPagination(filteredBrowse.length)}
           </TabsContent>
 
+          {/* My Groups */}
+          <TabsContent value="my-groups" className="space-y-4">
+            {filteredMyRooms.length === 0 ? (
+              <div className="text-center py-12 space-y-3">
+                <Users className="w-12 h-12 mx-auto text-muted-foreground/40" />
+                <p className="text-muted-foreground">
+                  {searchQuery ? "No matching groups." : "No group challenges yet."}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Start a group from the Browse tab, or join one with an invite code.
+                </p>
+              </div>
+            ) : (
+              getPaginatedData(filteredMyRooms).map(room => (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                  onLeave={() => leaveRoom(room.id)}
+                  onDelete={() => deleteRoom(room.id)}
+                  getLeaderboard={getLeaderboard}
+                />
+              ))
+            )}
+            {renderPagination(filteredMyRooms.length)}
+          </TabsContent>
+
+          {/* Explore Public Groups */}
+          <TabsContent value="explore" className="space-y-4">
+            {filteredExploreRooms.length === 0 ? (
+              <div className="text-center py-12 space-y-3">
+                <Search className="w-12 h-12 mx-auto text-muted-foreground/40" />
+                <p className="text-muted-foreground">
+                  {searchQuery ? "No matching public groups." : "No public groups to explore yet. Be the first to create one!"}
+                </p>
+              </div>
+            ) : (
+              getPaginatedData(filteredExploreRooms).map(room => (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                  onJoin={() => joinRoom(room.id, room.challengeId)}
+                />
+              ))
+            )}
+            {renderPagination(filteredExploreRooms.length)}
+          </TabsContent>
+
+          {/* Completed */}
           <TabsContent value="completed" className="space-y-4">
             {filteredCompleted.length === 0 ? (
               <div className="text-center py-12 space-y-3">
@@ -262,6 +372,7 @@ export default function ChallengesPage() {
                     challenge={challenge}
                     userChallenge={uc}
                     onStart={() => startChallenge(challenge.id)}
+                    onStartGroup={() => setCreateDialogChallenge(challenge)}
                     onCompleteDay={() => {}}
                   />
                 );
@@ -271,6 +382,22 @@ export default function ChallengesPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Dialogs */}
+      {createDialogChallenge && (
+        <CreateRoomDialog
+          open={!!createDialogChallenge}
+          onOpenChange={(open) => !open && setCreateDialogChallenge(null)}
+          challenge={createDialogChallenge}
+          onCreate={createRoom}
+        />
+      )}
+
+      <JoinByCodeDialog
+        open={showJoinDialog}
+        onOpenChange={setShowJoinDialog}
+        onJoin={joinByInviteCode}
+      />
     </div>
   );
 }
