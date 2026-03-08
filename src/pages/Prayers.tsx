@@ -143,14 +143,14 @@ export default function PrayersPage() {
                 {prayer.scripture && (
                   <p className="text-xs text-accent italic mt-2">📖 {prayer.scripture.reference}</p>
                 )}
-                {expandedId === prayer.id && (
+                {expandedId === prayer.id && !answered && (
                   <Button
                     size="sm"
-                    variant={answered ? "outline" : "default"}
-                    onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, !answered); }}
+                    variant="default"
+                    onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, true); }}
                     className="gap-1.5 mt-3 w-full text-xs"
                   >
-                    {answered ? <><Clock className="w-3 h-3" /> Mark Waiting</> : <><Check className="w-3 h-3" /> Mark Answered</>}
+                    <Check className="w-3 h-3" /> Mark Answered
                   </Button>
                 )}
               </div>
@@ -188,14 +188,16 @@ export default function PrayersPage() {
                       {prayer.scripture && (
                         <p className="text-xs text-accent italic">📖 {prayer.scripture.reference}</p>
                       )}
-                      <Button
-                        size="sm"
-                        variant={answered ? "outline" : "default"}
-                        onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, !answered); }}
-                        className="gap-1.5 text-xs"
-                      >
-                        {answered ? <><Clock className="w-3 h-3" /> Mark Waiting</> : <><Check className="w-3 h-3" /> Mark Answered</>}
-                      </Button>
+                      {!answered && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, true); }}
+                          className="gap-1.5 text-xs"
+                        >
+                          <Check className="w-3 h-3" /> Mark Answered
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -421,27 +423,20 @@ function PrayerCard({ prayer, expanded, onToggle, onMarkAnswered, answered }: Pr
               className="w-32 h-32 object-cover rounded-lg"
             />
           )}
-          <Button
-            size="sm"
-            variant={answered ? "outline" : "default"}
-            onClick={(e) => {
-              e.stopPropagation();
-              onMarkAnswered();
-            }}
-            className="gap-2"
-          >
-            {answered ? (
-              <>
-                <Clock className="w-4 h-4" />
-                Mark as Waiting
-              </>
-            ) : (
-              <>
-                <Check className="w-4 h-4" />
-                Mark as Answered
-              </>
-            )}
-          </Button>
+          {!answered && (
+            <Button
+              size="sm"
+              variant="default"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMarkAnswered();
+              }}
+              className="gap-2"
+            >
+              <Check className="w-4 h-4" />
+              Mark as Answered
+            </Button>
+          )}
         </div>
       )}
     </div>
