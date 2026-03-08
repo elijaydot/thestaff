@@ -12,6 +12,7 @@ import { useChallenges } from '@/hooks/useChallenges';
 import { useChallengeRooms, ChallengeRoom, RoomLeaderboardEntry } from '@/hooks/useChallengeRooms';
 import { CreateRoomDialog } from '@/components/challenges/CreateRoomDialog';
 import { useNativeShare } from '@/hooks/useNativeShare';
+import { ChallengeNotificationBell } from '@/components/challenges/ChallengeNotificationBell';
 
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
