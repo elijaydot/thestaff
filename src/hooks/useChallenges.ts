@@ -55,12 +55,14 @@ export function useChallenges() {
   const startChallenge = useCallback(async (challengeId: string) => {
     if (!user) return;
 
-    // Check if already active
+    // Only block if there's already an active (non-completed) instance
     const existing = activeChallenges.find(c => c.challengeId === challengeId && !c.isCompleted);
     if (existing) {
       toast({ title: "Challenge already active", variant: "destructive" });
       return;
     }
+
+    // Allow restart: a completed instance can coexist with a new one
 
     const { data, error } = await supabase
       .from('user_challenges')

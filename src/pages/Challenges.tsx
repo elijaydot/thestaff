@@ -232,6 +232,7 @@ export default function ChallengesPage() {
                     onStart={() => startChallenge(challenge.id)}
                     onStartGroup={() => setCreateDialogChallenge(challenge)}
                     onCompleteDay={() => uc && completeDay(uc.id, challenge.duration)}
+                    onRestart={uc?.isCompleted ? () => handleRestart(challenge.id) : undefined}
                     viewMode={viewMode}
                   />
                 );
