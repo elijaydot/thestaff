@@ -211,11 +211,11 @@ export function ChallengeCard({
 
         {!isActive && !isCompleted && (
           <div className="flex flex-col gap-2 mt-auto">
-            <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs" onClick={onStart}>
+            <Button variant="outline" size="sm" className="w-full gap-1.5 text-xs" onClick={stop(onStart)}>
               <Play className="w-3.5 h-3.5 shrink-0" />
               Start Solo
             </Button>
-            <Button size="sm" className="w-full gap-1.5 text-xs" onClick={onStartGroup}>
+            <Button size="sm" className="w-full gap-1.5 text-xs" onClick={stop(onStartGroup)}>
               <Users className="w-3.5 h-3.5 shrink-0" />
               Start Group
             </Button>
