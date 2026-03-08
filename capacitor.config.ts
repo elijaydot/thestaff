@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.thestaffjournal.app',
-  appName: "The Shepherd's Staff",
+  appName: 'TheStaff',
   webDir: 'dist',
   // No server.url = app loads from local dist/ bundle (required for Play Store)
   // For development hot-reload, temporarily add:
