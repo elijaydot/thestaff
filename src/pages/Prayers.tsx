@@ -143,14 +143,14 @@ export default function PrayersPage() {
                 {prayer.scripture && (
                   <p className="text-xs text-accent italic mt-2">📖 {prayer.scripture.reference}</p>
                 )}
-                {expandedId === prayer.id && (
+                {expandedId === prayer.id && !answered && (
                   <Button
                     size="sm"
-                    variant={answered ? "outline" : "default"}
-                    onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, !answered); }}
+                    variant="default"
+                    onClick={(e) => { e.stopPropagation(); markPrayerAnswered(prayer.id, true); }}
                     className="gap-1.5 mt-3 w-full text-xs"
                   >
-                    {answered ? <><Clock className="w-3 h-3" /> Mark Waiting</> : <><Check className="w-3 h-3" /> Mark Answered</>}
+                    <Check className="w-3 h-3" /> Mark Answered
                   </Button>
                 )}
               </div>
