@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScriptureInput } from "@/components/ScriptureInput";
@@ -30,6 +31,8 @@ const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
 ];
 
 export default function TodayPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isQuickAdd = searchParams.get('quick') === 'true';
   const { addEntry, getTodayEntries, streak, entries } = useGratitude();
   const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
   const { customCategories } = useCustomCategories();
@@ -132,6 +135,16 @@ export default function TodayPage() {
       }
     }
   }, []);
+
+  // Quick-add mode: auto-focus textarea and scroll to it
+  useEffect(() => {
+    if (isQuickAdd && textareaRef.current) {
+      setTimeout(() => {
+        textareaRef.current?.focus();
+        textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+    }
+  }, [isQuickAdd]);
   
   const allCategories = useMemo(() => {
     const custom = customCategories.map(c => c.name as GratitudeCategory);
@@ -236,6 +249,11 @@ export default function TodayPage() {
         title: "Thanks be to God! ✨",
         description: getRandomEncouragement(),
       });
+
+      // Clear quick-add mode after successful submission
+      if (isQuickAdd) {
+        setSearchParams({}, { replace: true });
+      }
       
       setTimeout(() => {
         setShowSuccess(false);
