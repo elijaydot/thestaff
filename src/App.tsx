@@ -194,6 +194,17 @@ function AppRoutesInner() {
           </GratitudeProvider>
         </ProtectedRoute>
       } />
+      <Route path="/challenges/:id" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <ChallengeDetailPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
