@@ -82,10 +82,10 @@ export function ChallengeCard({
             )}
             {!isActive && !isCompleted && (
               <div className="flex gap-1">
-                <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onStart}>
+                <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={stop(onStart)}>
                   <Play className="w-3 h-3" />
                 </Button>
-                <Button size="sm" className="h-7 text-xs gap-1" onClick={onStartGroup}>
+                <Button size="sm" className="h-7 text-xs gap-1" onClick={stop(onStartGroup)}>
                   <Users className="w-3 h-3" />
                 </Button>
               </div>
