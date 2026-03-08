@@ -423,27 +423,20 @@ function PrayerCard({ prayer, expanded, onToggle, onMarkAnswered, answered }: Pr
               className="w-32 h-32 object-cover rounded-lg"
             />
           )}
-          <Button
-            size="sm"
-            variant={answered ? "outline" : "default"}
-            onClick={(e) => {
-              e.stopPropagation();
-              onMarkAnswered();
-            }}
-            className="gap-2"
-          >
-            {answered ? (
-              <>
-                <Clock className="w-4 h-4" />
-                Mark as Waiting
-              </>
-            ) : (
-              <>
-                <Check className="w-4 h-4" />
-                Mark as Answered
-              </>
-            )}
-          </Button>
+          {!answered && (
+            <Button
+              size="sm"
+              variant="default"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMarkAnswered();
+              }}
+              className="gap-2"
+            >
+              <Check className="w-4 h-4" />
+              Mark as Answered
+            </Button>
+          )}
         </div>
       )}
     </div>
