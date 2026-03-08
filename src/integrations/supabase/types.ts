@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      challenge_notifications: {
+        Row: {
+          actor_id: string
+          actor_name: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          room_id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          actor_id: string
+          actor_name?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          room_id: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string
+          actor_name?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          room_id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_notifications_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       challenge_room_members: {
         Row: {
           id: string
