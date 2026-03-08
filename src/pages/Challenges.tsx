@@ -167,6 +167,7 @@ export default function ChallengesPage() {
             />
           </div>
           <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+          <ChallengeNotificationBell />
           <Button variant="outline" size="icon" onClick={() => setShowJoinDialog(true)} title="Join with code">
             <Link2 className="w-4 h-4" />
           </Button>
