@@ -25,6 +25,22 @@ const STOP_WORDS = new Set([
   "really", "much", "get", "got", "going", "went", "come", "came", "make", "made",
 ]);
 
+// Sacred/proper names that should always be capitalized specifically
+const SACRED_NAMES: Record<string, string> = {
+  god: "God", jesus: "Jesus", christ: "Christ", lord: "Lord",
+  holy: "Holy", spirit: "Spirit", father: "Father", savior: "Savior",
+  saviour: "Saviour", messiah: "Messiah", creator: "Creator",
+  redeemer: "Redeemer", almighty: "Almighty", jehovah: "Jehovah",
+  yahweh: "Yahweh", elohim: "Elohim", adonai: "Adonai",
+  immanuel: "Immanuel", emmanuel: "Emmanuel", abba: "Abba",
+};
+
+function toProperCase(word: string): string {
+  const lower = word.toLowerCase();
+  if (SACRED_NAMES[lower]) return SACRED_NAMES[lower];
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
 export function WordCloud({ entries, maxWords = 30 }: WordCloudProps) {
   const wordData = useMemo(() => {
     const wordCounts: Record<string, number> = {};
@@ -52,11 +68,16 @@ export function WordCloud({ entries, maxWords = 30 }: WordCloudProps) {
     const range = maxCount - minCount || 1;
 
     return sorted.map(([word, count]) => ({
-      word,
+      word: toProperCase(word),
       count,
-      size: 0.6 + ((count - minCount) / range) * 1.4, // Scale from 0.6 to 2.0
+      size: 0.6 + ((count - minCount) / range) * 1.4,
     }));
   }, [entries, maxWords]);
+  // Shuffle for visual variety
+  const shuffledWords = useMemo(() => {
+    if (wordData.length === 0) return [];
+    return [...wordData].sort(() => Math.random() - 0.5);
+  }, [wordData]);
 
   if (wordData.length === 0) {
     return (
@@ -65,11 +86,6 @@ export function WordCloud({ entries, maxWords = 30 }: WordCloudProps) {
       </div>
     );
   }
-
-  // Shuffle for visual variety
-  const shuffledWords = useMemo(() => {
-    return [...wordData].sort(() => Math.random() - 0.5);
-  }, [wordData]);
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 py-4">
