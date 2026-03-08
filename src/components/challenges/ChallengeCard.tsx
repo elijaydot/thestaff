@@ -38,6 +38,7 @@ export function ChallengeCard({
   const todayTask = challenge.dailyTasks[currentDay];
 
   const goToDetail = () => navigate(`/challenges/${challenge.id}`);
+  const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn(); };
 
   if (viewMode === 'compact') {
     return (
