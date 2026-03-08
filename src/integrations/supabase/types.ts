@@ -70,6 +70,7 @@ export type Database = {
           recipient_user_id: string | null
           sender_name: string | null
           sent_at: string | null
+          subject: string | null
           updated_at: string
           user_id: string
         }
@@ -83,6 +84,7 @@ export type Database = {
           recipient_user_id?: string | null
           sender_name?: string | null
           sent_at?: string | null
+          subject?: string | null
           updated_at?: string
           user_id: string
         }
@@ -96,6 +98,7 @@ export type Database = {
           recipient_user_id?: string | null
           sender_name?: string | null
           sent_at?: string | null
+          subject?: string | null
           updated_at?: string
           user_id?: string
         }
