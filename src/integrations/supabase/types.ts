@@ -14,6 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
+      challenge_room_members: {
+        Row: {
+          id: string
+          joined_at: string
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenge_rooms: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          description: string | null
+          id: string
+          invite_code: string | null
+          is_public: boolean
+          max_members: number | null
+          name: string
+          owner_id: string
+          started_at: string
+          updated_at: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string | null
+          is_public?: boolean
+          max_members?: number | null
+          name: string
+          owner_id: string
+          started_at?: string
+          updated_at?: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string | null
+          is_public?: boolean
+          max_members?: number | null
+          name?: string
+          owner_id?: string
+          started_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gratitude_entries: {
         Row: {
           audio_url: string | null
@@ -245,6 +316,7 @@ export type Database = {
           id: string
           is_completed: boolean
           last_completed_date: string | null
+          room_id: string | null
           started_at: string
           user_id: string
         }
@@ -255,6 +327,7 @@ export type Database = {
           id?: string
           is_completed?: boolean
           last_completed_date?: string | null
+          room_id?: string | null
           started_at?: string
           user_id: string
         }
@@ -265,10 +338,19 @@ export type Database = {
           id?: string
           is_completed?: boolean
           last_completed_date?: string | null
+          room_id?: string | null
           started_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_challenges_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_custom_categories: {
         Row: {
@@ -327,6 +409,27 @@ export type Database = {
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      get_challenge_room_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: {
+          challenge_id: string
+          id: string
+          member_count: number
+          name: string
+          owner_display_name: string
+        }[]
+      }
+      get_challenge_room_leaderboard: {
+        Args: { p_room_id: string }
+        Returns: {
+          avatar_url: string
+          completed_days: number
+          display_name: string
+          is_completed: boolean
+          last_completed_date: string
+          user_id: string
+        }[]
+      }
       get_group_by_invite_code: {
         Args: { p_invite_code: string }
         Returns: {
@@ -347,6 +450,11 @@ export type Database = {
           user_id: string
         }[]
       }
+      is_challenge_room_member: {
+        Args: { p_room_id: string }
+        Returns: boolean
+      }
+      is_challenge_room_owner: { Args: { p_room_id: string }; Returns: boolean }
       is_group_member: { Args: { group_uuid: string }; Returns: boolean }
       is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
     }
