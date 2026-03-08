@@ -20,7 +20,7 @@ type GrowthStage = "seed" | "sprout" | "bud" | "bloom" | "full";
 function getGrowthStage(entry: GratitudeEntry): GrowthStage {
   const len = entry.content.length;
   const hasCats = entry.categories.length > 0;
-  const hasScripture = !!entry.scriptureReference;
+  const hasScripture = !!entry.scripture;
   const score = len / 20 + (hasCats ? 1 : 0) + (hasScripture ? 2 : 0);
   if (score < 2) return "seed";
   if (score < 4) return "sprout";
