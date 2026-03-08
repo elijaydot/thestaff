@@ -126,8 +126,30 @@ export function useChallenges() {
       } else {
         toast({ title: `Day ${newCompletedDays} done! ✅` });
       }
+
+      // Fire-and-forget email for group challenges
+      if (challenge.challengeId) {
+        // Get the room_id from the database record
+        const { data: ucRecord } = await supabase
+          .from('user_challenges')
+          .select('room_id, challenge_id')
+          .eq('id', userChallengeId)
+          .single();
+
+        if (ucRecord?.room_id) {
+          const profile = await supabase.from('profiles').select('display_name').eq('id', user!.id).single();
+          const challengeData = GRATITUDE_CHALLENGES.find(c => c.id === ucRecord.challenge_id);
+          sendChallengeEmailNotification({
+            roomId: ucRecord.room_id,
+            eventType: 'day_completed',
+            actorName: profile.data?.display_name || undefined,
+            challengeTitle: challengeData?.title,
+            completedDay: newCompletedDays,
+          });
+        }
+      }
     }
-  }, [activeChallenges, toast]);
+  }, [activeChallenges, toast, user]);
 
   return { activeChallenges, loading, startChallenge, completeDay, refetch: fetchChallenges };
 }
