@@ -8,7 +8,7 @@ import { GratitudeReport } from "@/components/reports/GratitudeReport";
 import { AnnualWrapped } from "@/components/reports/AnnualWrapped";
 
 export default function InsightsPage() {
-  const { entries, exportData } = useGratitude();
+  const { entries } = useGratitude();
 
   const prayerRequests = entries.filter(e => e.isPrayerRequest);
   const answeredCount = prayerRequests.filter(e => e.isAnswered).length;
