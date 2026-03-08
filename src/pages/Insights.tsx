@@ -162,25 +162,17 @@ export default function InsightsPage() {
                  <FileText className="w-5 h-5 text-accent" />
                  <h2 className="font-display font-semibold text-lg">Gratitude Reports</h2>
                </div>
-               <GratitudeReport 
-                 entries={entries} 
-                 type="weekly" 
-                 onExport={handleExport}
-               />
-               <GratitudeReport 
-                 entries={entries} 
-                 type="monthly" 
-                 onExport={handleExport}
-               />
-               
-               {/* Scripture */}
-               <div className="text-center py-4">
-                 <p className="text-sm text-muted-foreground italic">
-                   "For I know the plans I have for you," declares the Lord, "plans to prosper you and not to harm you, plans to give you hope and a future."
-                   <br />
-                   — Jeremiah 29:11
-                 </p>
-               </div>
+                <GratitudeReport entries={entries} type="weekly" />
+                <GratitudeReport entries={entries} type="monthly" />
+                
+                {/* Scripture */}
+                <div className="text-center py-4">
+                  <p className="text-sm text-muted-foreground italic font-body">
+                    "For I know the plans I have for you," declares the Lord, "plans to prosper you and not to harm you, plans to give you hope and a future."
+                    <br />
+                    <span className="font-display text-xs">— Jeremiah 29:11</span>
+                  </p>
+                </div>
              </TabsContent>
            </Tabs>
         )}
