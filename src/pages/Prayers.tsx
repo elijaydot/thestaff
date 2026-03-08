@@ -5,18 +5,22 @@ import { useGratitude } from "@/contexts/GratitudeContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EntryDetailModal } from "@/components/EntryDetailModal";
+import { GratitudeEntry } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
 
 const ITEMS_PER_PAGE = 6;
 type ViewMode = "cards" | "grid" | "list";
 
 export default function PrayersPage() {
-  const { getPrayerRequests, getAnsweredPrayers, markPrayerAnswered } = useGratitude();
+  const { getPrayerRequests, getAnsweredPrayers, markPrayerAnswered, deleteEntry } = useGratitude();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [currentPage, setCurrentPage] = useState(1);
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
+  const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   
   const prayerRequests = useMemo(() => getPrayerRequests(), [getPrayerRequests]);
   const answeredPrayers = useMemo(() => getAnsweredPrayers(), [getAnsweredPrayers]);
