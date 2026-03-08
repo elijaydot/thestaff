@@ -69,8 +69,12 @@ export default function ChallengeDetailPage() {
       {/* Hero Header */}
       <header className="bg-gradient-to-b from-accent/10 via-accent/5 to-transparent px-4 pt-6 pb-8">
         <div className="max-w-2xl mx-auto">
-          <Button variant="ghost" size="sm" className="mb-4 -ml-2 gap-1.5 text-muted-foreground" onClick={() => navigate('/challenges')}>
-            <ArrowLeft className="w-4 h-4" /> Challenges
+          <div className="flex items-center justify-between mb-4">
+            <Button variant="ghost" size="sm" className="-ml-2 gap-1.5 text-muted-foreground" onClick={() => navigate('/challenges')}>
+              <ArrowLeft className="w-4 h-4" /> Challenges
+            </Button>
+            <ChallengeNotificationBell />
+          </div>
           </Button>
 
           <div className="flex items-start gap-4">
