@@ -75,7 +75,6 @@ export default function ChallengeDetailPage() {
             </Button>
             <ChallengeNotificationBell />
           </div>
-          </Button>
 
           <div className="flex items-start gap-4">
             <span className="text-5xl">{challenge.icon}</span>
