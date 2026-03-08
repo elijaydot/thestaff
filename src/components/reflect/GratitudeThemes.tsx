@@ -146,7 +146,7 @@ export function GratitudeThemes({ entries, getCategoryStats }: GratitudeThemesPr
                       className="w-3 h-3 rounded-full"
                       style={{ backgroundColor: cat.color }}
                     />
-                    <span className="flex-1">{cat.name}</span>
+                    <span className="flex-1 capitalize">{cat.name}</span>
                     <span className="font-medium">{cat.value}</span>
                   </div>
                 ))}

@@ -73,6 +73,11 @@ export function WordCloud({ entries, maxWords = 30 }: WordCloudProps) {
       size: 0.6 + ((count - minCount) / range) * 1.4,
     }));
   }, [entries, maxWords]);
+  // Shuffle for visual variety
+  const shuffledWords = useMemo(() => {
+    if (wordData.length === 0) return [];
+    return [...wordData].sort(() => Math.random() - 0.5);
+  }, [wordData]);
 
   if (wordData.length === 0) {
     return (
@@ -81,11 +86,6 @@ export function WordCloud({ entries, maxWords = 30 }: WordCloudProps) {
       </div>
     );
   }
-
-  // Shuffle for visual variety
-  const shuffledWords = useMemo(() => {
-    return [...wordData].sort(() => Math.random() - 0.5);
-  }, [wordData]);
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 py-4">
