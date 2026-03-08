@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X, Inbox, FileText, ChevronLeft, ChevronRight, Calendar, MailOpen } from 'lucide-react';
+import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X, Inbox, FileText, ChevronLeft, ChevronRight, Calendar, MailOpen, AtSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,7 +12,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
 type Recipient = {
-  id?: string; // user id
+  id?: string;
   name: string;
   email: string;
   type: 'user' | 'email';
@@ -26,6 +26,7 @@ export default function LettersPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<Recipient | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [subject, setSubject] = useState('');
   const [content, setContent] = useState('');
   const [activeTab, setActiveTab] = useState<LetterTab>('received');
   const [page, setPage] = useState(1);
@@ -50,26 +51,33 @@ export default function LettersPage() {
 
       setIsSearching(true);
       try {
-        // Assuming 'profiles' table exists with full_name. Adjust if using 'username' or different table.
+        // Search by display name
         const { data: users, error } = await supabase
           .from('profiles')
           .select('id, display_name')
           .ilike('display_name', `%${searchQuery}%`)
-          .limit(3);
+          .limit(5);
         
         if (error) throw error;
 
-        const userResults: Recipient[] = (users || []).map(u => ({
-          id: u.id,
-          name: u.display_name || 'Unknown',
-          email: '',
-          type: 'user' as const,
-        }));
+        const userResults: Recipient[] = (users || [])
+          .filter(u => u.id !== user?.id) // exclude self
+          .map(u => ({
+            id: u.id,
+            name: u.display_name || 'Unknown',
+            email: '',
+            type: 'user' as const,
+          }));
 
+        // Allow typing an email directly
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const emailResults: Recipient[] = [];
-        if (emailRegex.test(searchQuery) && !userResults.some(u => u.email === searchQuery)) {
-          emailResults.push({ name: searchQuery, email: searchQuery, type: 'email' });
+        if (emailRegex.test(searchQuery.trim())) {
+          emailResults.push({
+            name: searchQuery.trim(),
+            email: searchQuery.trim(),
+            type: 'email',
+          });
         }
 
         setSearchResults([...userResults, ...emailResults]);
@@ -82,27 +90,23 @@ export default function LettersPage() {
 
     const debounce = setTimeout(searchUsers, 300);
     return () => clearTimeout(debounce);
-  }, [searchQuery]);
+  }, [searchQuery, user?.id]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        // If results are closing and no recipient is selected yet
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
         if (showResults && !selectedRecipient) {
           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-          if (emailRegex.test(searchQuery)) {
+          if (emailRegex.test(searchQuery.trim())) {
             setSelectedRecipient({
-              name: searchQuery,
-              email: searchQuery,
+              name: searchQuery.trim(),
+              email: searchQuery.trim(),
               type: 'email',
             });
           }
         }
-        setShowResults(false); // Always hide results on outside click
+        setShowResults(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -117,20 +121,22 @@ export default function LettersPage() {
     const newLetter = await addLetter({
       recipientName: selectedRecipient.name,
       content: content.trim(),
-      recipientEmail: selectedRecipient.email,
+      subject: subject.trim() || 'A Letter of Gratitude',
+      recipientEmail: selectedRecipient.email || undefined,
       recipientUserId: selectedRecipient.type === 'user' ? selectedRecipient.id : undefined,
     });
 
     if (newLetter) {
-      const sent = await sendLetter(newLetter.id);
-      if (sent) {
-        // Reset form on successful send
-        setSelectedRecipient(null);
-        setSearchQuery('');
-        setContent('');
-        setIsOpen(false);
-        fetchLetters(activeTab, page, ITEMS_PER_PAGE); // Refresh list
+      // Only auto-send if we have an email to send to
+      if (selectedRecipient.email) {
+        await sendLetter(newLetter.id);
       }
+      setSelectedRecipient(null);
+      setSearchQuery('');
+      setSubject('');
+      setContent('');
+      setIsOpen(false);
+      fetchLetters(activeTab, page, ITEMS_PER_PAGE);
     }
     setIsSubmitting(false);
   };
@@ -138,17 +144,13 @@ export default function LettersPage() {
   const handleSendRetry = async (letterId: string) => {
     setSendingId(letterId);
     await sendLetter(letterId);
-    fetchLetters(activeTab, page, ITEMS_PER_PAGE); // Refresh list
+    fetchLetters(activeTab, page, ITEMS_PER_PAGE);
     setSendingId(null);
-  }
+  };
 
   const handleDelete = async (id: string) => {
     await deleteLetter(id);
     fetchLetters(activeTab, page, ITEMS_PER_PAGE);
-  };
-
-  const handleMarkRead = async (id: string) => {
-    await markAsRead(id);
   };
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
@@ -168,7 +170,7 @@ export default function LettersPage() {
       </header>
 
       <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
-        {/* Actions */}
+        {/* Tab Bar + New Letter */}
         <div className="flex items-center justify-between">
           <div className="flex p-1 bg-muted/30 backdrop-blur-sm rounded-xl border border-border/50">
             {[
@@ -192,14 +194,22 @@ export default function LettersPage() {
             ))}
           </div>
 
-          <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <Dialog open={isOpen} onOpenChange={(open) => {
+            setIsOpen(open);
+            if (!open) {
+              setSelectedRecipient(null);
+              setSearchQuery('');
+              setSubject('');
+              setContent('');
+            }
+          }}>
             <DialogTrigger asChild>
               <Button size="sm" className="gap-2">
                 <Plus className="w-4 h-4" />
                 New Letter
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <PenLine className="w-5 h-5 text-accent" />
@@ -207,17 +217,26 @@ export default function LettersPage() {
                 </DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
+                {/* TO Field */}
                 <div>
                   <label className="text-sm font-medium mb-1.5 block">To:</label>
                   {selectedRecipient ? (
-                    <div className="flex items-center gap-2 p-2 bg-accent/10 rounded-lg border border-accent/20">
+                    <div className="flex items-center gap-2 p-2.5 bg-accent/10 rounded-lg border border-accent/20">
                       <div className="p-1.5 bg-accent/20 rounded-full">
-                        {selectedRecipient.type === 'user' ? <User size={14} /> : <Mail size={14} />}
+                        {selectedRecipient.type === 'user' ? <User size={14} /> : <AtSign size={14} />}
                       </div>
-                      <span className="font-medium text-foreground">{selectedRecipient.name}</span>
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium text-foreground text-sm">{selectedRecipient.name}</span>
+                        {selectedRecipient.email && selectedRecipient.name !== selectedRecipient.email && (
+                          <p className="text-xs text-muted-foreground truncate">{selectedRecipient.email}</p>
+                        )}
+                        {selectedRecipient.type === 'user' && !selectedRecipient.email && (
+                          <p className="text-xs text-muted-foreground">App user • Letter saved to their inbox</p>
+                        )}
+                      </div>
                       <button 
                         onClick={() => { setSelectedRecipient(null); setSearchQuery(''); }}
-                        className="ml-auto text-muted-foreground hover:text-destructive"
+                        className="text-muted-foreground hover:text-destructive p-1"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -232,7 +251,20 @@ export default function LettersPage() {
                             setShowResults(true);
                           }}
                           onFocus={() => setShowResults(true)}
-                          placeholder="Search name or enter email..."
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                              if (emailRegex.test(searchQuery.trim())) {
+                                setSelectedRecipient({
+                                  name: searchQuery.trim(),
+                                  email: searchQuery.trim(),
+                                  type: 'email',
+                                });
+                                setShowResults(false);
+                              }
+                            }
+                          }}
+                          placeholder="Search by name or type an email address..."
                           className="pl-9"
                         />
                         <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
@@ -242,47 +274,85 @@ export default function LettersPage() {
                       </div>
                       
                       {showResults && searchResults.length > 0 && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-md shadow-lg z-50 max-h-[200px] overflow-y-auto">
-                          {searchResults.map((result) => (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 max-h-[200px] overflow-y-auto">
+                          {searchResults.map((result, idx) => (
                             <button
-                              key={result.id || result.email}
+                              key={result.id || result.email || idx}
                               onClick={() => {
                                 setSelectedRecipient(result);
                                 setSearchQuery(result.name);
                                 setShowResults(false);
                               }}
-                              className="w-full text-left px-3 py-2 hover:bg-accent/10 flex items-center gap-2 transition-colors"
+                              className="w-full text-left px-3 py-2.5 hover:bg-accent/10 flex items-center gap-3 transition-colors border-b border-border/30 last:border-0"
                             >
-                              <div className="p-1.5 bg-muted rounded-full">
-                                {result.type === 'user' ? <User className="w-3 h-3" /> : <Mail className="w-3 h-3" />}
+                              <div className={cn(
+                                "p-1.5 rounded-full",
+                                result.type === 'user' ? "bg-accent/20" : "bg-muted"
+                              )}>
+                                {result.type === 'user' ? <User className="w-3.5 h-3.5 text-accent" /> : <AtSign className="w-3.5 h-3.5 text-muted-foreground" />}
                               </div>
-                              <span className="text-sm font-medium">{result.name}</span>
+                              <div>
+                                <p className="text-sm font-medium">{result.name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {result.type === 'user' ? 'App user' : 'Send via email'}
+                                </p>
+                              </div>
                             </button>
                           ))}
+                        </div>
+                      )}
+
+                      {showResults && searchQuery.length >= 2 && searchResults.length === 0 && !isSearching && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 p-3">
+                          <p className="text-sm text-muted-foreground text-center">
+                            No users found. Type a full email to send externally.
+                          </p>
                         </div>
                       )}
                     </div>
                   )}
                 </div>
+
+                {/* Subject Field */}
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">Subject:</label>
+                  <Input
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="A Letter of Gratitude"
+                    maxLength={120}
+                  />
+                </div>
+
+                {/* Letter Content */}
                 <div>
                   <label className="text-sm font-medium mb-1.5 block">Your letter:</label>
                   <Textarea
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    placeholder="Dear [name], I want you to know how grateful I am for..."
-                    className="min-h-[200px] resize-none"
+                    placeholder="Dear friend, I want you to know how grateful I am for..."
+                    className="min-h-[180px] resize-none font-serif leading-relaxed"
                   />
+                  <p className="text-xs text-muted-foreground mt-1 text-right">
+                    {content.length} characters
+                  </p>
                 </div>
+
                 <Button
                   onClick={handleSubmit}
                   disabled={!selectedRecipient || !content.trim() || isSubmitting}
                   className="w-full gap-2"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {isSubmitting ? 'Sending...' : 'Save & Send'}
+                  {isSubmitting ? 'Sending...' : selectedRecipient?.email ? 'Save & Send Email' : 'Save Letter'}
                 </Button>
                 <p className="text-xs text-center text-muted-foreground">
-                  This will save the letter and immediately send it as an email.
+                  {selectedRecipient?.type === 'email' 
+                    ? "This will save the letter and send it as a beautifully branded email."
+                    : selectedRecipient?.type === 'user'
+                    ? "This letter will appear in the recipient's Letters inbox."
+                    : "Choose a recipient to continue."
+                  }
                 </p>
               </div>
             </DialogContent>
@@ -298,19 +368,24 @@ export default function LettersPage() {
             <p className="text-muted-foreground">
               {activeTab === 'received' ? "No letters received yet." : `No ${activeTab} letters found.`}
             </p>
+            {activeTab === 'received' && (
+              <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                When someone sends you a gratitude letter, it will appear here.
+              </p>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
             {letters.map((letter) => (
               <Card key={letter.id} className={cn(
                 "transition-all hover:shadow-md border-border/50 backdrop-blur-sm",
-                !false && activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
-                letter.isSent && activeTab !== 'received' && "opacity-75"
+                activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
+                letter.isSent && activeTab !== 'received' && "opacity-80"
               )}>
                 <CardContent className="p-4 space-y-3">
                   <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
                         <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent flex items-center gap-1">
                           <Calendar size={10} />
                           {format(new Date(letter.createdAt), 'MMM d, yyyy')}
@@ -323,16 +398,16 @@ export default function LettersPage() {
                           : <span>To: <span className="text-foreground">{letter.recipientName || letter.recipientEmail}</span></span>
                         }
                       </p>
-                      {activeTab === 'received' && (
-                        <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold uppercase tracking-wider text-accent animate-pulse">
-                          <span className="w-1.5 h-1.5 rounded-full bg-accent" /> New Letter
-                        </span>
+                      {letter.subject && letter.subject !== 'A Letter of Gratitude' && (
+                        <p className="text-xs text-muted-foreground font-medium">
+                          Re: {letter.subject}
+                        </p>
                       )}
                     </div>
                     {letter.isSent && activeTab !== 'received' && (
                       <span 
                         title={letter.sentAt ? `Sent on ${format(new Date(letter.sentAt), 'MMM d, yyyy, h:mm a')}` : 'Sent'}
-                        className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 flex items-center gap-1 cursor-help">
+                        className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-600 flex items-center gap-1 cursor-help shrink-0">
                         <Check className="w-3 h-3" /> Sent
                       </span>
                     )}
@@ -341,21 +416,7 @@ export default function LettersPage() {
                     "{letter.content}"
                   </p>
                   
-                  {activeTab === 'received' ? (
-                    false && (
-                      <div className="flex justify-end pt-2 border-t border-border/30">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-accent"
-                          onClick={() => handleMarkRead(letter.id)}
-                        >
-                          <MailOpen className="w-3 h-3" />
-                          Mark as Read
-                        </Button>
-                      </div>
-                    )
-                  ) : (
+                  {activeTab !== 'received' && (
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/30">
                       {!letter.isSent && (
                         <Button 

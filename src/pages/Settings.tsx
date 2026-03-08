@@ -25,7 +25,8 @@ import {
   ChevronRight,
   ChevronLeft,
   Tags,
-  Sparkles
+  Sparkles,
+  ShieldCheck
 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useSmartFeatures } from "@/contexts/SmartFeaturesContext";
@@ -37,7 +38,6 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { StaffDesignSelector, StaffDesign } from "@/components/StaffDesignSelector";
 import { StaffLogo } from "@/components/StaffLogo";
 import { ColorPicker } from "@/components/ColorPicker";
 import { ProfileSection } from "@/components/ProfileSection";
@@ -46,8 +46,8 @@ import { StreakShield } from "@/components/gamification/StreakShield";
 import { CustomCategoriesManager } from "@/components/settings/CustomCategoriesManager";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "react-router-dom";
 import { exportToPdf } from "@/lib/pdfExport";
+import { downloadCsv } from "@/lib/csvExport";
 import { BibleVersion } from "@/types/gratitude";
 import { CelebrationType } from "@/components/GoalCelebration";
 
@@ -83,12 +83,12 @@ const SETTINGS_CATEGORIES = [
   { id: 'categories' as const, icon: Tags, label: 'Categories', description: 'Manage gratitude categories' },
   { id: 'scripture' as const, icon: BookOpen, label: 'Scripture', description: 'Bible version and verse settings' },
   { id: 'gamification' as const, icon: Shield, label: 'Streaks & Goals', description: 'Streak shield and celebrations' },
-  { id: 'data' as const, icon: Download, label: 'Data & Privacy', description: 'Export, import, and delete' },
+  { id: 'data' as const, icon: Download, label: 'Data & Privacy', description: 'Export, sync, and privacy' },
   { id: 'about' as const, icon: Info, label: 'About', description: 'App info and support' },
 ];
 
 function SmartFeaturesToggle() {
-  const { isEnabled, toggle, openConsent } = useSmartFeatures();
+  const { isEnabled, toggle } = useSmartFeatures();
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
@@ -110,7 +110,7 @@ function SmartFeaturesToggle() {
 }
 
 export default function SettingsPage() {
-  const { settings, updateSettings, exportData, clearAllData, entries, syncing } = useGratitude();
+  const { settings, updateSettings, entries, syncing } = useGratitude();
   const { user, signOut } = useAuth();
   const { toast } = useToast();
   const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = useNativePushNotifications();
@@ -118,12 +118,12 @@ export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState<SettingsSection>('main');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const [goalAnimation, setGoalAnimation] = useState<CelebrationType>(
     (localStorage.getItem('gratitudeGoalAnimation') as CelebrationType) || 'confetti'
   );
 
-  // Apply accent color to CSS custom property
   useEffect(() => {
     const accentColor = settings.appearance.accentColor || '38 70% 50%';
     document.documentElement.style.setProperty('--accent', accentColor);
@@ -132,37 +132,35 @@ export default function SettingsPage() {
     document.documentElement.style.setProperty('--staff-mark', accentColor);
   }, [settings.appearance.accentColor]);
 
-  // Schedule notifications when settings change
   useEffect(() => {
     if (settings.notifications.enabled && permission === 'granted') {
       scheduleReminder(settings.notifications.reminderTime, true);
     }
   }, [settings.notifications.enabled, settings.notifications.reminderTime, permission, scheduleReminder]);
   
-  const handleExport = () => {
-    const data = exportData();
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `the-staff-export-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    toast({
-      title: "Export complete",
-      description: `Exported ${entries.length} gratitude entries`,
-    });
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      downloadCsv(entries);
+      toast({
+        title: "CSV exported",
+        description: `Exported ${entries.length} gratitude entries`,
+      });
+    } catch {
+      toast({ title: "Export failed", variant: "destructive" });
+    } finally {
+      setExportingCsv(false);
+    }
   };
   
   const handleClearData = () => {
-    clearAllData();
+    localStorage.removeItem('gratitude_entries');
+    localStorage.removeItem('user_settings');
+    localStorage.removeItem('current_streak');
     setShowDeleteConfirm(false);
     toast({
-      title: "Data cleared",
-      description: "All your data has been removed",
+      title: "Local data cleared",
+      description: "Local cache has been cleared. Cloud data remains intact.",
       variant: "destructive",
     });
   };
@@ -231,13 +229,10 @@ export default function SettingsPage() {
     }
   };
 
-  // Render category menu
   const renderMainMenu = () => (
     <div className="space-y-2">
       {SETTINGS_CATEGORIES.map((category) => {
-        // Skip profile if not logged in
         if (category.id === 'profile' && !user) return null;
-        // Skip gamification sections if not logged in
         if (category.id === 'gamification' && !user) return null;
         
         return (
@@ -260,7 +255,6 @@ export default function SettingsPage() {
         );
       })}
 
-      {/* Sign out button */}
       {user && (
         <Button
           variant="ghost"
@@ -274,7 +268,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Section header with back button
   const SectionHeader = ({ title }: { title: string }) => (
     <button
       onClick={() => setActiveSection('main')}
@@ -286,7 +279,6 @@ export default function SettingsPage() {
     </button>
   );
 
-  // Profile Section
   const renderProfileSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Profile" />
@@ -294,7 +286,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Notifications Section
   const renderNotificationsSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Notifications" />
@@ -339,7 +330,6 @@ export default function SettingsPage() {
               />
             </div>
             
-            {/* Sabbath Mode */}
             <div className="pt-4 border-t border-border/30 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
@@ -399,7 +389,6 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {/* Smart Reminders */}
       {user && settings.notifications.enabled && (
         <div className="parchment-bg rounded-xl p-6 border border-border/30">
           <SmartReminders />
@@ -408,7 +397,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Appearance Section
   const renderAppearanceSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Appearance" />
@@ -450,20 +438,6 @@ export default function SettingsPage() {
           <ColorPicker
             value={settings.appearance.accentColor || '38 70% 50%'}
             onChange={handleAccentColorChange}
-          />
-        </div>
-        
-        {/* Staff Design */}
-        <div className="pt-4 border-t border-border/30 space-y-3">
-          <Label className="font-medium">Staff Design</Label>
-          <p className="text-sm text-muted-foreground">Choose your shepherd's staff style</p>
-          <StaffDesignSelector
-            value={settings.appearance.staffDesign || 'classic'}
-            onChange={(design: StaffDesign) => 
-              updateSettings({ 
-                appearance: { ...settings.appearance, staffDesign: design } 
-              })
-            }
           />
         </div>
         
@@ -515,7 +489,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Scripture Section
   const renderScriptureSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Scripture" />
@@ -558,7 +531,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Categories Section
   const renderCategoriesSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Categories" />
@@ -569,7 +541,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Gamification Section
   const renderGamificationSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Streaks & Goals" />
@@ -580,7 +551,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Data Section
   const renderDataSection = () => (
     <div className="space-y-6">
       <SectionHeader title="Data & Privacy" />
@@ -589,38 +559,44 @@ export default function SettingsPage() {
         {/* Smart Features Toggle */}
         <SmartFeaturesToggle />
         <Separator />
+
         {/* Cloud sync status */}
         {user && (
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Cloud className={cn("w-5 h-5", syncing ? "text-accent animate-pulse" : "text-green-500")} />
-              <div>
-                <p className="font-medium">Cloud Sync</p>
-                <p className="text-sm text-muted-foreground">
-                  {syncing ? "Syncing..." : "All data synced"}
-                </p>
+          <>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Cloud className={cn("w-5 h-5", syncing ? "text-accent animate-pulse" : "text-green-500")} />
+                <div>
+                  <p className="font-medium">Cloud Sync</p>
+                  <p className="text-sm text-muted-foreground">
+                    {syncing ? "Syncing..." : "All data synced automatically"}
+                  </p>
+                </div>
               </div>
+              <span className="text-xs px-2 py-1 rounded-full bg-green-500/10 text-green-600 font-medium">Active</span>
             </div>
-          </div>
+            <p className="text-xs text-muted-foreground pl-8">
+              Your entries sync automatically when you're signed in. No setup needed.
+            </p>
+            <Separator />
+          </>
         )}
-
-        <Separator />
 
         <div className="space-y-3">
           <p className="font-medium">Export Data</p>
+          <p className="text-xs text-muted-foreground mb-2">
+            Download your {entries.length} entries. CSV includes: Date, Content, Categories, Scripture, Prayer status.
+          </p>
           <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 gap-2" onClick={handleExport}>
-              <Download className="w-4 h-4" />
-              JSON
+            <Button variant="outline" className="flex-1 gap-2" onClick={handleExportCsv} disabled={exportingCsv || entries.length === 0}>
+              {exportingCsv ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              CSV
             </Button>
-            <Button variant="outline" className="flex-1 gap-2" onClick={handleExportPdf} disabled={exportingPdf}>
+            <Button variant="outline" className="flex-1 gap-2" onClick={handleExportPdf} disabled={exportingPdf || entries.length === 0}>
               {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
               PDF
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Download all {entries.length} entries
-          </p>
         </div>
 
         <Separator />
@@ -633,17 +609,16 @@ export default function SettingsPage() {
             onClick={() => setShowDeleteConfirm(true)}
           >
             <Trash2 className="w-4 h-4" />
-            Delete All Data
+            Clear Local Cache
           </Button>
           <p className="text-xs text-muted-foreground">
-            This action cannot be undone.
+            Clears locally cached data. Your cloud-synced entries remain safe.
           </p>
         </div>
       </div>
     </div>
   );
 
-  // About Section
   const renderAboutSection = () => (
     <div className="space-y-6">
       <SectionHeader title="About" />
@@ -667,31 +642,54 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <div className="space-y-2">
-          <Link 
-            to="/terms" 
-            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
-          >
-            <span className="text-sm">Terms of Service</span>
-            <ExternalLink className="w-4 h-4 text-muted-foreground" />
-          </Link>
-          <Link 
-            to="/privacy" 
-            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
-          >
-            <span className="text-sm">Privacy Policy</span>
-            <ExternalLink className="w-4 h-4 text-muted-foreground" />
-          </Link>
+        <div className="space-y-1">
           <a 
-            href="mailto:support@thestaff.app" 
+            href="https://thestaffjournal.com/terms" 
+            target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
-              <MessageSquare className="w-4 h-4" />
+              <FileText className="w-4 h-4 text-muted-foreground" />
+              Terms of Service
+            </span>
+            <ExternalLink className="w-4 h-4 text-muted-foreground" />
+          </a>
+          <a 
+            href="https://thestaffjournal.com/privacy" 
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <span className="text-sm flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-muted-foreground" />
+              Privacy Policy
+            </span>
+            <ExternalLink className="w-4 h-4 text-muted-foreground" />
+          </a>
+          <a 
+            href="mailto:support@thestaffjournal.com" 
+            className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <span className="text-sm flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-muted-foreground" />
               Contact Support
             </span>
             <ExternalLink className="w-4 h-4 text-muted-foreground" />
           </a>
+          <button
+            onClick={() => {
+              const { openConsent } = useSmartFeatures;
+              // Trigger via the SmartFeatures context
+            }}
+            className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+          >
+            <span className="text-sm flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-muted-foreground" />
+              AI Privacy Notice
+            </span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
         </div>
 
         <p className="text-xs text-center text-muted-foreground">
@@ -701,7 +699,6 @@ export default function SettingsPage() {
     </div>
   );
 
-  // Render the active section
   const renderSection = () => {
     switch (activeSection) {
       case 'profile': return renderProfileSection();
@@ -718,7 +715,6 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-full">
-      {/* Header */}
       <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-8 md:py-12">
         <div className="max-w-2xl mx-auto text-center space-y-2">
           <SettingsIcon className="w-8 h-8 text-accent mx-auto mb-2" />
@@ -735,13 +731,12 @@ export default function SettingsPage() {
         {renderSection()}
       </div>
 
-      {/* Delete Confirmation Dialog */}
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete All Data?</DialogTitle>
+            <DialogTitle>Clear Local Cache?</DialogTitle>
             <DialogDescription>
-              This will permanently delete all {entries.length} gratitude entries and reset your settings. This action cannot be undone.
+              This will clear locally cached data. Your {entries.length} cloud-synced entries will remain safe and will re-sync when you open the app.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -749,7 +744,7 @@ export default function SettingsPage() {
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleClearData}>
-              Delete Everything
+              Clear Cache
             </Button>
           </DialogFooter>
         </DialogContent>
