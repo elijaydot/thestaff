@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Play, Users, CheckCircle2, RotateCcw, Trophy, Share2, Copy, Clock, Calendar, Flame } from 'lucide-react';
+import { ArrowLeft, Play, Users, CheckCircle2, RotateCcw, Trophy, Share2, Copy, Clock, Calendar, Flame, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -11,7 +11,9 @@ import { GRATITUDE_CHALLENGES } from '@/data/challenges';
 import { useChallenges } from '@/hooks/useChallenges';
 import { useChallengeRooms, ChallengeRoom, RoomLeaderboardEntry } from '@/hooks/useChallengeRooms';
 import { CreateRoomDialog } from '@/components/challenges/CreateRoomDialog';
-import { useWebShare } from '@/hooks/useWebShare';
+import { useNativeShare } from '@/hooks/useNativeShare';
+import { ChallengeNotificationBell } from '@/components/challenges/ChallengeNotificationBell';
+
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -20,7 +22,7 @@ export default function ChallengeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { share } = useWebShare();
+  const { share: nativeShare } = useNativeShare();
   const { activeChallenges, startChallenge, completeDay } = useChallenges();
   const { myRooms, exploreRooms, createRoom, joinRoom, getLeaderboard } = useChallengeRooms();
 
@@ -67,9 +69,12 @@ export default function ChallengeDetailPage() {
       {/* Hero Header */}
       <header className="bg-gradient-to-b from-accent/10 via-accent/5 to-transparent px-4 pt-6 pb-8">
         <div className="max-w-2xl mx-auto">
-          <Button variant="ghost" size="sm" className="mb-4 -ml-2 gap-1.5 text-muted-foreground" onClick={() => navigate('/challenges')}>
-            <ArrowLeft className="w-4 h-4" /> Challenges
-          </Button>
+          <div className="flex items-center justify-between mb-4">
+            <Button variant="ghost" size="sm" className="-ml-2 gap-1.5 text-muted-foreground" onClick={() => navigate('/challenges')}>
+              <ArrowLeft className="w-4 h-4" /> Challenges
+            </Button>
+            <ChallengeNotificationBell />
+          </div>
 
           <div className="flex items-start gap-4">
             <span className="text-5xl">{challenge.icon}</span>
@@ -121,6 +126,17 @@ export default function ChallengeDetailPage() {
             )}
             <Button variant="outline" className="gap-2" onClick={() => setShowCreateRoom(true)}>
               <Users className="w-4 h-4" /> Start Group
+            </Button>
+            <Button variant="outline" className="gap-2" onClick={() => {
+              const deepLink = `${window.location.origin}/challenges/${challenge.id}`;
+              nativeShare({
+                title: challenge.title,
+                text: `Join me in the "${challenge.title}" gratitude challenge on The Staff! ${challenge.duration} days of ${challenge.theme.toLowerCase()}.`,
+                url: deepLink,
+                dialogTitle: 'Share Challenge',
+              });
+            }}>
+              <Share2 className="w-4 h-4" /> Share
             </Button>
           </div>
         </div>
@@ -202,7 +218,7 @@ export default function ChallengeDetailPage() {
                     loadingLb={loadingLb === room.id}
                     onLoadLeaderboard={() => handleLoadLeaderboard(room.id)}
                     onShare={async () => {
-                      await share({
+                      await nativeShare({
                         title: `Join "${room.name}" on The Staff`,
                         text: `Join my gratitude challenge! Code: ${room.inviteCode}`,
                         url: `${window.location.origin}/challenges?join=${room.inviteCode}`,
