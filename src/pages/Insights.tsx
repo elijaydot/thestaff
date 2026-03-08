@@ -135,11 +135,12 @@ export default function InsightsPage() {
  
              {/* Prayer Tab */}
              <TabsContent value="prayer" className="space-y-6 mt-0">
-               <div className="flex items-center gap-2 mb-4">
+               <div className="flex items-center gap-2 mb-2">
                  <HandHeart className="w-5 h-5 text-accent" />
                  <h2 className="font-display font-semibold text-lg">Prayer Journey</h2>
                </div>
-               
+
+               {/* Stats Summary */}
                <div className="grid grid-cols-2 gap-3">
                  <div className="parchment-bg rounded-xl border border-border/30 p-4 flex items-center justify-between">
                    <div>
@@ -150,38 +151,19 @@ export default function InsightsPage() {
                      <Clock className="w-5 h-5 text-accent" />
                    </div>
                  </div>
-                 
                  <div className="parchment-bg rounded-xl border border-border/30 p-4 flex items-center justify-between">
                    <div>
                      <p className="text-xs text-muted-foreground mb-1">Answered</p>
-                     <p className="text-2xl font-display font-bold text-green-500">{answeredCount}</p>
+                     <p className="text-2xl font-display font-bold text-green-600 dark:text-green-400">{answeredCount}</p>
                    </div>
                    <div className="h-10 w-10 rounded-full bg-green-500/10 flex items-center justify-center">
-                     <CheckCircle2 className="w-5 h-5 text-green-500" />
+                     <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
                    </div>
                  </div>
                </div>
- 
+
+               {/* Prayer Wall with filters, views, pagination */}
                <PrayerWall entries={entries} />
- 
-               {activeCount > 0 && (
-                 <div className="parchment-bg rounded-xl border border-border/30 p-4">
-                   <h3 className="font-medium text-sm mb-3">Recent Requests</h3>
-                   <div className="space-y-3">
-                     {prayerRequests
-                       .filter(e => !e.isAnswered)
-                       .slice(0, 3)
-                       .map(request => (
-                         <div key={request.id} className="pb-3 border-b border-border/30 last:border-0 last:pb-0">
-                           <p className="text-sm mb-1 line-clamp-2">"{request.content}"</p>
-                           <p className="text-xs text-muted-foreground">
-                             {new Date(request.date).toLocaleDateString()}
-                           </p>
-                         </div>
-                       ))}
-                   </div>
-                 </div>
-               )}
              </TabsContent>
  
              {/* Reports Tab */}
