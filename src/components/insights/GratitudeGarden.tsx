@@ -192,16 +192,26 @@ export function GratitudeGarden({ entries }: GratitudeGardenProps) {
   const recentEntries = useMemo(() => {
     return [...entries]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      .slice(0, 18)
+      .slice(0, 30)
       .reverse();
   }, [entries]);
 
-  // Randomized but stable positions for plants
-  const plantPositions = useMemo(() => {
-    return recentEntries.map((_, i) => {
-      const base = (i / Math.max(recentEntries.length - 1, 1)) * 85 + 5;
-      const jitter = ((i * 7 + 3) % 11 - 5) * 1.2;
-      return Math.max(3, Math.min(92, base + jitter));
+  // Place plants in two staggered rows: back (shorter/smaller) and front (taller)
+  const plantLayout = useMemo(() => {
+    return recentEntries.map((entry, i) => {
+      const isBackRow = i % 2 === 0;
+      const half = Math.ceil(recentEntries.length / 2);
+      const rowIndex = Math.floor(i / 2);
+      const rowTotal = isBackRow ? half : recentEntries.length - half;
+      const base = (rowIndex / Math.max(rowTotal - 1, 1)) * 82 + 6;
+      const jitter = ((i * 7 + 3) % 9 - 4) * 1.0;
+      return {
+        x: Math.max(3, Math.min(94, base + jitter)),
+        isBackRow,
+        // Back row plants are smaller, front row taller
+        sizeScale: isBackRow ? 0.6 : 1.0,
+        bottomOffset: isBackRow ? 20 : 0, // back row sits higher (further away)
+      };
     });
   }, [recentEntries]);
 
