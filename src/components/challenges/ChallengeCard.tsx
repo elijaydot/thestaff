@@ -124,7 +124,7 @@ export function ChallengeCard({
                 <Progress value={progress} className="h-1.5 flex-1" />
                 <span className="text-xs text-muted-foreground">{userChallenge!.completedDays}/{challenge.duration}</span>
                 {!todayDone && (
-                  <Button size="sm" className="h-7 text-xs gap-1" onClick={onCompleteDay}>
+                  <Button size="sm" className="h-7 text-xs gap-1" onClick={stop(onCompleteDay)}>
                     <CheckCircle2 className="w-3 h-3" /> Today
                   </Button>
                 )}
