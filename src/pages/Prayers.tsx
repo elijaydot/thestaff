@@ -144,7 +144,7 @@ export default function PrayersPage() {
                   "parchment-bg rounded-xl border p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5",
                   answered ? "border-green-500/30 bg-green-500/5" : "border-border/30"
                 )}
-                onClick={() => openEntry(prayer)}
+                onClick={() => openEntry(prayer, answered)}
               >
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center mb-3",
