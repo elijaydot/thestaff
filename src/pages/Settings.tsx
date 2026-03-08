@@ -87,9 +87,21 @@ const SETTINGS_CATEGORIES = [
   { id: 'about' as const, icon: Info, label: 'About', description: 'App info and support' },
 ];
 
-function SmartFeaturesToggle() {
-  const { isEnabled, toggle } = useSmartFeatures();
+function AIPrivacyButton() {
+  const { openConsent } = useSmartFeatures();
   return (
+    <button
+      onClick={openConsent}
+      className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
+    >
+      <span className="text-sm flex items-center gap-2">
+        <Sparkles className="w-4 h-4 text-muted-foreground" />
+        AI Privacy Notice
+      </span>
+      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+    </button>
+  );
+}
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
