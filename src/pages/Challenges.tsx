@@ -11,6 +11,7 @@ import { ChallengeCard } from '@/components/challenges/ChallengeCard';
 import { CreateRoomDialog } from '@/components/challenges/CreateRoomDialog';
 import { JoinByCodeDialog } from '@/components/challenges/JoinByCodeDialog';
 import { RoomCard } from '@/components/challenges/RoomCard';
+import { ChallengeNotificationBell } from '@/components/challenges/ChallengeNotificationBell';
 import { cn } from '@/lib/utils';
 
 type ViewMode = 'grid' | 'list' | 'compact';
