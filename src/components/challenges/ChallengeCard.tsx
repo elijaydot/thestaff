@@ -42,10 +42,10 @@ export function ChallengeCard({
   if (viewMode === 'compact') {
     return (
       <Card className={cn(
-        "transition-all",
+        "transition-all cursor-pointer hover:shadow-md",
         isActive && "border-accent/40 ring-1 ring-accent/20",
         isCompleted && "opacity-75"
-      )}>
+      )} onClick={goToDetail}>
         <div className="flex items-center gap-3 px-4 py-3">
           <span className="text-xl shrink-0">{challenge.icon}</span>
           <div className="flex-1 min-w-0">
