@@ -21,7 +21,7 @@ export default function ChallengeDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { share } = useWebShare();
+  const { share: nativeShare } = useNativeShare();
   const { activeChallenges, startChallenge, completeDay } = useChallenges();
   const { myRooms, exploreRooms, createRoom, joinRoom, getLeaderboard } = useChallengeRooms();
 
