@@ -210,7 +210,7 @@ export default function PrayersPage() {
             <PrayerCard
               key={prayer.id}
               prayer={prayer}
-              onOpen={() => openEntry(prayer)}
+              onOpen={() => openEntry(prayer, answered)}
               answered={answered}
             />
           ))}
