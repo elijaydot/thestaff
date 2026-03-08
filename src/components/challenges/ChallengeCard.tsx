@@ -132,7 +132,7 @@ export function ChallengeCard({
             )}
 
             {isCompleted && onRestart && (
-              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onRestart}>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={stop(onRestart)}>
                 <RotateCcw className="w-3 h-3" /> Restart
               </Button>
             )}
