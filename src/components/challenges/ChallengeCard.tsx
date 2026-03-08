@@ -68,7 +68,7 @@ export function ChallengeCard({
           </div>
           <div className="shrink-0">
             {isActive && !todayDone && (
-              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onCompleteDay}>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={stop(onCompleteDay)}>
                 <CheckCircle2 className="w-3 h-3" /> Complete
               </Button>
             )}
