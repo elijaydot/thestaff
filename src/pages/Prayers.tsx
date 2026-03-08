@@ -62,8 +62,11 @@ export default function PrayersPage() {
     });
   }, [answeredPrayers, searchQuery, sortOrder]);
 
-  const openEntry = (entry: GratitudeEntry) => {
+  const [modalAnswered, setModalAnswered] = useState(false);
+
+  const openEntry = (entry: GratitudeEntry, answered?: boolean) => {
     setSelectedEntry(entry);
+    setModalAnswered(!!answered);
     setModalOpen(true);
   };
 
@@ -141,7 +144,7 @@ export default function PrayersPage() {
                   "parchment-bg rounded-xl border p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5",
                   answered ? "border-green-500/30 bg-green-500/5" : "border-border/30"
                 )}
-                onClick={() => openEntry(prayer)}
+                onClick={() => openEntry(prayer, answered)}
               >
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center mb-3",
@@ -177,7 +180,7 @@ export default function PrayersPage() {
                   "flex items-center gap-3 p-3 rounded-lg transition-colors cursor-pointer hover:bg-muted/30",
                   answered && "bg-green-500/5"
                 )}
-                onClick={() => openEntry(prayer)}
+                onClick={() => openEntry(prayer, answered)}
               >
                 <div className={cn(
                   "w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0",
@@ -207,7 +210,7 @@ export default function PrayersPage() {
             <PrayerCard
               key={prayer.id}
               prayer={prayer}
-              onOpen={() => openEntry(prayer)}
+              onOpen={() => openEntry(prayer, answered)}
               answered={answered}
             />
           ))}
@@ -344,7 +347,24 @@ export default function PrayersPage() {
         entry={selectedEntry}
         open={modalOpen}
         onOpenChange={setModalOpen}
-        onDelete={handleDelete}
+        onDelete={modalAnswered ? undefined : handleDelete}
+        readOnly={modalAnswered}
+        extraActions={
+          !modalAnswered && selectedEntry ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1"
+              onClick={() => {
+                markPrayerAnswered(selectedEntry.id, true);
+                setModalOpen(false);
+              }}
+            >
+              <Check className="w-4 h-4" />
+              Mark Answered
+            </Button>
+          ) : undefined
+        }
       />
     </div>
   );

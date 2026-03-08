@@ -28,9 +28,11 @@ interface EntryDetailModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDelete?: (entry: GratitudeEntry) => void;
+  readOnly?: boolean;
+  extraActions?: React.ReactNode;
 }
 
-export function EntryDetailModal({ entry, open, onOpenChange, onDelete }: EntryDetailModalProps) {
+export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly, extraActions }: EntryDetailModalProps) {
   const { updateEntry } = useGratitude();
   const { toast } = useToast();
   
@@ -203,20 +205,26 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete }: EntryD
             </div>
           ) : (
             <div className="flex w-full items-center justify-between gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
-                onClick={() => onDelete?.(entry)}
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete
-              </Button>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={startEditing} className="gap-1">
-                  <Pencil className="w-4 h-4" />
-                  Edit
+              {!readOnly && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1"
+                  onClick={() => onDelete?.(entry)}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete
                 </Button>
+              )}
+              {readOnly && <div />}
+              <div className="flex gap-2">
+                {extraActions}
+                {!readOnly && (
+                  <Button variant="outline" size="sm" onClick={startEditing} className="gap-1">
+                    <Pencil className="w-4 h-4" />
+                    Edit
+                  </Button>
+                )}
                 <ShareEntryCard entry={entry} trigger={
                   <Button variant="default" size="sm" className="gap-1">
                     <Share2 className="w-4 h-4" />
