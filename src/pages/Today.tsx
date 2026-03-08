@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScriptureInput } from "@/components/ScriptureInput";
