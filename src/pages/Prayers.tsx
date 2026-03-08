@@ -62,8 +62,11 @@ export default function PrayersPage() {
     });
   }, [answeredPrayers, searchQuery, sortOrder]);
 
-  const openEntry = (entry: GratitudeEntry) => {
+  const [modalAnswered, setModalAnswered] = useState(false);
+
+  const openEntry = (entry: GratitudeEntry, answered?: boolean) => {
     setSelectedEntry(entry);
+    setModalAnswered(!!answered);
     setModalOpen(true);
   };
 
