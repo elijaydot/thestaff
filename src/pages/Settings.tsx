@@ -678,12 +678,6 @@ export default function SettingsPage() {
             <ExternalLink className="w-4 h-4 text-muted-foreground" />
           </a>
           <AIPrivacyButton />
-            <span className="text-sm flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-muted-foreground" />
-              AI Privacy Notice
-            </span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </button>
         </div>
 
         <p className="text-xs text-center text-muted-foreground">
