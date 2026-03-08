@@ -214,7 +214,7 @@ export default function ChallengeDetailPage() {
                     loadingLb={loadingLb === room.id}
                     onLoadLeaderboard={() => handleLoadLeaderboard(room.id)}
                     onShare={async () => {
-                      await share({
+                      await nativeShare({
                         title: `Join "${room.name}" on The Staff`,
                         text: `Join my gratitude challenge! Code: ${room.inviteCode}`,
                         url: `${window.location.origin}/challenges?join=${room.inviteCode}`,
