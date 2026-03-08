@@ -677,13 +677,7 @@ export default function SettingsPage() {
             </span>
             <ExternalLink className="w-4 h-4 text-muted-foreground" />
           </a>
-          <button
-            onClick={() => {
-              const { openConsent } = useSmartFeatures;
-              // Trigger via the SmartFeatures context
-            }}
-            className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
-          >
+          <AIPrivacyButton />
             <span className="text-sm flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-muted-foreground" />
               AI Privacy Notice
