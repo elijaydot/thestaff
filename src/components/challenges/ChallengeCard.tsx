@@ -155,10 +155,10 @@ export function ChallengeCard({
   // Grid view (default) — full card
   return (
     <Card className={cn(
-      "transition-all flex flex-col h-full",
+      "transition-all flex flex-col h-full cursor-pointer hover:shadow-md",
       isActive && "border-accent/40 ring-1 ring-accent/20",
       isCompleted && "opacity-75"
-    )}>
+    )} onClick={goToDetail}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
