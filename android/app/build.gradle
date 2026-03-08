@@ -1,14 +1,44 @@
 apply plugin: 'com.android.application'
 
+// Read version from version.properties for easy incrementing
+def versionPropsFile = file('version.properties')
+def versionMajor = 1
+def versionMinor = 0
+def versionPatch = 0
+def versionBuild = 1
+
+if (versionPropsFile.canRead()) {
+    def versionProps = new Properties()
+    versionProps.load(new FileInputStream(versionPropsFile))
+    versionMajor = versionProps['VERSION_MAJOR']?.toInteger() ?: 1
+    versionMinor = versionProps['VERSION_MINOR']?.toInteger() ?: 0
+    versionPatch = versionProps['VERSION_PATCH']?.toInteger() ?: 0
+    versionBuild = versionProps['VERSION_BUILD']?.toInteger() ?: 1
+}
+
 android {
-    namespace = "com.thestaff.app"
+    namespace = "com.thestaffjournal.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    
+    signingConfigs {
+        release {
+            // These values should be set via environment variables or local gradle.properties
+            // DO NOT commit your keystore credentials to version control
+            if (project.hasProperty('RELEASE_STORE_FILE')) {
+                storeFile file(RELEASE_STORE_FILE)
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
+        }
+    }
+    
     defaultConfig {
-        applicationId "com.thestaff.app"
+        applicationId "com.thestaffjournal.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode versionBuild
+        versionName "${versionMajor}.${versionMinor}.${versionPatch}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,8 +48,12 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
