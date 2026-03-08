@@ -160,7 +160,11 @@ serve(async (req) => {
 
     if (sendError) {
       console.error('Resend error:', sendError);
-      throw new Error(`Failed to send email: ${sendError.message}`);
+      const msg = sendError.message || '';
+      if (msg.includes('verify a domain') || msg.includes('testing emails')) {
+        throw new Error('Email delivery is being set up. Your letter has been saved as a draft and will be ready to send soon.');
+      }
+      throw new Error(`Failed to send email: ${msg}`);
     }
 
     // Mark as sent
