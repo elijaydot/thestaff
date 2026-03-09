@@ -110,14 +110,19 @@ Capture these screens for best conversion:
 
 ## Privacy Policy URL
 ```
-https://thestaff.lovable.app/privacy
+https://thestaffjournal.app/privacy
+```
+
+## Terms of Service URL
+```
+https://thestaffjournal.app/terms
 ```
 
 ---
 
 ## Contact Information
 - Support Email: [Your support email]
-- Website: https://thestaff.lovable.app
+- Website: https://thestaffjournal.app
 
 ---
 

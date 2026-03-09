@@ -216,6 +216,13 @@ function AppRoutesInner() {
           </Suspense>
         </div>
       } />
+      <Route path="/terms" element={
+        <div className="min-h-screen bg-background">
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Terms />
+          </Suspense>
+        </div>
+      } />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
