@@ -19,6 +19,27 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            
+            <!-- Deep Link: Auth email verification and OAuth redirects -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" 
+                      android:host="thestaff.lovable.app" 
+                      android:pathPrefix="/auth" />
+                <data android:scheme="https" 
+                      android:host="thestaff.lovable.app" 
+                      android:pathPrefix="/~oauth" />
+            </intent-filter>
+            
+            <!-- Custom URL scheme for deep links -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="thestaff" />
+            </intent-filter>
         </activity>
 
         <provider

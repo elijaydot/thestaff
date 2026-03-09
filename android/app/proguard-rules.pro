@@ -1,21 +1,71 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# THE STAFF - ProGuard Rules for Capacitor App
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# ======================================================
+# Capacitor Core - REQUIRED for native plugins
+# ======================================================
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keepclassmembers class * {
+    @com.getcapacitor.annotation.CapacitorMethod *;
+}
+-keep class com.thestaffjournal.app.MainActivity { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# ======================================================
+# WebView JavaScript Interface
+# ======================================================
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# ======================================================
+# Preserve stack traces for debugging
+# ======================================================
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# ======================================================
+# AndroidX & Google Services
+# ======================================================
+-keep class androidx.** { *; }
+-keep interface androidx.** { *; }
+-dontwarn androidx.**
+
+# ======================================================
+# Supabase / Kotlin Serialization (for API calls)
+# ======================================================
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keep class kotlinx.serialization.** { *; }
+-keep @kotlinx.serialization.Serializable class **
+
+# ======================================================
+# Preserve generic signatures for reflection
+# ======================================================
+-keepattributes Signature, Exception, *Annotation*
+
+# ======================================================
+# Keep native methods
+# ======================================================
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
+
+# ======================================================
+# Push Notifications (FCM)
+# ======================================================
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+
+# ======================================================
+# Camera & File Handling
+# ======================================================
+-keep class androidx.core.content.FileProvider { *; }
+
+# ======================================================
+# Prevent obfuscation of enum values (used in JS bridge)
+# ======================================================
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}

@@ -74,7 +74,7 @@ export default function Privacy() {
           <section>
             <h2 className="text-2xl font-semibold mb-4">Contact Us</h2>
             <p>
-              If you have questions about this privacy policy, please contact us through the app settings or support channels.
+              If you have questions about this privacy policy, please contact us at support@thestaff.app or through the app settings.
             </p>
           </section>
         </div>
