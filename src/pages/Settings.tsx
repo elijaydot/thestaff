@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { 
+import { Link } from "react-router-dom";
   Settings as SettingsIcon, 
   Bell, 
   Palette, 
