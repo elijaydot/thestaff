@@ -14,6 +14,9 @@ import { platform } from "@/lib/platform";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
+// Lazy load privacy page
+const Privacy = lazy(() => import("./pages/Privacy"));
+
 // Lazy load pages to enable code splitting
 // Primary pages loaded eagerly
 const TodayPage = lazy(() => import("./pages/Today"));
