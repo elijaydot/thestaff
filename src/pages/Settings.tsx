@@ -659,32 +659,28 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-1">
-          <a 
-            href="https://thestaffjournal.app/terms" 
-            target="_blank"
-            rel="noopener noreferrer"
+          <Link 
+            to="/terms"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
               <FileText className="w-4 h-4 text-muted-foreground" />
               Terms of Service
             </span>
-            <ExternalLink className="w-4 h-4 text-muted-foreground" />
-          </a>
-          <a 
-            href="https://thestaffjournal.app/privacy" 
-            target="_blank"
-            rel="noopener noreferrer"
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
+          <Link 
+            to="/privacy"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-muted-foreground" />
               Privacy Policy
             </span>
-            <ExternalLink className="w-4 h-4 text-muted-foreground" />
-          </a>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </Link>
           <a 
-            href="mailto:support@thestaffjournal.com" 
+            href="mailto:support@thestaff.app" 
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
