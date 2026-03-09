@@ -205,6 +205,13 @@ function AppRoutesInner() {
           </GratitudeProvider>
         </ProtectedRoute>
       } />
+      <Route path="/privacy" element={
+        <div className="min-h-screen bg-background">
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Privacy />
+          </Suspense>
+        </div>
+      } />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
