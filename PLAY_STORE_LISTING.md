@@ -110,12 +110,12 @@ Capture these screens for best conversion:
 
 ## Privacy Policy URL
 ```
-https://thestaffjournal.app/privacy
+https://thestaff.lovable.app/privacy
 ```
 
 ## Terms of Service URL
 ```
-https://thestaffjournal.app/terms
+https://thestaff.lovable.app/terms
 ```
 
 ---
