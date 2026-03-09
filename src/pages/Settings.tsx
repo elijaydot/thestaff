@@ -660,7 +660,7 @@ export default function SettingsPage() {
 
         <div className="space-y-1">
           <a 
-            href="https://thestaffjournal.com/terms" 
+            href="https://thestaffjournal.app/terms" 
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
@@ -672,7 +672,7 @@ export default function SettingsPage() {
             <ExternalLink className="w-4 h-4 text-muted-foreground" />
           </a>
           <a 
-            href="https://thestaffjournal.com/privacy" 
+            href="https://thestaffjournal.app/privacy" 
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
