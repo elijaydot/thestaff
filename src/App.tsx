@@ -14,8 +14,9 @@ import { platform } from "@/lib/platform";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
-// Lazy load privacy page
+// Lazy load privacy and terms pages
 const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
 
 // Lazy load pages to enable code splitting
 // Primary pages loaded eagerly
