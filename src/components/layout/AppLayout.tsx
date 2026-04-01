@@ -46,6 +46,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const { unreadCount } = useGratitudeLetters();
+  const { isAdmin } = useAdminAuth();
   const prevUnreadCount = useRef(unreadCount);
 
   // Play a sound when new letters are received
