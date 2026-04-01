@@ -34,6 +34,7 @@ const InsightsPage = lazy(() => import("./pages/Insights"));
 const LettersPage = lazy(() => import("./pages/Letters"));
 const ChallengesPage = lazy(() => import("./pages/Challenges"));
 const ChallengeDetailPage = lazy(() => import("./pages/ChallengeDetail"));
+const AdminPage = lazy(() => import("./pages/Admin"));
 
 const queryClient = new QueryClient();
 
