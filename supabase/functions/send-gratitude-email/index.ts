@@ -39,8 +39,8 @@ serve(async (req) => {
     // The 'from' email address for Resend.
     // IMPORTANT: This MUST be a verified domain in your Resend account.
     // You can also set this as an environment variable.
-    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'The Staff App <onboarding@resend.dev>';
-    if (fromEmail.includes('onboarding@resend.dev')) {
+    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'The Staff App <noreply@thestaffjournal.app>';
+    if (fromEmail.includes('noreply@thestaffjournal.app')) {
       console.warn("Using default 'from' email. Make sure to set RESEND_FROM_EMAIL with a verified domain.");
     }
 
