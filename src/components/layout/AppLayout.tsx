@@ -1,11 +1,11 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
 import staffLogoImage from "@/assets/staff-logo.png";
-
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 interface NavItem {
   path: string;
   label: string;
@@ -46,6 +46,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const { unreadCount } = useGratitudeLetters();
+  const { isAdmin } = useAdminAuth();
   const prevUnreadCount = useRef(unreadCount);
 
   // Play a sound when new letters are received
@@ -136,6 +137,23 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </li>
               );
             })}
+            {isAdmin && (
+              <li>
+                <Link
+                  to="/admin"
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
+                    "hover:bg-accent/10",
+                    location.pathname === "/admin"
+                      ? "bg-accent/20 text-accent font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Shield className="w-5 h-5" />
+                  <span className="font-body">Admin</span>
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
 

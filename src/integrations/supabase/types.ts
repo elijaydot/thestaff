@@ -289,6 +289,39 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          sent_by: string | null
+          target_user_id: string | null
+          title: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          sent_by?: string | null
+          target_user_id?: string | null
+          title: string
+          type?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          sent_by?: string | null
+          target_user_id?: string | null
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -423,6 +456,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_settings: {
         Row: {
           appearance: Json | null
@@ -453,6 +507,40 @@ export type Database = {
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      get_admin_dau: {
+        Args: { p_days?: number }
+        Returns: {
+          active_users: number
+          day: string
+        }[]
+      }
+      get_admin_entries_per_day: {
+        Args: { p_days?: number }
+        Returns: {
+          day: string
+          entry_count: number
+        }[]
+      }
+      get_admin_mau: {
+        Args: { p_months?: number }
+        Returns: {
+          active_users: number
+          month: string
+        }[]
+      }
+      get_admin_user_stats: { Args: never; Returns: Json }
+      get_admin_users_list: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          display_name: string
+          email: string
+          entry_count: number
+          last_entry_date: string
+          user_id: string
+        }[]
+      }
       get_challenge_room_by_invite_code: {
         Args: { p_invite_code: string }
         Returns: {
@@ -494,6 +582,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_challenge_room_member: {
         Args: { p_room_id: string }
         Returns: boolean
@@ -503,7 +598,7 @@ export type Database = {
       is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -630,6 +725,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
