@@ -137,6 +137,23 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </li>
               );
             })}
+            {isAdmin && (
+              <li>
+                <Link
+                  to="/admin"
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
+                    "hover:bg-accent/10",
+                    location.pathname === "/admin"
+                      ? "bg-accent/20 text-accent font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Shield className="w-5 h-5" />
+                  <span className="font-body">Admin</span>
+                </Link>
+              </li>
+            )}
           </ul>
         </nav>
 
