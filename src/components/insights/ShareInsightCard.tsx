@@ -101,19 +101,30 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
      const ctx = canvas.getContext("2d");
      if (!ctx) return;
  
-     const width = 800;
-     const padding = 50;
-     const colors = TYPE_COLORS[type] || TYPE_COLORS.weekly_summary;
-     
-     // Measure text to determine height
-     ctx.font = "18px Georgia, serif";
-     const textLines = wrapText(ctx, insight, width - padding * 2);
-     const lineHeight = 28;
-     const textHeight = textLines.length * lineHeight;
-     const height = Math.max(500, textHeight + 280);
-     
-     canvas.width = width;
-     canvas.height = height;
+    const width = 800;
+      const padding = 50;
+      const colors = TYPE_COLORS[type] || TYPE_COLORS.weekly_summary;
+      
+      // Measure text to determine height - use temp canvas for measurement
+      canvas.width = width;
+      canvas.height = 100;
+      ctx.font = "18px Georgia, serif";
+      const textLines = wrapText(ctx, insight, width - padding * 2);
+      const lineHeight = 28;
+      
+      // Calculate actual height needed for ALL text
+      let totalTextHeight = 0;
+      for (const line of textLines) {
+        totalTextHeight += line === '' ? lineHeight / 2 : lineHeight;
+      }
+      
+      const height = Math.max(500, totalTextHeight + 220);
+      
+      canvas.width = width;
+      canvas.height = height;
+      
+      // Re-set font after canvas resize (resets context)
+      ctx.font = "18px Georgia, serif";
  
      // Background gradient
      const gradient = ctx.createLinearGradient(0, 0, 0, height);
@@ -152,22 +163,15 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
      ctx.fillStyle = "#374151";
      ctx.textAlign = "left";
      
-     let y = 110;
-     const maxLines = Math.floor((height - 200) / lineHeight);
-     const displayLines = textLines.slice(0, maxLines);
-     
-     for (const line of displayLines) {
-       if (line === '') {
-         y += lineHeight / 2;
-       } else {
-         ctx.fillText(line, padding, y);
-         y += lineHeight;
-       }
-     }
-     
-     if (textLines.length > maxLines) {
-       ctx.fillText("...", padding, y);
-     }
+      let y = 110;
+      for (const line of textLines) {
+        if (line === '') {
+          y += lineHeight / 2;
+        } else {
+          ctx.fillText(line, padding, y);
+          y += lineHeight;
+        }
+      }
  
      // Load and draw logo
      try {
@@ -200,9 +204,15 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
        year: "numeric" 
      }), padding, height - 25);
  
-     const url = canvas.toDataURL("image/png");
-     setImageUrl(url);
-     setGenerating(false);
+      // Use blob for better quality and reliable download
+      canvas.toBlob((blob) => {
+        if (blob) {
+          if (imageUrl) URL.revokeObjectURL(imageUrl);
+          const url = URL.createObjectURL(blob);
+          setImageUrl(url);
+        }
+        setGenerating(false);
+      }, "image/png");
    };
  
   const handleDownload = () => {
@@ -215,27 +225,46 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
     toast({ title: "Image downloaded!" });
   };
  
-  const handleShare = async () => {
-    if (!imageUrl) return;
-    impact('medium');
-    
-    try {
-      const response = await fetch(imageUrl);
-      const blob = await response.blob();
-      const file = new File([blob], "insight.png", { type: "image/png" });
-      
-      if (navigator.share && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: "My AI Insight from The Staff",
-        });
-      } else {
-        handleDownload();
-      }
-    } catch (err) {
-      handleDownload();
-    }
-  };
+   const handleShare = async () => {
+     if (!imageUrl) return;
+     impact('medium');
+     
+     try {
+       const response = await fetch(imageUrl);
+       const blob = await response.blob();
+       const file = new File([blob], `the-staff-insight-${Date.now()}.png`, { type: "image/png" });
+       
+       if (navigator.share && navigator.canShare({ files: [file] })) {
+         await navigator.share({
+           files: [file],
+           title: "My AI Insight from The Staff",
+           text: "Check out my insight from The Staff Journal ✨",
+         });
+         toast({ title: "Shared successfully! ✨" });
+       } else if (navigator.share) {
+         await navigator.share({
+           title: "My AI Insight from The Staff",
+           text: "Check out my insight from The Staff Journal ✨",
+           url: "https://thestaff.lovable.app",
+         });
+         toast({ title: "Shared successfully! ✨" });
+       } else {
+         // Clipboard fallback
+         try {
+           await navigator.clipboard.write([
+             new ClipboardItem({ "image/png": blob }),
+           ]);
+           toast({ title: "Image copied to clipboard! 📋" });
+         } catch {
+           handleDownload();
+         }
+       }
+     } catch (err: any) {
+       if (err?.name !== 'AbortError') {
+         handleDownload();
+       }
+     }
+   };
  
    return (
      <Dialog open={open} onOpenChange={onOpenChange}>
