@@ -37,7 +37,7 @@ serve(async (req) => {
     const namedEmailRegex = /^.+<[^\s@]+@[^\s@]+\.[^\s@]+>$/;
     const fromEmail = (rawFrom && (emailRegex.test(rawFrom) || namedEmailRegex.test(rawFrom)))
       ? rawFrom
-      : 'The Staff Journal <onboarding@resend.dev>';
+      : 'The Staff Journal <noreply@thestaffjournal.app>';
 
     const { letterId } = await req.json()
     if (!letterId) throw new Error('Missing letterId in request body')
