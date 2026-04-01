@@ -1,11 +1,11 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
 import staffLogoImage from "@/assets/staff-logo.png";
-
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 interface NavItem {
   path: string;
   label: string;
