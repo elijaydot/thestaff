@@ -168,6 +168,14 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content */}
       <main className={cn("flex-1 pb-24 md:pb-0 overflow-y-auto", platform.isNative && "safe-area-top")}>
+        {/* Mobile top bar with notification bell */}
+        <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-30">
+          <Link to="/" className="flex items-center gap-2">
+            <img src={staffLogoImage} alt="THE STAFF" className="h-8 object-contain" />
+            <span className="font-display text-sm font-bold gold-text">THE STAFF</span>
+          </Link>
+          <GlobalNotificationBell />
+        </div>
         {children}
       </main>
 
