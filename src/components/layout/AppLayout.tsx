@@ -6,6 +6,7 @@ import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
 import staffLogoImage from "@/assets/staff-logo.png";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { GlobalNotificationBell } from "@/components/GlobalNotificationBell";
 interface NavItem {
   path: string;
   label: string;
