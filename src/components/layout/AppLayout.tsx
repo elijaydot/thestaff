@@ -95,7 +95,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     <div className="min-h-screen bg-background flex flex-col md:flex-row safe-area-x">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 border-r border-border bg-sidebar">
-        <div className="p-6 border-b border-border">
+        <div className="p-6 border-b border-border flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
             <img
               src={staffLogoImage}
@@ -107,6 +107,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               <p className="text-xs text-muted-foreground">Gratitude Journal</p>
             </div>
           </Link>
+          <GlobalNotificationBell />
         </div>
 
         <nav className="flex-1 p-4">
