@@ -37,6 +37,7 @@ interface UserRow {
   created_at: string;
   entry_count: number;
   last_entry_date: string | null;
+  user_role: string;
 }
 
 export function useAdminData() {
