@@ -539,6 +539,7 @@ export type Database = {
           entry_count: number
           last_entry_date: string
           user_id: string
+          user_role: string
         }[]
       }
       get_challenge_room_by_invite_code: {
