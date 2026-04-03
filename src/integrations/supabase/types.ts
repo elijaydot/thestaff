@@ -597,6 +597,13 @@ export type Database = {
       is_challenge_room_owner: { Args: { p_room_id: string }; Returns: boolean }
       is_group_member: { Args: { group_uuid: string }; Returns: boolean }
       is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
+      search_profiles_for_letters: {
+        Args: { p_exclude_user_id: string; p_query: string }
+        Returns: {
+          display_name: string
+          id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
