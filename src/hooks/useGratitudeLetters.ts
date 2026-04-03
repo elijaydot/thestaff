@@ -131,7 +131,7 @@ export function useGratitudeLetters() {
         id: data.id,
         recipientName: data.recipient_name,
         content: data.content,
-        subject: (data as any).subject || 'A Letter of Gratitude',
+        subject: data.subject || 'A Letter of Gratitude',
         isSent: data.is_sent,
         createdAt: data.created_at,
         updatedAt: data.updated_at,

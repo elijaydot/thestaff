@@ -51,12 +51,12 @@ export default function LettersPage() {
 
       setIsSearching(true);
       try {
-        // Search by display name
+        // Search by display name using secure RPC function
         const { data: users, error } = await supabase
-          .from('profiles')
-          .select('id, display_name')
-          .ilike('display_name', `%${searchQuery}%`)
-          .limit(5);
+          .rpc('search_profiles_for_letters', {
+            p_query: searchQuery.trim(),
+            p_exclude_user_id: user?.id || '',
+          });
         
         if (error) throw error;
 
