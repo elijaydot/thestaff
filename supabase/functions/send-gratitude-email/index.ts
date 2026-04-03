@@ -29,15 +29,9 @@ serve(async (req) => {
   }
 
   try {
-    checkEnvVars(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY']);
+    checkEnvVars(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL']);
 
-    const rawFrom = (Deno.env.get('RESEND_FROM_EMAIL') || '').trim();
-    // Validate the from field: must be "email@example.com" or "Name <email@example.com>"
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const namedEmailRegex = /^.+<[^\s@]+@[^\s@]+\.[^\s@]+>$/;
-    const fromEmail = (rawFrom && (emailRegex.test(rawFrom) || namedEmailRegex.test(rawFrom)))
-      ? rawFrom
-      : 'The Staff Journal <noreply@thestaffjournal.app>';
+    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL')!.trim();
 
     const { letterId } = await req.json()
     if (!letterId) throw new Error('Missing letterId in request body')
