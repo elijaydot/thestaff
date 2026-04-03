@@ -14,6 +14,121 @@ export type Database = {
   }
   public: {
     Tables: {
+      challenge_notifications: {
+        Row: {
+          actor_id: string
+          actor_name: string | null
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          room_id: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          actor_id: string
+          actor_name?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          room_id: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string
+          actor_name?: string | null
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          room_id?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_notifications_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenge_room_members: {
+        Row: {
+          id: string
+          joined_at: string
+          room_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "challenge_room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      challenge_rooms: {
+        Row: {
+          challenge_id: string
+          created_at: string
+          description: string | null
+          id: string
+          invite_code: string | null
+          is_public: boolean
+          max_members: number | null
+          name: string
+          owner_id: string
+          started_at: string
+          updated_at: string
+        }
+        Insert: {
+          challenge_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string | null
+          is_public?: boolean
+          max_members?: number | null
+          name: string
+          owner_id: string
+          started_at?: string
+          updated_at?: string
+        }
+        Update: {
+          challenge_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          invite_code?: string | null
+          is_public?: boolean
+          max_members?: number | null
+          name?: string
+          owner_id?: string
+          started_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       gratitude_entries: {
         Row: {
           audio_url: string | null
@@ -70,6 +185,7 @@ export type Database = {
           recipient_user_id: string | null
           sender_name: string | null
           sent_at: string | null
+          subject: string | null
           updated_at: string
           user_id: string
         }
@@ -83,6 +199,7 @@ export type Database = {
           recipient_user_id?: string | null
           sender_name?: string | null
           sent_at?: string | null
+          subject?: string | null
           updated_at?: string
           user_id: string
         }
@@ -96,6 +213,7 @@ export type Database = {
           recipient_user_id?: string | null
           sender_name?: string | null
           sent_at?: string | null
+          subject?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -171,6 +289,39 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          id: string
+          is_read: boolean
+          message: string
+          sent_by: string | null
+          target_user_id: string | null
+          title: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message: string
+          sent_by?: string | null
+          target_user_id?: string | null
+          title: string
+          type?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_read?: boolean
+          message?: string
+          sent_by?: string | null
+          target_user_id?: string | null
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -242,6 +393,7 @@ export type Database = {
           id: string
           is_completed: boolean
           last_completed_date: string | null
+          room_id: string | null
           started_at: string
           user_id: string
         }
@@ -252,6 +404,7 @@ export type Database = {
           id?: string
           is_completed?: boolean
           last_completed_date?: string | null
+          room_id?: string | null
           started_at?: string
           user_id: string
         }
@@ -262,10 +415,19 @@ export type Database = {
           id?: string
           is_completed?: boolean
           last_completed_date?: string | null
+          room_id?: string | null
           started_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_challenges_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_custom_categories: {
         Row: {
@@ -290,6 +452,27 @@ export type Database = {
           icon?: string
           id?: string
           name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
         Relationships: []
@@ -324,6 +507,62 @@ export type Database = {
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      get_admin_dau: {
+        Args: { p_days?: number }
+        Returns: {
+          active_users: number
+          day: string
+        }[]
+      }
+      get_admin_entries_per_day: {
+        Args: { p_days?: number }
+        Returns: {
+          day: string
+          entry_count: number
+        }[]
+      }
+      get_admin_mau: {
+        Args: { p_months?: number }
+        Returns: {
+          active_users: number
+          month: string
+        }[]
+      }
+      get_admin_user_stats: { Args: never; Returns: Json }
+      get_admin_users_list: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          display_name: string
+          email: string
+          entry_count: number
+          last_entry_date: string
+          user_id: string
+          user_role: string
+        }[]
+      }
+      get_challenge_room_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: {
+          challenge_id: string
+          id: string
+          member_count: number
+          name: string
+          owner_display_name: string
+        }[]
+      }
+      get_challenge_room_leaderboard: {
+        Args: { p_room_id: string }
+        Returns: {
+          avatar_url: string
+          completed_days: number
+          display_name: string
+          is_completed: boolean
+          last_completed_date: string
+          user_id: string
+        }[]
+      }
       get_group_by_invite_code: {
         Args: { p_invite_code: string }
         Returns: {
@@ -344,11 +583,23 @@ export type Database = {
           user_id: string
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_challenge_room_member: {
+        Args: { p_room_id: string }
+        Returns: boolean
+      }
+      is_challenge_room_owner: { Args: { p_room_id: string }; Returns: boolean }
       is_group_member: { Args: { group_uuid: string }; Returns: boolean }
       is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -475,6 +726,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const
