@@ -34,15 +34,10 @@ serve(async (req) => {
 
   try {
     // 0. Check for required environment variables
-    checkEnvVars(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY']);
+    checkEnvVars(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL']);
 
-    // The 'from' email address for Resend.
-    // IMPORTANT: This MUST be a verified domain in your Resend account.
-    // You can also set this as an environment variable.
-    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL') || 'The Staff App <noreply@thestaffjournal.app>';
-    if (fromEmail.includes('noreply@thestaffjournal.app')) {
-      console.warn("Using default 'from' email. Make sure to set RESEND_FROM_EMAIL with a verified domain.");
-    }
+    const fromEmail = Deno.env.get('RESEND_FROM_EMAIL')!.trim();
+    console.log(`Using sender: ${fromEmail}`);
 
     const { letterId } = await req.json()
 
