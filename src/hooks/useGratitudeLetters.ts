@@ -86,7 +86,7 @@ export function useGratitudeLetters() {
       recipientEmail: isReceivedTab ? undefined : l.recipient_email,
       recipientUserId: l.recipient_user_id,
       content: l.content,
-      subject: (l as any).subject || 'A Letter of Gratitude',
+      subject: l.subject || 'A Letter of Gratitude',
       isSent: l.is_sent,
       createdAt: l.created_at,
       updatedAt: l.updated_at,
