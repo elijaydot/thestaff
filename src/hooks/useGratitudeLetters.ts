@@ -105,9 +105,7 @@ export function useGratitudeLetters() {
   }) => {
     if (!user) return null;
 
-    const senderName = user.user_metadata.full_name || user.email;
-
-    let finalRecipientUserId = letterData.recipientUserId;
+    const senderName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email;
 
     const { data, error } = await supabase
       .from('gratitude_letters')
@@ -115,11 +113,11 @@ export function useGratitudeLetters() {
         user_id: user.id, 
         recipient_name: letterData.recipientName, 
         content: letterData.content,
-        recipient_email: letterData.recipientEmail,
-        recipient_user_id: finalRecipientUserId,
+        recipient_email: letterData.recipientEmail || null,
+        recipient_user_id: letterData.recipientUserId || null,
         sender_name: senderName,
         subject: letterData.subject || 'A Letter of Gratitude',
-      } as any)
+      })
       .select()
       .single();
 
