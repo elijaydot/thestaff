@@ -115,7 +115,7 @@ export default function LettersPage() {
 
   const handleSubmit = async () => {
     if (!selectedRecipient || !content.trim() || !user) return;
-    
+    if (content.trim().length < 10) return;
     setIsSubmitting(true);
 
     const newLetter = await addLetter({
