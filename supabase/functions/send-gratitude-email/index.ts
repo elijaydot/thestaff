@@ -32,6 +32,7 @@ serve(async (req) => {
     checkEnvVars(['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'RESEND_FROM_EMAIL']);
 
     const fromEmail = Deno.env.get('RESEND_FROM_EMAIL')!.trim();
+    console.log('RESEND_FROM_EMAIL value:', JSON.stringify(fromEmail));
 
     const { letterId } = await req.json()
     if (!letterId) throw new Error('Missing letterId in request body')
