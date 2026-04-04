@@ -347,7 +347,7 @@ export default function LettersPage() {
 
                 <Button
                   onClick={handleSubmit}
-                  disabled={!selectedRecipient || !content.trim() || isSubmitting}
+                  disabled={!selectedRecipient || !content.trim() || content.trim().length < 10 || isSubmitting}
                   className="w-full gap-2"
                 >
                   {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
