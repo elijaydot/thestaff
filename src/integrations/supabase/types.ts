@@ -507,6 +507,13 @@ export type Database = {
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
+      get_admin_category_usage: {
+        Args: { p_limit?: number }
+        Returns: {
+          category: string
+          usage_count: number
+        }[]
+      }
       get_admin_dau: {
         Args: { p_days?: number }
         Returns: {
@@ -521,11 +528,48 @@ export type Database = {
           entry_count: number
         }[]
       }
+      get_admin_feature_usage: {
+        Args: never
+        Returns: {
+          feature: string
+          usage_count: number
+        }[]
+      }
       get_admin_mau: {
         Args: { p_months?: number }
         Returns: {
           active_users: number
           month: string
+        }[]
+      }
+      get_admin_top_challenges: {
+        Args: { p_limit?: number }
+        Returns: {
+          challenge_id: string
+          member_count: number
+          owner_name: string
+          room_id: string
+          room_name: string
+        }[]
+      }
+      get_admin_top_groups: {
+        Args: { p_limit?: number }
+        Returns: {
+          group_id: string
+          group_name: string
+          member_count: number
+          owner_name: string
+          total_entries: number
+        }[]
+      }
+      get_admin_top_streaks: {
+        Args: { p_limit?: number }
+        Returns: {
+          avatar_url: string
+          current_streak: number
+          display_name: string
+          total_entries: number
+          user_id: string
         }[]
       }
       get_admin_user_stats: { Args: never; Returns: Json }
