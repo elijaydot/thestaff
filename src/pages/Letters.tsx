@@ -318,10 +318,13 @@ export default function LettersPage() {
                   <label className="text-sm font-medium mb-1.5 block">Subject:</label>
                   <Input
                     value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
+                    onChange={(e) => setSubject(e.target.value.slice(0, 120))}
                     placeholder="A Letter of Gratitude"
                     maxLength={120}
                   />
+                  <p className="text-xs text-muted-foreground mt-1 text-right">
+                    {subject.length}/120
+                  </p>
                 </div>
 
                 {/* Letter Content */}
@@ -329,12 +332,16 @@ export default function LettersPage() {
                   <label className="text-sm font-medium mb-1.5 block">Your letter:</label>
                   <Textarea
                     value={content}
-                    onChange={(e) => setContent(e.target.value)}
+                    onChange={(e) => setContent(e.target.value.slice(0, 5000))}
                     placeholder="Dear friend, I want you to know how grateful I am for..."
                     className="min-h-[180px] resize-none font-serif leading-relaxed"
+                    maxLength={5000}
                   />
-                  <p className="text-xs text-muted-foreground mt-1 text-right">
-                    {content.length} characters
+                  <p className={cn(
+                    "text-xs mt-1 text-right",
+                    content.length > 4500 ? "text-destructive" : "text-muted-foreground"
+                  )}>
+                    {content.length}/5,000 characters
                   </p>
                 </div>
 
