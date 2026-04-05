@@ -28,7 +28,7 @@ const TAB_ROLLOVER: Record<TimeView, boolean> = {
   weekly: true,
   monthly: true,
   yearly: true,
-  all: false,
+  all: true,
 };
 
 interface MetricCardProps {
