@@ -26,7 +26,7 @@ export function useGlobalNotifications() {
     if (!user) return;
     setLoading(true);
 
-    const [challengeRes, broadcastRes, lettersRes] = await Promise.all([
+    const [challengeRes, broadcastRes, lettersRes, broadcastReadsRes] = await Promise.all([
       supabase
         .from('challenge_notifications')
         .select('id, type, message, is_read, created_at, actor_name, room_id')
@@ -34,7 +34,7 @@ export function useGlobalNotifications() {
         .limit(30),
       supabase
         .from('notifications')
-        .select('id, title, message, type, is_read, created_at')
+        .select('id, title, message, type, is_read, created_at, target_user_id')
         .order('created_at', { ascending: false })
         .limit(20),
       supabase
@@ -44,7 +44,12 @@ export function useGlobalNotifications() {
         .eq('is_sent', true)
         .order('created_at', { ascending: false })
         .limit(10),
+      supabase
+        .from('notification_reads' as any)
+        .select('notification_id')
     ]);
+
+    const broadcastReadIds = new Set((broadcastReadsRes.data || []).map((r: any) => r.notification_id));
 
     const items: GlobalNotification[] = [];
 
@@ -62,13 +67,15 @@ export function useGlobalNotifications() {
     });
 
     (broadcastRes.data || []).forEach(n => {
+      const isBroadcast = !(n as any).target_user_id;
+      const isRead = isBroadcast ? broadcastReadIds.has(n.id) : n.is_read;
       items.push({
         id: `broadcast-${n.id}`,
         source: 'broadcast',
         type: n.type,
         title: n.title,
         message: n.message,
-        isRead: n.is_read,
+        isRead: isRead,
         createdAt: n.created_at,
       });
     });
@@ -169,7 +176,22 @@ export function useGlobalNotifications() {
       await supabase.from('challenge_notifications').update({ is_read: true } as any).eq('id', dbId);
     } else if (notifId.startsWith('broadcast-')) {
       const dbId = notifId.replace('broadcast-', '');
-      await supabase.from('notifications').update({ is_read: true }).eq('id', dbId);
+      // For broadcasts (target_user_id IS NULL), use notification_reads table
+      // For targeted notifications, update directly
+      const { data: notif } = await supabase
+        .from('notifications')
+        .select('target_user_id')
+        .eq('id', dbId)
+        .single();
+      
+      if (notif && notif.target_user_id) {
+        await supabase.from('notifications').update({ is_read: true }).eq('id', dbId);
+      } else {
+        await supabase.from('notification_reads' as any).insert({
+          notification_id: dbId,
+          user_id: user!.id,
+        } as any);
+      }
     }
   }, []);
 
@@ -177,10 +199,22 @@ export function useGlobalNotifications() {
     if (!user) return;
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
 
-    await Promise.all([
-      supabase.from('challenge_notifications').update({ is_read: true } as any).eq('is_read', false),
-      supabase.from('notifications').update({ is_read: true }).eq('is_read', false),
-    ]);
+    // Mark targeted notifications as read directly
+    await supabase.from('challenge_notifications').update({ is_read: true } as any).eq('is_read', false);
+    await supabase.from('notifications').update({ is_read: true }).eq('is_read', false).not('target_user_id', 'is', null);
+
+    // Mark broadcast notifications as read via notification_reads
+    const unreadBroadcasts = notifications
+      .filter(n => n.source === 'broadcast' && !n.isRead)
+      .map(n => n.id.replace('broadcast-', ''));
+    
+    if (unreadBroadcasts.length > 0) {
+      const inserts = unreadBroadcasts.map(nId => ({
+        notification_id: nId,
+        user_id: user!.id,
+      }));
+      await supabase.from('notification_reads' as any).upsert(inserts as any);
+    }
   }, [user]);
 
   const clearAll = useCallback(async () => {

@@ -246,18 +246,44 @@ export function useChallengeRooms() {
   }, []);
 
   const joinByInviteCode = useCallback(async (code: string) => {
-    const { data, error } = await supabase.rpc('get_challenge_room_by_invite_code', {
+    // First look up the room to get challenge_id
+    const { data: lookupData, error: lookupError } = await supabase.rpc('get_challenge_room_by_invite_code', {
       p_invite_code: code,
     });
 
-    if (error || !data || (data as any[]).length === 0) {
+    if (lookupError || !lookupData || (lookupData as any[]).length === 0) {
       toast({ title: 'Invalid invite code', variant: 'destructive' });
       return false;
     }
 
-    const room = (data as any[])[0];
-    return joinRoom(room.id, room.challenge_id);
-  }, [joinRoom, toast]);
+    const room = (lookupData as any[])[0];
+
+    // Use the secure RPC to join (handles private rooms server-side)
+    const { error } = await supabase.rpc('join_challenge_room_by_invite' as any, {
+      p_invite_code: code,
+      p_challenge_id: room.challenge_id,
+    });
+
+    if (error) {
+      toast({ title: 'Error joining', description: error.message, variant: 'destructive' });
+      return false;
+    }
+
+    toast({ title: 'Joined challenge! 🙌' });
+    await fetchRooms();
+
+    // Fire-and-forget email notification
+    const profile = await supabase.from('profiles').select('display_name').eq('id', user!.id).single();
+    const challengeData = GRATITUDE_CHALLENGES.find(c => c.id === room.challenge_id);
+    sendChallengeEmailNotification({
+      roomId: room.id,
+      eventType: 'member_joined',
+      actorName: profile.data?.display_name || undefined,
+      challengeTitle: challengeData?.title,
+    });
+
+    return true;
+  }, [user, toast, fetchRooms]);
 
   return {
     myRooms,
