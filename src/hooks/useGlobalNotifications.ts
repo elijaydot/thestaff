@@ -176,7 +176,22 @@ export function useGlobalNotifications() {
       await supabase.from('challenge_notifications').update({ is_read: true } as any).eq('id', dbId);
     } else if (notifId.startsWith('broadcast-')) {
       const dbId = notifId.replace('broadcast-', '');
-      await supabase.from('notifications').update({ is_read: true }).eq('id', dbId);
+      // For broadcasts (target_user_id IS NULL), use notification_reads table
+      // For targeted notifications, update directly
+      const { data: notif } = await supabase
+        .from('notifications')
+        .select('target_user_id')
+        .eq('id', dbId)
+        .single();
+      
+      if (notif && notif.target_user_id) {
+        await supabase.from('notifications').update({ is_read: true }).eq('id', dbId);
+      } else {
+        await supabase.from('notification_reads' as any).insert({
+          notification_id: dbId,
+          user_id: user!.id,
+        } as any);
+      }
     }
   }, []);
 
