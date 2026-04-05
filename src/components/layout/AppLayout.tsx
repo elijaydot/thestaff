@@ -124,7 +124,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                       "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
                       "hover:bg-accent/10",
                       isActive
-                        ? "bg-accent/20 text-accent font-medium"
+              ? "bg-accent/20 text-foreground font-medium"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
