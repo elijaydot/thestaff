@@ -44,8 +44,8 @@ html {
     --muted-foreground: 25 20% 38%;
 
     /* Gold accent for gratitude marks */
-    --accent: 38 70% 50%;
-    --accent-foreground: 25 30% 15%;
+    --accent: 38 70% 42%;
+    --accent-foreground: 25 30% 10%;
 
     --destructive: 0 65% 50%;
     --destructive-foreground: 36 33% 97%;
