@@ -177,7 +177,7 @@ export default function EntriesPage() {
   const playShieldSound = () => {
     const audio = new Audio('/sounds/shield.mp3');
     audio.volume = 0.5;
-    audio.play().catch(e => console.log("Audio play failed", e));
+    audio.play().catch(() => { /* Audio blocked */ });
     
     setShowShieldAnimation(true);
     setTimeout(() => setShowShieldAnimation(false), 2000);

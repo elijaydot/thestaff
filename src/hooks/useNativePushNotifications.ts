@@ -66,7 +66,7 @@ export function useNativePushNotifications() {
 
         // Listen for registration token
         PushNotifications.addListener('registration', (token) => {
-          console.log('Push registration token:', token.value);
+          // Push registration token received
           setState((s) => ({
             ...s,
             permission: 'granted',
@@ -83,7 +83,7 @@ export function useNativePushNotifications() {
 
         // Listen for incoming notifications
         PushNotifications.addListener('pushNotificationReceived', (notification) => {
-          console.log('Push notification received:', notification);
+          // Push notification received
           toast({
             title: notification.title || 'THE STAFF',
             description: notification.body || '',
@@ -92,7 +92,7 @@ export function useNativePushNotifications() {
 
         // Listen for notification taps
         PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-          console.log('Push notification action:', notification);
+          // Push notification action performed
           // Navigate to relevant page based on notification data
           window.location.href = '/';
         });

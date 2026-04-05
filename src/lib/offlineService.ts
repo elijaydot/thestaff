@@ -65,7 +65,7 @@ export class OfflineService {
 
     request.onsuccess = () => {
       this.db = request.result;
-      console.log('IndexedDB initialized successfully');
+      // IndexedDB initialized
     };
 
     request.onupgradeneeded = (event) => {
@@ -96,13 +96,13 @@ export class OfflineService {
   private setupOnlineListeners(): void {
     window.addEventListener('online', () => {
       this.isOnline = true;
-      console.log('Online - starting sync');
+      // Online - starting sync
       this.processSyncQueue();
     });
 
     window.addEventListener('offline', () => {
       this.isOnline = false;
-      console.log('Offline - operations queued');
+      // Offline - operations queued
     });
   }
 
@@ -308,7 +308,7 @@ export class OfflineService {
 
     try {
       const operations = await this.getQueuedOperations();
-      console.log(`Processing ${operations.length} queued operations`);
+      // Processing queued operations
 
       for (const op of operations) {
         try {

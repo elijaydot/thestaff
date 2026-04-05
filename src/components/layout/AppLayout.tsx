@@ -59,7 +59,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       audio.play().catch(error => {
         // Autoplay is often blocked by browsers until a user interaction.
         // This is expected behavior.
-        console.log('Notification sound was blocked by the browser:', error);
+        // Autoplay blocked — expected on first visit
       });
     }
     // Update the ref to the current count for the next check
@@ -104,7 +104,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             />
             <div>
               <h1 className="font-display text-lg font-bold gold-text">THE STAFF</h1>
-              <p className="text-xs text-muted-foreground">Gratitude Journal</p>
+              <p className="text-xs text-foreground/60">Gratitude Journal</p>
             </div>
           </Link>
           <GlobalNotificationBell />
@@ -124,12 +124,12 @@ export function AppLayout({ children }: AppLayoutProps) {
                       "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
                       "hover:bg-accent/10",
                       isActive
-                        ? "bg-accent/20 text-accent font-medium"
+              ? "bg-accent/20 text-foreground font-medium"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Icon className="w-5 h-5" />
-                    <span className="font-body">{item.label}</span>
+                    <span className="font-body text-sm">{item.label}</span>
                     {item.label === "Letters" && unreadCount > 0 && (
                       <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
                         {unreadCount}
@@ -160,7 +160,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
         <div className="p-4 border-t border-border">
-          <p className="text-xs text-muted-foreground text-center italic">
+          <p className="text-xs text-foreground/60 text-center italic">
             "Your rod and your staff, they comfort me."
           </p>
         </div>

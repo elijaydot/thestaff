@@ -186,7 +186,7 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
        const logoSize = 40;
        ctx.drawImage(logo, width - padding - logoSize, height - 70, logoSize, logoSize);
      } catch (e) {
-       console.log("Logo load failed");
+       // Logo load failed — non-critical
      }
  
      // Branding text
