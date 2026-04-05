@@ -83,7 +83,7 @@ export function useNativePushNotifications() {
 
         // Listen for incoming notifications
         PushNotifications.addListener('pushNotificationReceived', (notification) => {
-          console.log('Push notification received:', notification);
+          // Push notification received
           toast({
             title: notification.title || 'THE STAFF',
             description: notification.body || '',
