@@ -160,7 +160,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
         <div className="p-4 border-t border-border">
-          <p className="text-xs text-muted-foreground text-center italic">
+          <p className="text-xs text-foreground/60 text-center italic">
             "Your rod and your staff, they comfort me."
           </p>
         </div>
