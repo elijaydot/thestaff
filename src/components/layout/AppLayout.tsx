@@ -59,7 +59,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       audio.play().catch(error => {
         // Autoplay is often blocked by browsers until a user interaction.
         // This is expected behavior.
-        console.log('Notification sound was blocked by the browser:', error);
+        // Autoplay blocked — expected on first visit
       });
     }
     // Update the ref to the current count for the next check
