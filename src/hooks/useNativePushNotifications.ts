@@ -92,7 +92,7 @@ export function useNativePushNotifications() {
 
         // Listen for notification taps
         PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-          console.log('Push notification action:', notification);
+          // Push notification action performed
           // Navigate to relevant page based on notification data
           window.location.href = '/';
         });

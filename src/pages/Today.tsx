@@ -171,7 +171,7 @@ export default function TodayPage() {
   const playCarvingSound = () => {
     const audio = new Audio('/sounds/carving.mp3');
     audio.volume = 0.6;
-    audio.play().catch(e => console.log("Audio play failed", e));
+    audio.play().catch(() => { /* Audio blocked */ });
   };
 
   const handleSubmit = async () => {

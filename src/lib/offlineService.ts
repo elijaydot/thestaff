@@ -308,7 +308,7 @@ export class OfflineService {
 
     try {
       const operations = await this.getQueuedOperations();
-      console.log(`Processing ${operations.length} queued operations`);
+      // Processing queued operations
 
       for (const op of operations) {
         try {

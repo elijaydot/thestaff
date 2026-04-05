@@ -41,7 +41,7 @@ export function usePushNotifications() {
           try {
             await navigator.serviceWorker.register('/sw.js');
           } catch (swError) {
-            console.log('Service worker not registered:', swError);
+            // SW not registered — non-critical
           }
         }
         

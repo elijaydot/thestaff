@@ -260,7 +260,7 @@ export default function AuthPage() {
       </div>
 
       {/* Scripture Quote */}
-      <p className="mt-8 text-sm text-muted-foreground text-center italic max-w-sm">
+      <p className="mt-8 text-sm text-foreground/60 text-center italic max-w-sm">
         "Enter his gates with thanksgiving and his courts with praise."
         <br />
         — Psalm 100:4
