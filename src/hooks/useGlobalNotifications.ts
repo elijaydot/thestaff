@@ -199,10 +199,22 @@ export function useGlobalNotifications() {
     if (!user) return;
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
 
-    await Promise.all([
-      supabase.from('challenge_notifications').update({ is_read: true } as any).eq('is_read', false),
-      supabase.from('notifications').update({ is_read: true }).eq('is_read', false),
-    ]);
+    // Mark targeted notifications as read directly
+    await supabase.from('challenge_notifications').update({ is_read: true } as any).eq('is_read', false);
+    await supabase.from('notifications').update({ is_read: true }).eq('is_read', false).not('target_user_id', 'is', null);
+
+    // Mark broadcast notifications as read via notification_reads
+    const unreadBroadcasts = notifications
+      .filter(n => n.source === 'broadcast' && !n.isRead)
+      .map(n => n.id.replace('broadcast-', ''));
+    
+    if (unreadBroadcasts.length > 0) {
+      const inserts = unreadBroadcasts.map(nId => ({
+        notification_id: nId,
+        user_id: user!.id,
+      }));
+      await supabase.from('notification_reads' as any).upsert(inserts as any);
+    }
   }, [user]);
 
   const clearAll = useCallback(async () => {
