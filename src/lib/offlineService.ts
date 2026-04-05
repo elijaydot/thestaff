@@ -102,7 +102,7 @@ export class OfflineService {
 
     window.addEventListener('offline', () => {
       this.isOnline = false;
-      console.log('Offline - operations queued');
+      // Offline - operations queued
     });
   }
 
