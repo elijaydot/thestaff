@@ -66,7 +66,7 @@ export function useNativePushNotifications() {
 
         // Listen for registration token
         PushNotifications.addListener('registration', (token) => {
-          console.log('Push registration token:', token.value);
+          // Push registration token received
           setState((s) => ({
             ...s,
             permission: 'granted',
