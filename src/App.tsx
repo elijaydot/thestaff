@@ -8,9 +8,10 @@ import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { SmartFeaturesProvider } from "@/contexts/SmartFeaturesContext";
 import { SmartFeaturesConsent } from "@/components/SmartFeaturesConsent";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { platform } from "@/lib/platform";
+import { SplashScreen } from "@/components/SplashScreen";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
