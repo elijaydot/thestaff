@@ -26,7 +26,7 @@ export function useGlobalNotifications() {
     if (!user) return;
     setLoading(true);
 
-    const [challengeRes, broadcastRes, lettersRes] = await Promise.all([
+    const [challengeRes, broadcastRes, lettersRes, broadcastReadsRes] = await Promise.all([
       supabase
         .from('challenge_notifications')
         .select('id, type, message, is_read, created_at, actor_name, room_id')
@@ -34,7 +34,7 @@ export function useGlobalNotifications() {
         .limit(30),
       supabase
         .from('notifications')
-        .select('id, title, message, type, is_read, created_at')
+        .select('id, title, message, type, is_read, created_at, target_user_id')
         .order('created_at', { ascending: false })
         .limit(20),
       supabase
@@ -44,7 +44,12 @@ export function useGlobalNotifications() {
         .eq('is_sent', true)
         .order('created_at', { ascending: false })
         .limit(10),
+      supabase
+        .from('notification_reads' as any)
+        .select('notification_id')
     ]);
+
+    const broadcastReadIds = new Set((broadcastReadsRes.data || []).map((r: any) => r.notification_id));
 
     const items: GlobalNotification[] = [];
 
