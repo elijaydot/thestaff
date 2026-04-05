@@ -681,7 +681,7 @@ export default function SettingsPage() {
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </Link>
           <a 
-            href="mailto:support@thestaff.app" 
+            href="mailto:support@thestaffjournal.app" 
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
