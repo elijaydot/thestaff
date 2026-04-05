@@ -96,7 +96,7 @@ export class OfflineService {
   private setupOnlineListeners(): void {
     window.addEventListener('online', () => {
       this.isOnline = true;
-      console.log('Online - starting sync');
+      // Online - starting sync
       this.processSyncQueue();
     });
 
