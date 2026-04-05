@@ -129,7 +129,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                     )}
                   >
                     <Icon className="w-5 h-5" />
-                    <span className="font-body">{item.label}</span>
+                    <span className="font-body text-sm">{item.label}</span>
                     {item.label === "Letters" && unreadCount > 0 && (
                       <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
                         {unreadCount}
