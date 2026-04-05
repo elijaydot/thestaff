@@ -8,9 +8,10 @@ import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { SmartFeaturesProvider } from "@/contexts/SmartFeaturesContext";
 import { SmartFeaturesConsent } from "@/components/SmartFeaturesConsent";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { platform } from "@/lib/platform";
+import { SplashScreen } from "@/components/SplashScreen";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -245,19 +246,32 @@ function AppRoutes() {
   );
 }
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
-        <SmartFeaturesProvider>
-          <Toaster />
-          <Sonner />
-          <SmartFeaturesConsent />
-          <AppRoutes />
-        </SmartFeaturesProvider>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+const App = () => {
+  const [showSplash, setShowSplash] = useState(() => {
+    // Only show splash on fresh load, not on HMR or navigation
+    const key = 'splash_shown_session';
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+    return true;
+  });
+
+  const handleSplashComplete = useCallback(() => setShowSplash(false), []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <AuthProvider>
+          <SmartFeaturesProvider>
+            <Toaster />
+            <Sonner />
+            <SmartFeaturesConsent />
+            {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+            <AppRoutes />
+          </SmartFeaturesProvider>
+        </AuthProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;
