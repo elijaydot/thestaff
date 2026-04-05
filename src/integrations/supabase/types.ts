@@ -289,6 +289,35 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_reads: {
+        Row: {
+          id: string
+          notification_id: string
+          read_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          notification_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          notification_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_reads_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -641,6 +670,10 @@ export type Database = {
       is_challenge_room_owner: { Args: { p_room_id: string }; Returns: boolean }
       is_group_member: { Args: { group_uuid: string }; Returns: boolean }
       is_group_owner: { Args: { group_uuid: string }; Returns: boolean }
+      join_challenge_room_by_invite: {
+        Args: { p_challenge_id: string; p_invite_code: string }
+        Returns: string
+      }
       search_profiles_for_letters: {
         Args: { p_exclude_user_id: string; p_query: string }
         Returns: {
