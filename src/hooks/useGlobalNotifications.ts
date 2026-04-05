@@ -67,13 +67,15 @@ export function useGlobalNotifications() {
     });
 
     (broadcastRes.data || []).forEach(n => {
+      const isBroadcast = !(n as any).target_user_id;
+      const isRead = isBroadcast ? broadcastReadIds.has(n.id) : n.is_read;
       items.push({
         id: `broadcast-${n.id}`,
         source: 'broadcast',
         type: n.type,
         title: n.title,
         message: n.message,
-        isRead: n.is_read,
+        isRead: isRead,
         createdAt: n.created_at,
       });
     });
