@@ -16,10 +16,10 @@ type TimeView = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 // Capacities per tab
 const TAB_CAPACITY: Record<TimeView, number> = {
   daily: 40,
-  weekly: 40,
-  monthly: 80,
-  yearly: 100,
-  all: 100,
+  weekly: 70,
+  monthly: 70,
+  yearly: 70,
+  all: 70,
 };
 
 // Whether rollover is enabled per tab
@@ -28,7 +28,7 @@ const TAB_ROLLOVER: Record<TimeView, boolean> = {
   weekly: true,
   monthly: true,
   yearly: true,
-  all: false,
+  all: true,
 };
 
 interface MetricCardProps {
