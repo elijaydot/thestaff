@@ -101,7 +101,7 @@ export default function Terms() {
           <section>
             <h2 className="text-2xl font-semibold mb-4">Contact Information</h2>
             <p>
-              If you have questions about these Terms of Service, please contact us at support@thestaff.app or through the app settings.
+              If you have questions about these Terms of Service, please contact us at support@thestaffjournal.app or through the app settings.
             </p>
           </section>
         </div>
