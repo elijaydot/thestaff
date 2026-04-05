@@ -73,6 +73,24 @@ serve(async (req) => {
     }
 
     const recipientEmail = letter.recipient_email
+
+    // If no email but has a recipient_user_id, it's an in-app letter — just mark as sent
+    if (!recipientEmail && letter.recipient_user_id) {
+      const { error: updateError } = await supabaseAdminClient
+        .from('gratitude_letters')
+        .update({ is_sent: true, sent_at: new Date().toISOString() })
+        .eq('id', letterId)
+
+      if (updateError) {
+        console.error(`Failed to mark in-app letter as sent: ${updateError.message}`);
+      }
+
+      return new Response(JSON.stringify({ success: true, delivery: 'in-app' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      })
+    }
+
     if (!recipientEmail) {
       throw new Error(`Recipient email not found for letter ID: ${letterId}`)
     }
