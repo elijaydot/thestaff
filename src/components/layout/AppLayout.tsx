@@ -104,7 +104,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             />
             <div>
               <h1 className="font-display text-lg font-bold gold-text">THE STAFF</h1>
-              <p className="text-xs text-muted-foreground">Gratitude Journal</p>
+              <p className="text-xs text-foreground/60">Gratitude Journal</p>
             </div>
           </Link>
           <GlobalNotificationBell />
