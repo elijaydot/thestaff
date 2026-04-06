@@ -25,9 +25,9 @@ function getIcon(notif: GlobalNotification) {
     case 'broadcast':
       return <Megaphone className="w-4 h-4 text-primary" />;
     case 'letter':
-      return <Mail className="w-4 h-4 text-amber-500" />;
+      return <Mail className="w-4 h-4 text-accent" />;
     case 'achievement':
-      return <Trophy className="w-4 h-4 text-yellow-500" />;
+      return <Trophy className="w-4 h-4 text-accent" />;
     default:
       return <Bell className="w-4 h-4 text-muted-foreground" />;
   }
