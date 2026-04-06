@@ -265,16 +265,27 @@ export function AppLayout({ children }: AppLayoutProps) {
             {/* Center spacer for FAB */}
             <li className="flex-1" />
 
-            {/* Right side: Notifications bell (replaces Reflect on mobile) */}
+            {/* Right side: Notifications */}
             <li className="flex-1">
-              <button
-                className="flex flex-col items-center justify-center gap-0.5 py-2 w-full transition-colors text-muted-foreground relative"
-                onClick={() => {
-                  // Open notification popover - we use the GlobalNotificationBell inline
-                }}
+              <Link
+                to="/notifications"
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 py-2 transition-colors",
+                  location.pathname === "/notifications"
+                    ? "text-accent"
+                    : "text-muted-foreground"
+                )}
               >
-                <GlobalNotificationBell />
-              </button>
+                <div className="relative">
+                  <Bell className={cn("w-5 h-5 transition-transform", location.pathname === "/notifications" && "scale-110")} />
+                  {notifUnreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1.5 w-[14px] h-[14px] rounded-full bg-destructive text-destructive-foreground text-[8px] font-bold flex items-center justify-center">
+                      {notifUnreadCount > 9 ? '9+' : notifUnreadCount}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] font-medium">Alerts</span>
+              </Link>
             </li>
 
             {/* More Menu */}

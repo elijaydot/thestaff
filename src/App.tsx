@@ -36,6 +36,7 @@ const LettersPage = lazy(() => import("./pages/Letters"));
 const ChallengesPage = lazy(() => import("./pages/Challenges"));
 const ChallengeDetailPage = lazy(() => import("./pages/ChallengeDetail"));
 const AdminPage = lazy(() => import("./pages/Admin"));
+const NotificationsPage = lazy(() => import("./pages/Notifications"));
 
 const queryClient = new QueryClient();
 
@@ -206,6 +207,17 @@ function AppRoutesInner() {
             <AppLayout>
               <Suspense fallback={<PageLoadingFallback />}>
                 <ChallengeDetailPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/notifications" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <NotificationsPage />
               </Suspense>
             </AppLayout>
           </GratitudeProvider>
