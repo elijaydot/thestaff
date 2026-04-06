@@ -56,6 +56,13 @@ export type Database = {
             referencedRelation: "challenge_rooms"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "challenge_notifications_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       challenge_room_members: {
@@ -83,6 +90,13 @@ export type Database = {
             columns: ["room_id"]
             isOneToOne: false
             referencedRelation: "challenge_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "challenge_room_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms_public"
             referencedColumns: ["id"]
           },
         ]
@@ -456,6 +470,13 @@ export type Database = {
             referencedRelation: "challenge_rooms"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "user_challenges_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "challenge_rooms_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_custom_categories: {
@@ -532,7 +553,45 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      challenge_rooms_public: {
+        Row: {
+          challenge_id: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          is_public: boolean | null
+          max_members: number | null
+          name: string | null
+          owner_id: string | null
+          started_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          challenge_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_public?: boolean | null
+          max_members?: number | null
+          name?: string | null
+          owner_id?: string | null
+          started_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          challenge_id?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_public?: boolean | null
+          max_members?: number | null
+          name?: string | null
+          owner_id?: string | null
+          started_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       can_access_entry: { Args: { entry_uuid: string }; Returns: boolean }
