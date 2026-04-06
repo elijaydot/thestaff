@@ -266,10 +266,10 @@ export default function TodayPage() {
 
   return (
     <div className="min-h-full pb-24">
-      {/* Header - Simplified & Elegant */}
-      <header className="px-6 pt-10 pb-8 text-center">
+      {/* Header - Tight & Elegant */}
+      <header className="px-5 pt-6 pb-4 text-center">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{today}</p>
-        <h1 className="mt-2 text-3xl md:text-4xl font-display font-bold text-foreground tracking-tight">
+        <h1 className="mt-1.5 text-2xl md:text-4xl font-display font-bold text-foreground tracking-tight">
           What are you <span className="gold-text">grateful</span> for?
         </h1>
       </header>
@@ -283,9 +283,9 @@ export default function TodayPage() {
             {/* 1. Entry Form - The Main Stage */}
             <div className="relative group">
           {/* Subtle ambient glow */}
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-accent/10 to-purple-500/10 rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
+          <div className="absolute -inset-1 bg-gradient-to-r from-accent/5 to-purple-500/5 rounded-3xl blur-xl opacity-40 group-hover:opacity-60 transition duration-1000"></div>
           
-          <div className="relative parchment-bg rounded-xl p-5 md:p-6 border border-border/40 shadow-sm transition-all duration-300 hover:shadow-md">
+          <div className="relative rounded-2xl p-5 md:p-7 bg-card border-0 shadow-[0_8px_30px_-12px_hsl(var(--foreground)/0.08)] transition-all duration-300 hover:shadow-[0_16px_40px_-12px_hsl(var(--foreground)/0.12)]">
             <div className="space-y-4">
                {/* Textarea - Clean & Open */}
                <Textarea
@@ -294,7 +294,7 @@ export default function TodayPage() {
                  onChange={(e) => setContent(e.target.value)}
                  placeholder="I am thankful for..."
                  className={cn(
-                   "min-h-[120px] resize-none font-body text-lg leading-relaxed bg-transparent border-0 focus-visible:ring-0 p-0 placeholder:text-muted-foreground/40",
+                   "min-h-[100px] resize-none font-body text-base leading-relaxed bg-transparent border-0 focus-visible:ring-0 p-0 placeholder:text-muted-foreground/40",
                  )}
                />
                
@@ -386,8 +386,10 @@ export default function TodayPage() {
                        onClick={handleSubmit}
                        disabled={!content.trim() || isSubmitting}
                        className={cn(
-                         "gap-2 transition-all duration-300 rounded-full px-8 w-full sm:w-auto font-medium shadow-sm hover:shadow-md",
-                         showSuccess && "bg-green-600 hover:bg-green-600 ring-2 ring-green-600/20"
+                         "gap-2 transition-all duration-300 rounded-full px-8 w-full sm:w-auto font-medium",
+                         "bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-foreground",
+                         "shadow-[0_4px_14px_-3px_hsl(var(--accent)/0.5)] hover:shadow-[0_6px_20px_-3px_hsl(var(--accent)/0.6)]",
+                         showSuccess && "from-green-600 to-green-500 hover:from-green-600 hover:to-green-500 shadow-green-600/30"
                        )}
                      >
                        {isSubmitting ? (
