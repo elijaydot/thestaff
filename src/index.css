@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 38 35% 98%;
+  --foreground: 24 26% 16%;
+  --card: 0 0% 100%;
+  --border: 38 26% 83%;
+  --primary: 31 33% 36%;
+  --accent: 39 63% 56%;
+}
+
+.dark {
+  --background: 24 25% 8%;
+  --foreground: 40 40% 95%;
+  --card: 24 20% 12%;
+  --border: 26 17% 25%;
+  --primary: 35 44% 66%;
+  --accent: 42 76% 64%;
+}
+
+* {
+  @apply border-border;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-background text-foreground antialiased font-body;
+  background-image:
+    radial-gradient(circle at 20% 8%, rgba(255, 215, 150, 0.22), transparent 40%),
+    radial-gradient(circle at 90% 0%, rgba(133, 176, 147, 0.16), transparent 35%);
+}
+
+.glass {
+  @apply border border-white/20 bg-white/40 backdrop-blur-md dark:bg-white/5 dark:border-white/10;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 80;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  background: #111;
+  color: #fff;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
