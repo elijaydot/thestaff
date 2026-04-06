@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
-import staffLogoImage from "../../thestaff-capacitor-native/src/assets/staff-logo.png";
+import staffLogoImage from "./assets/staff-logo.png";
 
 const APP_URL = import.meta.env.VITE_APP_URL ?? "https://online.thestaffjournal.app";
 const SUPPORT_EMAIL = "support@thestaffjournal.app";
