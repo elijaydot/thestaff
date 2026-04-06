@@ -266,10 +266,10 @@ export default function TodayPage() {
 
   return (
     <div className="min-h-full pb-24">
-      {/* Header - Simplified & Elegant */}
-      <header className="px-6 pt-10 pb-8 text-center">
+      {/* Header - Tight & Elegant */}
+      <header className="px-5 pt-6 pb-4 text-center">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{today}</p>
-        <h1 className="mt-2 text-3xl md:text-4xl font-display font-bold text-foreground tracking-tight">
+        <h1 className="mt-1.5 text-2xl md:text-4xl font-display font-bold text-foreground tracking-tight">
           What are you <span className="gold-text">grateful</span> for?
         </h1>
       </header>
