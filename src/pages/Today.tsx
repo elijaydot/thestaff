@@ -283,9 +283,9 @@ export default function TodayPage() {
             {/* 1. Entry Form - The Main Stage */}
             <div className="relative group">
           {/* Subtle ambient glow */}
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-accent/10 to-purple-500/10 rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
+          <div className="absolute -inset-1 bg-gradient-to-r from-accent/5 to-purple-500/5 rounded-3xl blur-xl opacity-40 group-hover:opacity-60 transition duration-1000"></div>
           
-          <div className="relative parchment-bg rounded-xl p-5 md:p-6 border border-border/40 shadow-sm transition-all duration-300 hover:shadow-md">
+          <div className="relative rounded-2xl p-5 md:p-7 bg-card border-0 shadow-[0_8px_30px_-12px_hsl(var(--foreground)/0.08)] transition-all duration-300 hover:shadow-[0_16px_40px_-12px_hsl(var(--foreground)/0.12)]">
             <div className="space-y-4">
                {/* Textarea - Clean & Open */}
                <Textarea
