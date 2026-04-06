@@ -212,6 +212,17 @@ function AppRoutesInner() {
           </GratitudeProvider>
         </ProtectedRoute>
       } />
+      <Route path="/notifications" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <NotificationsPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
       <Route path="/admin" element={
         <ProtectedRoute>
           <Suspense fallback={<PageLoadingFallback />}>
