@@ -386,8 +386,10 @@ export default function TodayPage() {
                        onClick={handleSubmit}
                        disabled={!content.trim() || isSubmitting}
                        className={cn(
-                         "gap-2 transition-all duration-300 rounded-full px-8 w-full sm:w-auto font-medium shadow-sm hover:shadow-md",
-                         showSuccess && "bg-green-600 hover:bg-green-600 ring-2 ring-green-600/20"
+                         "gap-2 transition-all duration-300 rounded-full px-8 w-full sm:w-auto font-medium",
+                         "bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-foreground",
+                         "shadow-[0_4px_14px_-3px_hsl(var(--accent)/0.5)] hover:shadow-[0_6px_20px_-3px_hsl(var(--accent)/0.6)]",
+                         showSuccess && "from-green-600 to-green-500 hover:from-green-600 hover:to-green-500 shadow-green-600/30"
                        )}
                      >
                        {isSubmitting ? (

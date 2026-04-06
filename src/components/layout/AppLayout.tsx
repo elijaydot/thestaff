@@ -1,12 +1,14 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
 import staffLogoImage from "@/assets/staff-logo.png";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { GlobalNotificationBell } from "@/components/GlobalNotificationBell";
+import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
+
 interface NavItem {
   path: string;
   label: string;
@@ -20,7 +22,6 @@ const PRIMARY_LEFT: NavItem[] = [
 
 const PRIMARY_RIGHT: NavItem[] = [
   { path: "/reflect", label: "Reflect", icon: Heart },
-  { path: "/notifications", label: "Alerts", icon: undefined as any },
 ];
 
 const SECONDARY_NAV_ITEMS: NavItem[] = [
@@ -49,21 +50,15 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { unreadCount } = useGratitudeLetters();
   const { isAdmin } = useAdminAuth();
+  const { unreadCount: notifUnreadCount } = useGlobalNotifications();
   const prevUnreadCount = useRef(unreadCount);
 
   // Play a sound when new letters are received
   useEffect(() => {
-    // Only play sound if the count has increased since the last render
     if (unreadCount > prevUnreadCount.current) {
-      // Ensure you have a sound file at /public/sounds/notification.mp3
       const audio = new Audio('/sounds/notification.mp3');
-      audio.play().catch(error => {
-        // Autoplay is often blocked by browsers until a user interaction.
-        // This is expected behavior.
-        // Autoplay blocked — expected on first visit
-      });
+      audio.play().catch(() => {});
     }
-    // Update the ref to the current count for the next check
     prevUnreadCount.current = unreadCount;
   }, [unreadCount]);
 
@@ -125,7 +120,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                       "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
                       "hover:bg-accent/10",
                       isActive
-              ? "bg-accent/20 text-foreground font-medium"
+                        ? "bg-accent/20 text-foreground font-medium"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -169,14 +164,6 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content */}
       <main className={cn("flex-1 pb-24 md:pb-0 overflow-y-auto", platform.isNative && "safe-area-top")}>
-        {/* Mobile top bar with notification bell */}
-        <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-30">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={staffLogoImage} alt="THE STAFF" className="h-8 object-contain" />
-            <span className="font-display text-sm font-bold gold-text">THE STAFF</span>
-          </Link>
-          <GlobalNotificationBell />
-        </div>
         {children}
       </main>
 
@@ -207,7 +194,8 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/50 mb-1">
               More Options
             </div>
-            {SECONDARY_NAV_ITEMS.map((item, index) => {
+            {/* Reflect goes here on mobile */}
+            {[{ path: "/reflect", label: "Reflect", icon: Heart }, ...SECONDARY_NAV_ITEMS].map((item, index) => {
               const isActive = location.pathname === item.path;
               const Icon = item.icon;
               return (
@@ -277,8 +265,17 @@ export function AppLayout({ children }: AppLayoutProps) {
             {/* Center spacer for FAB */}
             <li className="flex-1" />
 
-            {/* Right side: Reflect */}
-            {PRIMARY_RIGHT.map(renderNavItem)}
+            {/* Right side: Notifications bell (replaces Reflect on mobile) */}
+            <li className="flex-1">
+              <button
+                className="flex flex-col items-center justify-center gap-0.5 py-2 w-full transition-colors text-muted-foreground relative"
+                onClick={() => {
+                  // Open notification popover - we use the GlobalNotificationBell inline
+                }}
+              >
+                <GlobalNotificationBell />
+              </button>
+            </li>
 
             {/* More Menu */}
             <li className="flex-1">
@@ -286,7 +283,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 onClick={() => setMoreOpen(!moreOpen)}
                 className={cn(
                   "flex flex-col items-center justify-center gap-0.5 py-2 w-full transition-colors",
-                  moreOpen || isSecondaryActive
+                  moreOpen || isSecondaryActive || location.pathname === "/reflect"
                     ? "text-accent"
                     : "text-muted-foreground"
                 )}
@@ -294,7 +291,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 {moreOpen ? (
                    <X className="w-5 h-5 transition-transform scale-110" />
                 ) : (
-                   <MoreHorizontal className={cn("w-5 h-5 transition-transform", isSecondaryActive && "scale-110")} />
+                   <MoreHorizontal className={cn("w-5 h-5 transition-transform", (isSecondaryActive || location.pathname === "/reflect") && "scale-110")} />
                 )}
                 <span className="text-[10px] font-medium">{moreOpen ? "Close" : "More"}</span>
               </button>
