@@ -11,9 +11,9 @@ type FilterType = 'all' | 'challenge' | 'broadcast' | 'letter' | 'achievement';
 
 const FILTERS: { key: FilterType; label: string; icon: typeof Bell }[] = [
   { key: 'all', label: 'All', icon: Bell },
+  { key: 'letter', label: 'Letters', icon: Mail },
   { key: 'challenge', label: 'Challenges', icon: Flame },
   { key: 'broadcast', label: 'Announcements', icon: Megaphone },
-  { key: 'letter', label: 'Letters', icon: Mail },
 ];
 
 function getIcon(notif: GlobalNotification) {
