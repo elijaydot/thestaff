@@ -294,7 +294,7 @@ export default function TodayPage() {
                  onChange={(e) => setContent(e.target.value)}
                  placeholder="I am thankful for..."
                  className={cn(
-                   "min-h-[120px] resize-none font-body text-lg leading-relaxed bg-transparent border-0 focus-visible:ring-0 p-0 placeholder:text-muted-foreground/40",
+                   "min-h-[100px] resize-none font-body text-base leading-relaxed bg-transparent border-0 focus-visible:ring-0 p-0 placeholder:text-muted-foreground/40",
                  )}
                />
                
