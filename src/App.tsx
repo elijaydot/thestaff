@@ -247,13 +247,8 @@ function AppRoutes() {
 }
 
 const App = () => {
-  const [showSplash, setShowSplash] = useState(() => {
-    // Only show splash on fresh load, not on HMR or navigation
-    const key = 'splash_shown_session';
-    if (sessionStorage.getItem(key)) return false;
-    sessionStorage.setItem(key, '1');
-    return true;
-  });
+  // Show splash on every app launch (like Netflix)
+  const [showSplash, setShowSplash] = useState(true);
 
   const handleSplashComplete = useCallback(() => setShowSplash(false), []);
 

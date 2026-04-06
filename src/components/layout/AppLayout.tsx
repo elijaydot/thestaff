@@ -20,6 +20,7 @@ const PRIMARY_LEFT: NavItem[] = [
 
 const PRIMARY_RIGHT: NavItem[] = [
   { path: "/reflect", label: "Reflect", icon: Heart },
+  { path: "/notifications", label: "Alerts", icon: undefined as any },
 ];
 
 const SECONDARY_NAV_ITEMS: NavItem[] = [
