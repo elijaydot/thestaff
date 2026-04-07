@@ -13,7 +13,7 @@ const FILTERS: { key: FilterType; label: string; icon: typeof Bell }[] = [
   { key: 'all', label: 'All', icon: Bell },
   { key: 'letter', label: 'Letters', icon: Mail },
   { key: 'challenge', label: 'Challenges', icon: Flame },
-  { key: 'broadcast', label: 'Announcements', icon: Megaphone },
+  { key: 'broadcast', label: 'Broadcasts', icon: Megaphone },
 ];
 
 function getIcon(notif: GlobalNotification) {
