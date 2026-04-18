@@ -15,6 +15,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { QRCodeCanvas } from "qrcode.react";
 
+function hasColumns<T extends object>(obj: T | null | undefined, columns: string[]) {
+  if (!obj) return false;
+  return columns.every((c) => Object.prototype.hasOwnProperty.call(obj, c));
+}
+
 export default function FamilyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { token: joinTokenFromPath } = useParams();
@@ -53,6 +58,7 @@ export default function FamilyPage() {
   const [groupFocus, setGroupFocus] = useState("");
   const [canApproveRequests, setCanApproveRequests] = useState(false);
   const [processedJoinToken, setProcessedJoinToken] = useState<string | null>(null);
+  const [showInviteUnavailableNote, setShowInviteUnavailableNote] = useState(false);
 
   const processDeepLinkJoin = useCallback(async (token: string) => {
     const ok = await requestToJoinByToken(token);
@@ -181,6 +187,13 @@ export default function FamilyPage() {
   const getInviteLink = (group: Group) => {
     return group.group_metadata?.invite_link || (group.group_invite_token ? `https://thestaffjournal.app/join/${group.group_invite_token}` : '');
   };
+
+  useEffect(() => {
+    if (groups.length === 0) return;
+    const sample = groups[0] as any;
+    const hasInviteColumns = hasColumns(sample, ['group_invite_token', 'group_metadata']);
+    setShowInviteUnavailableNote(!hasInviteColumns || groups.every((g) => !getInviteLink(g)));
+  }, [groups]);
 
   const copyInviteLink = async (group: Group) => {
     const link = getInviteLink(group);
@@ -327,6 +340,13 @@ export default function FamilyPage() {
             </p>
           </div>
         ) : (
+          <>
+            {showInviteUnavailableNote && (
+              <div className="rounded-lg border border-amber-300/40 bg-amber-50/70 text-amber-900 px-3 py-2 text-xs">
+                Invite QR and deep-link fields are unavailable for this environment. Apply the latest Family/Groups migration to enable QR invites.
+              </div>
+            )}
+
           <Tabs defaultValue="groups" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="groups" className="gap-2">
@@ -487,6 +507,7 @@ export default function FamilyPage() {
               ))}
             </TabsContent>
           </Tabs>
+          </>
         )}
         
         {/* Scripture */}

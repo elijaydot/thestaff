@@ -14,7 +14,15 @@ const KEYWORD_TO_VERSES: Record<string, string[]> = {
   prayer: ['Philippians 4:6', 'Philemon 1:4'],
   joy: ['Psalm 34:1', 'Psalm 95:2'],
   hope: ['Romans 12:12', 'Isaiah 40:31'],
+  peace: ['Colossians 3:15', 'Philippians 4:6'],
+  stress: ['Philippians 4:6', 'Psalm 46:1'],
+  gratefulness: ['1 Thessalonians 5:18', 'Psalm 100:4'],
+  thankful: ['1 Thessalonians 5:18', 'Psalm 107:1'],
+  friendship: ['Colossians 3:15', 'Psalm 100:4'],
+  children: ['Psalm 100:4', 'Colossians 3:15'],
 };
+
+const KEYWORD_ROOTS = Object.keys(KEYWORD_TO_VERSES);
 
 function normalizeToken(token: string) {
   return token
@@ -34,7 +42,14 @@ export function useGratitudeVerseSuggestions(content: string, maxSuggestions = 3
 
     const matchedReferences = new Set<string>();
     for (const word of words) {
-      const refs = KEYWORD_TO_VERSES[word];
+      const rootKeyword = KEYWORD_ROOTS.find((root) => {
+        if (word === root) return true;
+        if (word.startsWith(root)) return true;
+        if (root.startsWith(word) && word.length >= 4) return true;
+        return false;
+      });
+
+      const refs = rootKeyword ? KEYWORD_TO_VERSES[rootKeyword] : undefined;
       if (!refs) continue;
       refs.forEach((r) => matchedReferences.add(r));
       if (matchedReferences.size >= maxSuggestions) break;

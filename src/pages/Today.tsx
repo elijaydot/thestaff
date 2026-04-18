@@ -305,7 +305,7 @@ export default function TodayPage() {
 
                {/* Controls & Tools */}
                <div className="flex flex-col gap-5">
-                  {verseSuggestions.length > 0 && (
+                  {content.trim().length >= 8 && verseSuggestions.length > 0 && (
                     <div className="rounded-lg border border-accent/20 bg-accent/5 p-3">
                       <p className="text-xs font-medium text-accent mb-2">Scripture suggestions</p>
                       <div className="space-y-2">

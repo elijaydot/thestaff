@@ -58,6 +58,31 @@ export function useGroups() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const mapGroups = useCallback((rows: any[]) => {
+    return (rows || []).map((g: any) => ({
+      id: g.id,
+      owner_id: g.owner_id,
+      name: g.name,
+      description: g.description,
+      settings: g.settings || null,
+      group_invite_token: g.group_invite_token,
+      group_metadata: g.group_metadata || null,
+      invite_code: g.invite_code,
+      created_at: g.created_at,
+      memberCount: Array.isArray(g.group_members) ? g.group_members.length : 0,
+      memberList: (g.group_members || []).map((m: any) => ({
+        id: m.id,
+        user_id: m.user_id,
+        role: m.role,
+        status: m.status,
+        can_approve_members: m.can_approve_members,
+        joined_at: m.joined_at,
+        display_name: m.profiles?.display_name || 'Unknown',
+      })),
+      isOwner: g.owner_id === user?.id,
+    })) as Group[];
+  }, [user?.id]);
+
   const fetchGroups = useCallback(async () => {
     if (!user) return;
 
@@ -78,37 +103,44 @@ export function useGroups() {
       `);
 
     if (error) {
-      console.error('Error fetching groups:', error);
+      // Backward-compatible fallback for instances where new migration columns are not yet applied.
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('groups')
+        .select(`
+          id,
+          owner_id,
+          name,
+          description,
+          invite_code,
+          created_at,
+          group_members(
+            id,
+            user_id,
+            role,
+            joined_at,
+            profiles:user_id (display_name)
+          )
+        `);
+
+      if (fallbackError) {
+        console.error('Error fetching groups:', error, fallbackError);
+        toast({
+          title: 'Could not load groups',
+          description: 'Group data could not be loaded. Please ensure latest DB migrations are applied.',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      setGroups(mapGroups(fallbackData || []));
       setLoading(false);
       return;
     }
 
-    const mappedGroups: Group[] = (data || []).map((g: any) => ({
-      id: g.id,
-      owner_id: g.owner_id,
-      name: g.name,
-      description: g.description,
-      settings: g.settings || null,
-      group_invite_token: g.group_invite_token,
-      group_metadata: g.group_metadata || null,
-      invite_code: g.invite_code,
-      created_at: g.created_at,
-      memberCount: Array.isArray(g.group_members) ? g.group_members.length : 0,
-      memberList: (g.group_members || []).map((m: any) => ({
-        id: m.id,
-        user_id: m.user_id,
-        role: m.role,
-        status: m.status,
-        can_approve_members: m.can_approve_members,
-        joined_at: m.joined_at,
-        display_name: m.profiles?.display_name || 'Unknown',
-      })),
-      isOwner: g.owner_id === user.id,
-    }));
-
-    setGroups(mappedGroups);
+    setGroups(mapGroups(data || []));
     setLoading(false);
-  }, [user]);
+  }, [mapGroups, toast, user]);
 
   useEffect(() => {
     fetchGroups();
@@ -182,6 +214,41 @@ export function useGroups() {
     });
 
     if (error) {
+      // Backward-compatible join path if approval workflow RPC is not yet deployed.
+      const { data: groupData, error: groupError } = await supabase
+        .rpc('get_group_by_invite_code', { p_invite_code: inviteCode.trim() })
+        .single();
+
+      if (!groupError && groupData) {
+        const { data: existingMember } = await supabase
+          .from('group_members')
+          .select('id')
+          .eq('group_id', (groupData as any).id)
+          .eq('user_id', user.id)
+          .single();
+
+        if (existingMember) {
+          toast({
+            title: 'Already a member',
+            description: `You're already in ${(groupData as any).name}.`,
+          });
+          return false;
+        }
+
+        const { error: joinError } = await supabase
+          .from('group_members')
+          .insert({ group_id: (groupData as any).id, user_id: user.id, role: 'member' } as any);
+
+        if (!joinError) {
+          toast({
+            title: 'Joined group! 🎉',
+            description: `Welcome to ${(groupData as any).name}.`,
+          });
+          fetchGroups();
+          return true;
+        }
+      }
+
       toast({
         title: 'Could not send request',
         description: error.message,
@@ -325,8 +392,29 @@ export function useGroups() {
       .eq('group_id', groupId);
 
     if (error) {
-      console.error('Error fetching members:', error);
-      return [];
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('group_members')
+        .select(`
+          id,
+          user_id,
+          role,
+          joined_at,
+          profiles:user_id (display_name)
+        `)
+        .eq('group_id', groupId);
+
+      if (fallbackError) {
+        console.error('Error fetching members:', error, fallbackError);
+        return [];
+      }
+
+      return (fallbackData || []).map((m: any) => ({
+        id: m.id,
+        user_id: m.user_id,
+        role: m.role,
+        joined_at: m.joined_at,
+        display_name: m.profiles?.display_name || 'Unknown',
+      }));
     }
 
     return (data || []).map((m: any) => ({
@@ -371,9 +459,19 @@ export function useGroups() {
       .eq('user_id', memberUserId);
 
     if (error) {
+      const { error: fallbackError } = await supabase
+        .from('group_members')
+        .update({ role } as any)
+        .eq('group_id', groupId)
+        .eq('user_id', memberUserId);
+
+      if (!fallbackError) {
+        return true;
+      }
+
       toast({
         title: 'Could not update role',
-        description: error.message,
+        description: fallbackError.message,
         variant: 'destructive',
       });
       return false;
