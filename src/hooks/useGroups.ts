@@ -69,7 +69,7 @@ export function useGroups() {
       group_metadata: g.group_metadata || null,
       invite_code: g.invite_code,
       created_at: g.created_at,
-      memberCount: Array.isArray(g.group_members) ? g.group_members.length : 0,
+      memberCount: Array.isArray(g.group_members) ? g.group_members.length : undefined,
       memberList: (g.group_members || []).map((m: any) => ({
         id: m.id,
         user_id: m.user_id,
@@ -123,12 +123,24 @@ export function useGroups() {
         `);
 
       if (fallbackError) {
-        console.error('Error fetching groups:', error, fallbackError);
-        toast({
-          title: 'Could not load groups',
-          description: 'Group data could not be loaded. Please ensure latest DB migrations are applied.',
-          variant: 'destructive',
-        });
+        // Final fallback: load only base group records (no joins), so the page remains usable.
+        const { data: basicData, error: basicError } = await supabase
+          .from('groups')
+          .select('id, owner_id, name, description, invite_code, created_at');
+
+        if (basicError) {
+          console.error('Error fetching groups:', error, fallbackError, basicError);
+          toast({
+            title: 'Could not load groups',
+            description: 'Group query failed in this environment. Apply latest DB migrations and confirm RLS policies.',
+            variant: 'destructive',
+          });
+          setGroups([]);
+          setLoading(false);
+          return;
+        }
+
+        setGroups(mapGroups(basicData || []));
         setLoading(false);
         return;
       }

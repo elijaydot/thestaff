@@ -377,7 +377,9 @@ export default function FamilyPage() {
                         <p className="text-sm text-muted-foreground mt-1">{group.description}</p>
                       )}
                       <p className="text-xs text-muted-foreground mt-2">
-                        {group.memberCount} member{group.memberCount !== 1 ? 's' : ''}
+                        {typeof group.memberCount === 'number'
+                          ? `${group.memberCount} member${group.memberCount !== 1 ? 's' : ''}`
+                          : 'Member count unavailable in this environment'}
                       </p>
                       {group.memberList && group.memberList.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
