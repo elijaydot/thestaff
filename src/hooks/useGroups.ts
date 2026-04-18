@@ -417,6 +417,11 @@ export function useGroups() {
 
       if (fallbackError) {
         console.error('Error fetching members:', error, fallbackError);
+        toast({
+          title: 'Could not load members',
+          description: 'Member list is unavailable in this environment. Apply latest group migrations and verify RLS policies.',
+          variant: 'destructive',
+        });
         return [];
       }
 
@@ -438,7 +443,7 @@ export function useGroups() {
       joined_at: m.joined_at,
       display_name: m.profiles?.display_name || 'Unknown',
     }));
-  }, []);
+  }, [toast]);
 
   const removeMember = useCallback(async (groupId: string, memberUserId: string) => {
     if (!user) return false;

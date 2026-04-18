@@ -529,6 +529,15 @@ export default function FamilyPage() {
             <DialogTitle>{selectedGroup?.name} Members</DialogTitle>
           </DialogHeader>
           <div className="space-y-2 max-h-64 overflow-y-auto">
+            {members.length === 0 && (
+              <div className="p-3 rounded-lg bg-muted/20 border border-border/40">
+                <p className="text-sm text-muted-foreground">No visible members yet in this environment.</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  If you expected members here, apply the latest Family/Groups migration and confirm group member RLS policies.
+                </p>
+              </div>
+            )}
+
             {members.map((member) => (
               <div
                 key={member.id}
