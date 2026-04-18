@@ -5,12 +5,18 @@ import { useToast } from '@/hooks/use-toast';
 
 export interface GratitudeLetter {
   id: string;
+  senderUserId?: string | null;
   recipientName: string;
   recipientEmail?: string | null;
   recipientUserId?: string | null;
   content: string;
   subject: string;
   isSent: boolean;
+  isRead?: boolean;
+  parentId?: string | null;
+  threadId?: string | null;
+  isForwarded?: boolean;
+  forwardedFromId?: string | null;
   createdAt: string;
   updatedAt: string;
   senderName?: string | null;
@@ -18,6 +24,28 @@ export interface GratitudeLetter {
 }
 
 export type LetterTab = 'received' | 'sent' | 'drafts' | 'all';
+
+function mapLetter(l: any, isReceivedTab = false): GratitudeLetter {
+  return {
+    id: l.id,
+    senderUserId: l.user_id,
+    recipientName: l.recipient_name,
+    recipientEmail: isReceivedTab ? undefined : l.recipient_email,
+    recipientUserId: l.recipient_user_id,
+    content: l.content,
+    subject: l.subject || 'A Letter of Gratitude',
+    isSent: l.is_sent,
+    isRead: l.is_read,
+    parentId: l.parent_id,
+    threadId: l.thread_id,
+    isForwarded: l.is_forwarded,
+    forwardedFromId: l.forwarded_from_id,
+    createdAt: l.created_at,
+    updatedAt: l.updated_at,
+    senderName: l.sender_name,
+    sentAt: l.sent_at,
+  };
+}
 
 export function useGratitudeLetters() {
   const { user } = useAuth();
@@ -33,8 +61,9 @@ export function useGratitudeLetters() {
       .from('gratitude_letters')
       .select('*', { count: 'exact', head: true })
       .eq('recipient_user_id', user.id)
-      .eq('is_sent', true);
-    
+      .eq('is_sent', true)
+      .eq('is_read', false);
+
     setUnreadCount(count || 0);
   }, [user]);
 
@@ -42,13 +71,41 @@ export function useGratitudeLetters() {
     fetchUnreadCount();
   }, [fetchUnreadCount]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    const channel = supabase
+      .channel(`letters-unread-${user.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'gratitude_letters',
+        filter: `recipient_user_id=eq.${user.id}`,
+      }, () => {
+        fetchUnreadCount();
+      })
+      .on('postgres_changes', {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'gratitude_letters',
+        filter: `recipient_user_id=eq.${user.id}`,
+      }, () => {
+        fetchUnreadCount();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchUnreadCount, user]);
+
   const fetchLetters = useCallback(async (
     tab: LetterTab = 'all',
     page: number = 1,
     limit: number = 6
   ) => {
     if (!user) return;
-    
+
     setLoading(true);
     const from = (page - 1) * limit;
     const to = from + limit - 1;
@@ -80,19 +137,7 @@ export function useGratitudeLetters() {
     }
 
     setTotalCount(count || 0);
-    setLetters((data || []).map(l => ({
-      id: l.id,
-      recipientName: l.recipient_name,
-      recipientEmail: isReceivedTab ? undefined : l.recipient_email,
-      recipientUserId: l.recipient_user_id,
-      content: l.content,
-      subject: l.subject || 'A Letter of Gratitude',
-      isSent: l.is_sent,
-      createdAt: l.created_at,
-      updatedAt: l.updated_at,
-      senderName: l.sender_name,
-      sentAt: l.sent_at,
-    })));
+    setLetters((data || []).map((l) => mapLetter(l, isReceivedTab)));
     setLoading(false);
   }, [user]);
 
@@ -102,6 +147,11 @@ export function useGratitudeLetters() {
     subject?: string;
     recipientEmail?: string;
     recipientUserId?: string;
+    sendNow?: boolean;
+    parentId?: string;
+    threadId?: string;
+    isForwarded?: boolean;
+    forwardedFromId?: string;
   }) => {
     if (!user) return null;
 
@@ -109,39 +159,33 @@ export function useGratitudeLetters() {
 
     const { data, error } = await supabase
       .from('gratitude_letters')
-      .insert({ 
-        user_id: user.id, 
-        recipient_name: letterData.recipientName, 
+      .insert({
+        user_id: user.id,
+        recipient_name: letterData.recipientName,
         content: letterData.content,
         recipient_email: letterData.recipientEmail || null,
         recipient_user_id: letterData.recipientUserId || null,
         sender_name: senderName,
         subject: letterData.subject || 'A Letter of Gratitude',
+        is_sent: Boolean(letterData.sendNow),
+        sent_at: letterData.sendNow ? new Date().toISOString() : null,
+        parent_id: letterData.parentId || null,
+        thread_id: letterData.threadId || null,
+        is_forwarded: Boolean(letterData.isForwarded),
+        forwarded_from_id: letterData.forwardedFromId || null,
       })
       .select()
       .single();
 
     if (error) {
-      toast({ title: "Error saving letter", description: error.message, variant: "destructive" });
+      toast({ title: 'Error saving letter', description: error.message, variant: 'destructive' });
       return null;
     }
 
     if (data) {
-      const newLetter: GratitudeLetter = {
-        id: data.id,
-        recipientName: data.recipient_name,
-        content: data.content,
-        subject: data.subject || 'A Letter of Gratitude',
-        isSent: data.is_sent,
-        createdAt: data.created_at,
-        updatedAt: data.updated_at,
-        recipientEmail: data.recipient_email,
-        recipientUserId: data.recipient_user_id,
-        senderName: data.sender_name,
-        sentAt: data.sent_at,
-      };
-      setLetters(prev => [newLetter, ...prev]);
-      toast({ title: "Letter saved." });
+      const newLetter = mapLetter(data);
+      setLetters((prev) => [newLetter, ...prev]);
+      toast({ title: letterData.sendNow ? 'Letter sent.' : 'Letter saved as draft.' });
       return newLetter;
     }
     return null;
@@ -156,20 +200,37 @@ export function useGratitudeLetters() {
       if (error) throw error;
 
       await fetchLetters();
-      toast({ title: "Letter sent successfully! 💌" });
+      toast({ title: 'Letter sent successfully! 💌' });
       return true;
     } catch (error: any) {
       console.error('Error sending letter:', error);
-      let description = "An unexpected error occurred. Please try again.";
+      let description = 'An unexpected error occurred. Please try again.';
       if (error.message?.includes('Failed to fetch') || error.message?.includes('request to the Edge Function')) {
-        description = "Could not connect to the email service. Please try again later.";
+        description = 'Could not connect to the email service. Please try again later.';
       } else if (error.message) {
         description = error.message;
       }
-      toast({ title: "Failed to send letter", description, variant: "destructive" });
+      toast({ title: 'Failed to send letter', description, variant: 'destructive' });
       return false;
     }
   }, [toast, fetchLetters]);
+
+  const fetchThread = useCallback(async (threadId: string) => {
+    if (!user) return [] as GratitudeLetter[];
+
+    const { data, error } = await supabase
+      .from('gratitude_letters')
+      .select('*')
+      .eq('thread_id', threadId)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching thread:', error);
+      return [] as GratitudeLetter[];
+    }
+
+    return (data || []).map((l) => mapLetter(l));
+  }, [user]);
 
   const deleteLetter = useCallback(async (id: string) => {
     const { error } = await supabase
@@ -178,15 +239,24 @@ export function useGratitudeLetters() {
       .eq('id', id);
 
     if (!error) {
-      setLetters(prev => prev.filter(l => l.id !== id));
-      toast({ title: "Letter deleted" });
+      setLetters((prev) => prev.filter((l) => l.id !== id));
+      toast({ title: 'Letter deleted' });
     }
   }, [toast]);
 
   const markAsRead = useCallback(async (id: string) => {
-    setLetters(prev => prev.map(l => l.id === id ? { ...l } : l));
-    fetchUnreadCount();
-  }, [fetchUnreadCount]);
+    setLetters((prev) => prev.map((l) => (l.id === id ? { ...l, isRead: true } : l)));
+    await supabase
+      .from('gratitude_letters')
+      .update({ is_read: true } as any)
+      .eq('id', id)
+      .eq('recipient_user_id', user?.id || '');
 
-  return { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, markAsRead };
+    fetchUnreadCount();
+    window.dispatchEvent(new CustomEvent('global-notifications-sync', {
+      detail: { type: 'mark-letter-read', id: `letter-${id}` },
+    }));
+  }, [fetchUnreadCount, user?.id]);
+
+  return { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, fetchThread, markAsRead };
 }

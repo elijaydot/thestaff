@@ -1,29 +1,83 @@
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Users, Plus, Copy, LogOut, Trash2, UserPlus, ChevronRight, Crown, Trophy } from "lucide-react";
-import { useGroups, Group, GroupMember } from "@/hooks/useGroups";
+import { useParams, useSearchParams } from "react-router-dom";
+import { Users, Plus, Copy, LogOut, Trash2, UserPlus, ChevronRight, Crown, Trophy, Settings, MoreVertical, ShieldCheck, QrCode, CheckCircle2, XCircle } from "lucide-react";
+import { useGroups, Group, GroupMember, GroupJoinRequest } from "@/hooks/useGroups";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { GroupLeaderboard } from "@/components/family/GroupLeaderboard";
+import { useAuth } from "@/contexts/AuthContext";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { QRCodeCanvas } from "qrcode.react";
 
 export default function FamilyPage() {
-  const { groups, loading, createGroup, joinGroup, leaveGroup, deleteGroup, getGroupMembers } = useGroups();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { token: joinTokenFromPath } = useParams();
+  const { user } = useAuth();
+  const {
+    groups,
+    loading,
+    createGroup,
+    updateGroup,
+    joinGroup,
+    leaveGroup,
+    deleteGroup,
+    getGroupMembers,
+    removeMember,
+    updateMemberRole,
+    requestToJoinByToken,
+    fetchPendingJoinRequests,
+    reviewJoinRequest,
+  } = useGroups();
   const { toast } = useToast();
   
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showJoinDialog, setShowJoinDialog] = useState(false);
   const [showMembersDialog, setShowMembersDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<GroupJoinRequest[]>([]);
   
   const [newGroupName, setNewGroupName] = useState("");
   const [newGroupDescription, setNewGroupDescription] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [editGroupName, setEditGroupName] = useState("");
+  const [editGroupDescription, setEditGroupDescription] = useState("");
+  const [approvalRequired, setApprovalRequired] = useState(false);
+  const [groupFocus, setGroupFocus] = useState("");
+  const [canApproveRequests, setCanApproveRequests] = useState(false);
+  const [processedJoinToken, setProcessedJoinToken] = useState<string | null>(null);
+
+  const processDeepLinkJoin = useCallback(async (token: string) => {
+    const ok = await requestToJoinByToken(token);
+    if (ok) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('join');
+      setSearchParams(next, { replace: true });
+    }
+  }, [requestToJoinByToken, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (joinTokenFromPath) {
+      if (processedJoinToken === joinTokenFromPath) return;
+      setProcessedJoinToken(joinTokenFromPath);
+      processDeepLinkJoin(joinTokenFromPath);
+      return;
+    }
+
+    const token = searchParams.get('join');
+    if (token) {
+      if (processedJoinToken === token) return;
+      setProcessedJoinToken(token);
+      processDeepLinkJoin(token);
+    }
+  }, [joinTokenFromPath, processDeepLinkJoin, processedJoinToken, searchParams]);
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
@@ -50,7 +104,103 @@ export default function FamilyPage() {
     setSelectedGroup(group);
     const memberList = await getGroupMembers(group.id);
     setMembers(memberList);
+    const currentMembership = memberList.find((m) => m.user_id === user?.id);
+    const canApprove = Boolean(
+      currentMembership && (currentMembership.role === 'owner' || currentMembership.role === 'moderator' || currentMembership.can_approve_members)
+    );
+    setCanApproveRequests(canApprove);
+    if (canApprove) {
+      const requests = await fetchPendingJoinRequests(group.id);
+      setPendingRequests(requests);
+    } else {
+      setPendingRequests([]);
+    }
     setShowMembersDialog(true);
+  };
+
+  const openEditGroup = (group: Group) => {
+    setSelectedGroup(group);
+    setEditGroupName(group.name || '');
+    setEditGroupDescription(group.description || '');
+    setApprovalRequired(Boolean(group.settings?.approvalRequired));
+    setGroupFocus((group.settings?.focus as string) || '');
+    setShowEditDialog(true);
+  };
+
+  const handleSaveGroup = async () => {
+    if (!selectedGroup || !editGroupName.trim()) return;
+    const success = await updateGroup(selectedGroup.id, {
+      name: editGroupName.trim(),
+      description: editGroupDescription.trim(),
+      settings: {
+        ...(selectedGroup.settings || {}),
+        approvalRequired,
+        focus: groupFocus.trim() || null,
+      },
+    });
+    if (success) {
+      setShowEditDialog(false);
+    }
+  };
+
+  const ownerId = useMemo(() => selectedGroup?.owner_id, [selectedGroup]);
+
+  const handleRemoveMember = async (member: GroupMember) => {
+    if (!selectedGroup) return;
+    const success = await removeMember(selectedGroup.id, member.user_id);
+    if (!success) return;
+    const refreshed = await getGroupMembers(selectedGroup.id);
+    setMembers(refreshed);
+  };
+
+  const handlePromoteMember = async (member: GroupMember) => {
+    if (!selectedGroup) return;
+    const success = await updateMemberRole(selectedGroup.id, member.user_id, 'moderator');
+    if (!success) return;
+    const refreshed = await getGroupMembers(selectedGroup.id);
+    setMembers(refreshed);
+  };
+
+  const handleDemoteMember = async (member: GroupMember) => {
+    if (!selectedGroup) return;
+    const success = await updateMemberRole(selectedGroup.id, member.user_id, 'member');
+    if (!success) return;
+    const refreshed = await getGroupMembers(selectedGroup.id);
+    setMembers(refreshed);
+  };
+
+  const reviewRequest = async (request: GroupJoinRequest, action: 'APPROVE' | 'DECLINE') => {
+    const ok = await reviewJoinRequest(request.id, action);
+    if (!ok || !selectedGroup) return;
+    const requests = await fetchPendingJoinRequests(selectedGroup.id);
+    setPendingRequests(requests);
+    const refreshed = await getGroupMembers(selectedGroup.id);
+    setMembers(refreshed);
+  };
+
+  const getInviteLink = (group: Group) => {
+    return group.group_metadata?.invite_link || (group.group_invite_token ? `https://thestaffjournal.app/join/${group.group_invite_token}` : '');
+  };
+
+  const copyInviteLink = async (group: Group) => {
+    const link = getInviteLink(group);
+    if (!link) return;
+    await navigator.clipboard.writeText(link);
+    toast({ title: 'Copied!', description: 'Invite link copied.' });
+  };
+
+  const downloadQr = (group: Group) => {
+    const invite = getInviteLink(group);
+    if (!invite) return;
+
+    const canvas = document.getElementById(`group-qr-${group.id}`) as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${group.name.replace(/\s+/g, '-').toLowerCase()}-invite-qr.png`;
+    a.click();
   };
 
   const copyInviteCode = (code: string) => {
@@ -209,6 +359,23 @@ export default function FamilyPage() {
                       <p className="text-xs text-muted-foreground mt-2">
                         {group.memberCount} member{group.memberCount !== 1 ? 's' : ''}
                       </p>
+                      {group.memberList && group.memberList.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {group.memberList.slice(0, 5).map((member) => (
+                            <span
+                              key={member.id}
+                              className="text-[10px] px-2 py-0.5 rounded-full bg-muted/50 text-muted-foreground"
+                            >
+                              {member.display_name}
+                            </span>
+                          ))}
+                          {group.memberList.length > 5 && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted/50 text-muted-foreground">
+                              +{group.memberList.length - 5} more
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
                     <Button
@@ -239,20 +406,61 @@ export default function FamilyPage() {
                         Share this code with family to let them join
                       </p>
                     </div>
-                  )}
+                    )}
+
+                    {group.isOwner && (
+                      <div className="mt-4 pt-4 border-t border-border/30 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <QrCode className="w-4 h-4 text-accent" />
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Invite</p>
+                        </div>
+                        <div className="flex gap-3 items-start">
+                          {getInviteLink(group) && (
+                            <div className="rounded-md border border-border/40 p-1 bg-white">
+                              <QRCodeCanvas
+                                id={`group-qr-${group.id}`}
+                                value={getInviteLink(group)}
+                                size={80}
+                                includeMargin
+                              />
+                            </div>
+                          )}
+                          <div className="flex-1 space-y-2">
+                            <div className="text-xs text-muted-foreground break-all rounded-md bg-muted/30 px-2 py-1.5">
+                              {getInviteLink(group)}
+                            </div>
+                            <div className="flex gap-2">
+                              <Button variant="outline" size="sm" onClick={() => copyInviteLink(group)}>Copy Link</Button>
+                              <Button variant="outline" size="sm" onClick={() => downloadQr(group)}>Download QR</Button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   
                   {/* Actions */}
                   <div className="mt-4 pt-4 border-t border-border/30 flex gap-2">
                     {group.isOwner ? (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        className="gap-1"
-                        onClick={() => deleteGroup(group.id)}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Delete Group
-                      </Button>
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1"
+                          onClick={() => openEditGroup(group)}
+                        >
+                          <Settings className="w-3 h-3" />
+                          Edit Group
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="gap-1"
+                          onClick={() => deleteGroup(group.id)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Delete Group
+                        </Button>
+                      </>
                     ) : (
                       <Button
                         variant="outline"
@@ -304,24 +512,147 @@ export default function FamilyPage() {
                 className="flex items-center justify-between p-3 rounded-lg bg-muted/30"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
-                    {member.role === 'owner' ? (
-                      <Crown className="w-4 h-4 text-accent" />
-                    ) : (
-                      <Users className="w-4 h-4 text-muted-foreground" />
-                    )}
+                    <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
+                      {member.role === 'owner' ? (
+                        <Crown className="w-4 h-4 text-accent" />
+                      ) : member.role === 'moderator' ? (
+                        <ShieldCheck className="w-4 h-4 text-accent" />
+                      ) : (
+                        <Users className="w-4 h-4 text-muted-foreground" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium">{member.display_name}</p>
+                        {member.role === 'owner' && <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/10 text-accent">Admin</span>}
+                        {member.role === 'moderator' && <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600">Moderator</span>}
+                      </div>
+                      <p className="text-xs text-muted-foreground capitalize">{member.role}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium">{member.display_name}</p>
-                    <p className="text-xs text-muted-foreground capitalize">{member.role}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Joined {format(parseISO(member.joined_at), 'MMM d, yyyy')}
+                  </p>
+                  {selectedGroup?.isOwner && member.user_id !== ownerId && (
+                  <div className="ml-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="icon" variant="ghost" className="h-8 w-8">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {member.role !== 'moderator' ? (
+                          <DropdownMenuItem onClick={() => handlePromoteMember(member)}>
+                            Promote to Moderator
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem onClick={() => handleDemoteMember(member)}>
+                            Demote to Member
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem onClick={() => handleRemoveMember(member)} className="text-destructive">
+                          Remove Member
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Joined {format(parseISO(member.joined_at), 'MMM d, yyyy')}
-                </p>
+                )}
               </div>
             ))}
+
+            {canApproveRequests && (
+              <div className="pt-3 mt-2 border-t border-border/40">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-2">Pending Requests</p>
+                {pendingRequests.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No pending requests.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {pendingRequests.map((request) => (
+                      <div key={request.id} className="rounded-md border border-border/40 p-2.5">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-sm font-medium">{request.requester_name || 'Unknown User'}</p>
+                            <p className="text-[11px] text-muted-foreground">{format(new Date(request.created_at), 'MMM d, yyyy h:mm a')}</p>
+                          </div>
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="outline" className="h-7" onClick={() => reviewRequest(request, 'APPROVE')}>
+                              <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Approve
+                            </Button>
+                            <Button size="sm" variant="destructive" className="h-7" onClick={() => reviewRequest(request, 'DECLINE')}>
+                              <XCircle className="w-3.5 h-3.5 mr-1" /> Decline
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Group Dialog (Owner only) */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Group</DialogTitle>
+            <DialogDescription>
+              Update your group name and settings.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="editGroupName">Group Name</Label>
+              <Input
+                id="editGroupName"
+                value={editGroupName}
+                onChange={(e) => setEditGroupName(e.target.value)}
+                placeholder="Group Name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="editGroupDescription">Group Description</Label>
+              <Input
+                id="editGroupDescription"
+                value={editGroupDescription}
+                onChange={(e) => setEditGroupDescription(e.target.value)}
+                placeholder="Optional description"
+              />
+            </div>
+            <div className="space-y-3 rounded-lg border border-border/40 p-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label htmlFor="approvalRequired">Join approval required</Label>
+                  <p className="text-xs text-muted-foreground">Owners approve new member requests.</p>
+                </div>
+                <Switch
+                  id="approvalRequired"
+                  checked={approvalRequired}
+                  onCheckedChange={setApprovalRequired}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="groupFocus">Group Focus</Label>
+                <Input
+                  id="groupFocus"
+                  value={groupFocus}
+                  onChange={(e) => setGroupFocus(e.target.value)}
+                  placeholder="e.g., Family prayer and gratitude"
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveGroup} disabled={!editGroupName.trim()}>
+              Save Changes
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

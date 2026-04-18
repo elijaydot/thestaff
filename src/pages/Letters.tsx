@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X, Inbox, FileText, ChevronLeft, ChevronRight, Calendar, MailOpen, AtSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,8 +22,9 @@ type Recipient = {
 const ITEMS_PER_PAGE = 6;
 
 export default function LettersPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const { letters, totalCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, markAsRead } = useGratitudeLetters();
+  const { letters, totalCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, fetchThread, markAsRead } = useGratitudeLetters();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<Recipient | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,14 +35,42 @@ export default function LettersPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [composeMode, setComposeMode] = useState<'new' | 'reply' | 'forward'>('new');
+  const [replyParentId, setReplyParentId] = useState<string | undefined>();
+  const [threadId, setThreadId] = useState<string | undefined>();
+  const [selectedThread, setSelectedThread] = useState<any[]>([]);
+  const [showThreadDialog, setShowThreadDialog] = useState(false);
+  const [activeLetterId, setActiveLetterId] = useState<string | null>(null);
 
   const [searchResults, setSearchResults] = useState<Recipient[]>([]);
   const [showResults, setShowResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
 
+  const handleOpenThread = useCallback(async (letterId: string, letterThreadId: string) => {
+    const threadLetters = await fetchThread(letterThreadId);
+    setSelectedThread(threadLetters);
+    setShowThreadDialog(true);
+    setActiveLetterId(letterId);
+
+    const active = threadLetters.find((l) => l.id === letterId);
+    if (active && !active.isRead && activeTab === 'received') {
+      await markAsRead(letterId);
+    }
+  }, [activeTab, fetchThread, markAsRead]);
+
   useEffect(() => {
     fetchLetters(activeTab, page, ITEMS_PER_PAGE);
   }, [activeTab, page, fetchLetters]);
+
+  useEffect(() => {
+    const letterId = searchParams.get('letterId');
+    if (!letterId || letters.length === 0) return;
+    const target = letters.find((l) => l.id === letterId);
+    if (target) {
+      handleOpenThread(target.id, target.threadId || target.id);
+      setSearchParams({}, { replace: true });
+    }
+  }, [handleOpenThread, letters, searchParams, setSearchParams]);
 
   useEffect(() => {
     const searchUsers = async () => {
@@ -113,7 +143,17 @@ export default function LettersPage() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [searchQuery, selectedRecipient, showResults]);
 
-  const handleSubmit = async () => {
+  const resetComposer = () => {
+    setSelectedRecipient(null);
+    setSearchQuery('');
+    setSubject('');
+    setContent('');
+    setComposeMode('new');
+    setReplyParentId(undefined);
+    setThreadId(undefined);
+  };
+
+  const handleSubmit = async (mode: 'draft' | 'send' = 'send') => {
     if (!selectedRecipient || !content.trim() || !user) return;
     if (content.trim().length < 10) return;
     setIsSubmitting(true);
@@ -124,21 +164,49 @@ export default function LettersPage() {
       subject: subject.trim() || 'A Letter of Gratitude',
       recipientEmail: selectedRecipient.email || undefined,
       recipientUserId: selectedRecipient.type === 'user' ? selectedRecipient.id : undefined,
+      sendNow: mode === 'send',
+      parentId: replyParentId,
+      threadId,
+      isForwarded: composeMode === 'forward',
     });
 
     if (newLetter) {
-      // Only auto-send if we have an email to send to
-      if (selectedRecipient.email) {
+      // Send through edge function for external email and legacy behavior
+      if (mode === 'send' && selectedRecipient.email) {
         await sendLetter(newLetter.id);
       }
-      setSelectedRecipient(null);
-      setSearchQuery('');
-      setSubject('');
-      setContent('');
+      resetComposer();
       setIsOpen(false);
       fetchLetters(activeTab, page, ITEMS_PER_PAGE);
     }
     setIsSubmitting(false);
+  };
+
+  const openReply = (letter: any) => {
+    setComposeMode('reply');
+    setReplyParentId(letter.id);
+    setThreadId(letter.threadId || letter.id);
+    setSubject(letter.subject?.startsWith('Re:') ? letter.subject : `Re: ${letter.subject || 'A Letter of Gratitude'}`);
+    setContent('');
+    setSelectedRecipient({
+      id: letter.senderUserId,
+      name: letter.senderName || letter.recipientName || 'Recipient',
+      email: '',
+      type: 'user',
+    });
+    setSearchQuery(letter.senderName || letter.recipientName || 'Recipient');
+    setIsOpen(true);
+  };
+
+  const openForward = (letter: any) => {
+    setComposeMode('forward');
+    setReplyParentId(undefined);
+    setThreadId(letter.threadId || letter.id);
+    setSubject(letter.subject?.startsWith('Fwd:') ? letter.subject : `Fwd: ${letter.subject || 'A Letter of Gratitude'}`);
+    setContent(`\n\n--- Forwarded message ---\n${letter.content}`);
+    setSelectedRecipient(null);
+    setSearchQuery('');
+    setIsOpen(true);
   };
 
   const handleSendRetry = async (letterId: string) => {
@@ -197,10 +265,7 @@ export default function LettersPage() {
           <Dialog open={isOpen} onOpenChange={(open) => {
             setIsOpen(open);
             if (!open) {
-              setSelectedRecipient(null);
-              setSearchQuery('');
-              setSubject('');
-              setContent('');
+              resetComposer();
             }
           }}>
             <DialogTrigger asChild>
@@ -345,25 +410,40 @@ export default function LettersPage() {
                   </p>
                 </div>
 
-                <Button
-                  onClick={handleSubmit}
-                  disabled={!selectedRecipient || !content.trim() || content.trim().length < 10 || isSubmitting}
-                  className="w-full gap-2"
-                >
-                  {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                  {isSubmitting ? 'Sending...' : selectedRecipient?.email ? 'Save & Send Email' : 'Save Letter'}
-                </Button>
-                <p className="text-xs text-center text-muted-foreground">
-                  {selectedRecipient?.type === 'email' 
-                    ? "This will save the letter and send it as a beautifully branded email."
-                    : selectedRecipient?.type === 'user'
-                    ? "This letter will appear in the recipient's Letters inbox."
-                    : "Choose a recipient to continue."
-                  }
-                </p>
-              </div>
-            </DialogContent>
-          </Dialog>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => handleSubmit('draft')}
+                      disabled={!selectedRecipient || !content.trim() || content.trim().length < 10 || isSubmitting}
+                    >
+                      Save Draft
+                    </Button>
+                    <Button
+                      onClick={() => handleSubmit('send')}
+                      disabled={!selectedRecipient || !content.trim() || content.trim().length < 10 || isSubmitting}
+                      className="flex-1 gap-2"
+                    >
+                      {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                      {isSubmitting ? 'Submitting...' : 'Send'}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-center text-muted-foreground">
+                    {composeMode === 'reply'
+                      ? 'Reply keeps this message in the same conversation thread.'
+                      : composeMode === 'forward'
+                      ? 'Forward starts a routed copy while preserving thread traceability.'
+                      : selectedRecipient?.type === 'email'
+                      ? 'This will save the letter and send it as a branded email.'
+                      : selectedRecipient?.type === 'user'
+                      ? "This letter will appear in the recipient's Letters inbox."
+                      : 'Choose a recipient to continue.'
+                    }
+                  </p>
+               </div>
+             </DialogContent>
+           </Dialog>
         </div>
 
         {/* Letters List */}
@@ -383,7 +463,7 @@ export default function LettersPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {letters.map((letter) => (
+             {letters.map((letter) => (
               <Card key={letter.id} className={cn(
                 "transition-all hover:shadow-md border-border/50 backdrop-blur-sm",
                 activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
@@ -418,36 +498,69 @@ export default function LettersPage() {
                         <Check className="w-3 h-3" /> Sent
                       </span>
                     )}
+                    {activeTab === 'received' && !letter.isRead && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-accent/10 text-accent flex items-center gap-1 cursor-help shrink-0">
+                        <MailOpen className="w-3 h-3" /> New
+                      </span>
+                    )}
                   </div>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap font-serif italic text-foreground/90 pl-3 border-l-2 border-accent/20">
+                  <p
+                    className="text-sm leading-relaxed whitespace-pre-wrap font-serif italic text-foreground/90 pl-3 border-l-2 border-accent/20 cursor-pointer"
+                    onClick={() => handleOpenThread(letter.id, letter.threadId || letter.id)}
+                  >
                     "{letter.content}"
                   </p>
+                  {letter.parentId && (
+                    <p className="text-xs text-muted-foreground">Part of a thread</p>
+                  )}
                   
-                  {activeTab !== 'received' && (
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/30">
-                      {!letter.isSent && (
-                        <Button 
-                          size="sm"
+                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/30">
+                     {activeTab === 'received' && (
+                       <>
+                         <Button
+                           size="sm"
+                           variant="outline"
+                           className="h-8 gap-2 text-xs"
+                           onClick={() => openReply(letter)}
+                         >
+                           Reply
+                         </Button>
+                         <Button
+                           size="sm"
+                           variant="outline"
+                           className="h-8 gap-2 text-xs"
+                           onClick={() => openForward(letter)}
+                         >
+                           Forward
+                         </Button>
+                       </>
+                     )}
+                     {activeTab !== 'received' && (
+                       <>
+                       {!letter.isSent && (
+                         <Button 
+                           size="sm"
                           variant="outline"
                           className="h-8 gap-2 text-xs"
                           onClick={() => handleSendRetry(letter.id)}
                           disabled={sendingId === letter.id}
-                        >
-                          {sendingId === letter.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                          {sendingId === letter.id ? 'Sending...' : 'Send Now'}
-                        </Button>
-                      )}
-                      <Button 
-                        variant="ghost"
-                        size="sm"
+                         >
+                           {sendingId === letter.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                           {sendingId === letter.id ? 'Sending...' : 'Send Now'}
+                         </Button>
+                       )}
+                       </>
+                     )}
+                       <Button 
+                         variant="ghost"
+                         size="sm"
                         className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                         onClick={() => handleDelete(letter.id)}
                       >
-                        <Trash2 className="w-3 h-3" />
-                        Delete
-                      </Button>
-                    </div>
-                  )}
+                         <Trash2 className="w-3 h-3" />
+                         Delete
+                       </Button>
+                     </div>
                 </CardContent>
               </Card>
             ))}
@@ -479,6 +592,33 @@ export default function LettersPage() {
           </div>
         )}
       </div>
+
+      <Dialog open={showThreadDialog} onOpenChange={setShowThreadDialog}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Conversation Trail</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {selectedThread.map((message) => (
+              <div
+                key={message.id}
+                className={cn(
+                  'rounded-lg border p-3',
+                  message.id === activeLetterId ? 'border-accent bg-accent/5' : 'border-border/50 bg-card/40'
+                )}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-xs text-muted-foreground">
+                    {message.senderName || 'Unknown'} • {format(new Date(message.createdAt), 'MMM d, yyyy h:mm a')}
+                  </p>
+                  {message.parentId && <span className="text-[10px] text-muted-foreground">Reply</span>}
+                </div>
+                <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

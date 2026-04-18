@@ -6,6 +6,8 @@ interface ShareOptions {
   title?: string;
   text?: string;
   url?: string;
+  files?: string[];
+  webFiles?: File[];
   dialogTitle?: string;
 }
 
@@ -25,6 +27,7 @@ export function useNativeShare() {
           title: options.title,
           text: options.text,
           url: options.url,
+          files: options.files,
           dialogTitle: options.dialogTitle || 'Share',
         });
         return true;
@@ -44,6 +47,9 @@ export function useNativeShare() {
         text: options.text,
         url: options.url,
       };
+      if (options.webFiles?.length) {
+        data.files = options.webFiles;
+      }
       if (navigator.canShare(data)) {
         try {
           await navigator.share(data);

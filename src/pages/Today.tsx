@@ -24,6 +24,7 @@ import { GratitudeCategory } from "@/types/gratitude";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
+import { useGratitudeVerseSuggestions } from "@/hooks/useGratitudeVerseSuggestions";
 
 const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
   'Provision', 'Healing', 'Deliverance', 'Calling', 'Victory',
@@ -54,6 +55,7 @@ export default function TodayPage() {
   } | null>(null);
   const [showWorshipPrompt, setShowWorshipPrompt] = useState(false);
   const [worshipType, setWorshipType] = useState<'hymn' | 'prayer' | null>(null);
+  const verseSuggestions = useGratitudeVerseSuggestions(content, 3);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -303,8 +305,27 @@ export default function TodayPage() {
 
                {/* Controls & Tools */}
                <div className="flex flex-col gap-5">
-                  {/* Top Row: Categories & Scripture */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {verseSuggestions.length > 0 && (
+                    <div className="rounded-lg border border-accent/20 bg-accent/5 p-3">
+                      <p className="text-xs font-medium text-accent mb-2">Scripture suggestions</p>
+                      <div className="space-y-2">
+                        {verseSuggestions.map((suggestion) => (
+                          <button
+                            key={suggestion.reference}
+                            className="w-full text-left rounded-md bg-background/70 border border-border/40 px-3 py-2 hover:border-accent/40 transition-colors"
+                            onClick={() => setScripture(suggestion.reference)}
+                            type="button"
+                          >
+                            <p className="text-xs font-medium text-foreground">{suggestion.reference}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-2">{suggestion.text}</p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                   {/* Top Row: Categories & Scripture */}
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                      <div className="space-y-2.5">
                         <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5 ml-1">
                           <Tags className="w-3.5 h-3.5" />

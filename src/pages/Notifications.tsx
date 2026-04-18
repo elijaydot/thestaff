@@ -38,6 +38,30 @@ export default function NotificationsPage() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const navigate = useNavigate();
 
+  const handleOpenNotification = (notif: GlobalNotification) => {
+    markAsRead(notif.id);
+
+    if (notif.targetRoute) {
+      navigate(notif.targetRoute);
+      return;
+    }
+
+    switch (notif.source) {
+      case 'challenge':
+        navigate('/challenges');
+        break;
+      case 'letter':
+        navigate('/letters');
+        break;
+      case 'achievement':
+        navigate('/achievements');
+        break;
+      default:
+        navigate('/notifications');
+        break;
+    }
+  };
+
   const filtered = activeFilter === 'all'
     ? notifications
     : notifications.filter(n => n.source === activeFilter);
@@ -123,7 +147,7 @@ export default function NotificationsPage() {
                   ? "bg-accent/5 hover:bg-accent/10"
                   : "hover:bg-muted/50"
               )}
-              onClick={() => markAsRead(notif.id)}
+              onClick={() => handleOpenNotification(notif)}
             >
               <div className="mt-0.5 shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center">
                 {getIcon(notif)}

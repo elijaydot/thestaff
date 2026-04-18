@@ -2,7 +2,6 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { Flame, Heart, Calendar, Tag, CheckCircle2 } from "lucide-react";
 import { format, startOfWeek, startOfMonth, startOfYear } from "date-fns";
 import { useGratitude } from "@/contexts/GratitudeContext";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffVisualization } from "@/components/StaffVisualization";
 import { cn } from "@/lib/utils";
 import { ShareStaffCard } from "@/components/ShareStaffCard";
@@ -10,6 +9,7 @@ import { GratitudeEntry } from "@/types/gratitude";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type TimeView = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
@@ -177,37 +177,78 @@ export default function StaffPage() {
 
   const entriesToRender = timeView === 'daily' ? dailyDisplayEntries : currentChunk;
   const showPills = rolloverEnabled && staffChunks.length > 1;
+  const usedLegendCategories = useMemo(() => {
+    const used = new Set<string>();
+    entries.forEach((entry) => {
+      entry.categories.forEach((category) => {
+        used.add(category);
+      });
+    });
+    return Array.from(used);
+  }, [entries]);
 
   return (
     <div className="min-h-full">
       {/* Header */}
       <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-6 md:py-8">
-        <div className="max-w-4xl mx-auto text-center space-y-2">
-          <h1 className="text-2xl md:text-3xl font-display font-bold">
-            Your Staff of <span className="gold-text">Gratitude</span>
-          </h1>
-          <p className="text-muted-foreground">
-            Each mark represents a moment of thanksgiving
-          </p>
-          
-          <div className="pt-4 flex justify-center">
-            <ShareStaffCard />
+        <div className="max-w-4xl mx-auto space-y-5">
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+            <div className="text-center md:text-left space-y-1">
+              <h1 className="text-2xl md:text-3xl font-display font-bold">
+                Your Staff of <span className="gold-text">Gratitude</span>
+              </h1>
+              <p className="text-muted-foreground">
+                Each mark represents a moment of thanksgiving
+              </p>
+            </div>
+            <div className="flex justify-center md:justify-end">
+              <ShareStaffCard />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <MetricCard
+              icon={Heart}
+              title="Total Gratitudes"
+              value={counts.total}
+              subtitle="lifetime entries"
+            />
+            <MetricCard
+              icon={Calendar}
+              title="This Month"
+              value={counts.monthly}
+              subtitle={`${Math.round((counts.monthly / new Date().getDate()) * 100)}% completion`}
+            />
+            <MetricCard
+              icon={Tag}
+              title="Top Category"
+              value={topCategory[0]}
+              subtitle={Number(topCategory[1]) > 0 ? `${topCategory[1]} entries` : "No entries yet"}
+            />
           </div>
         </div>
       </header>
       
       <div className="max-w-4xl mx-auto px-4 pb-8 space-y-8">
-        {/* Time View Tabs */}
-        <Tabs value={timeView} onValueChange={(v) => setTimeView(v as TimeView)}>
-          <TabsList className="grid grid-cols-5 w-full">
-            <TabsTrigger value="daily">Daily</TabsTrigger>
-            <TabsTrigger value="weekly">Weekly</TabsTrigger>
-            <TabsTrigger value="monthly">Monthly</TabsTrigger>
-            <TabsTrigger value="yearly">Yearly</TabsTrigger>
-            <TabsTrigger value="all">All</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value={timeView} className="mt-6">
+        {/* Time View Switcher */}
+        <div className="flex justify-center md:justify-end">
+          <ToggleGroup
+            type="single"
+            value={timeView}
+            onValueChange={(v) => {
+              if (v) setTimeView(v as TimeView);
+            }}
+            className="bg-muted/40 rounded-lg p-1 border border-border/50"
+          >
+            <ToggleGroupItem value="daily" aria-label="Daily view" className="px-3">Daily</ToggleGroupItem>
+            <ToggleGroupItem value="weekly" aria-label="Weekly view" className="px-3">Weekly</ToggleGroupItem>
+            <ToggleGroupItem value="monthly" aria-label="Monthly view" className="px-3">Monthly</ToggleGroupItem>
+            <ToggleGroupItem value="yearly" aria-label="Yearly view" className="px-3">Yearly</ToggleGroupItem>
+            <ToggleGroupItem value="all" aria-label="All time view" className="px-3">All</ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+
+        <div className="mt-2">
             {/* Staff Selector Pills */}
             {showPills && (
               <div className="mb-4">
@@ -263,7 +304,7 @@ export default function StaffPage() {
                 <p className="text-sm text-muted-foreground mb-4">{viewLabels[timeView]}</p>
                 
                 {entriesToRender.length > 0 ? (
-                  <StaffVisualization entries={entriesToRender} maxMarks={capacity} />
+                  <StaffVisualization entries={entriesToRender} maxMarks={capacity} showLegend={false} legendCategories={usedLegendCategories} />
                 ) : (
                   <div className="text-center py-12">
                     {entries.length === 0 ? (
@@ -293,8 +334,7 @@ export default function StaffPage() {
                 )}
               </div>
             </div>
-          </TabsContent>
-        </Tabs>
+        </div>
         
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 gap-4">
@@ -304,24 +344,6 @@ export default function StaffPage() {
             value={streak.currentStreak}
             subtitle={streak.currentStreak > 0 ? "days in a row" : "Start today!"}
             highlight={streak.currentStreak >= 7}
-          />
-          <MetricCard
-            icon={Heart}
-            title="Total Gratitudes"
-            value={counts.total}
-            subtitle="lifetime entries"
-          />
-          <MetricCard
-            icon={Calendar}
-            title="This Month"
-            value={counts.monthly}
-            subtitle={`${Math.round((counts.monthly / new Date().getDate()) * 100)}% completion`}
-          />
-          <MetricCard
-            icon={Tag}
-            title="Top Category"
-            value={topCategory[0]}
-            subtitle={Number(topCategory[1]) > 0 ? `${topCategory[1]} entries` : "No entries yet"}
           />
         </div>
         

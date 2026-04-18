@@ -20,6 +20,8 @@ interface StaffVisualizationProps {
   entries: GratitudeEntry[];
   maxMarks?: number;
   className?: string;
+  showLegend?: boolean;
+  legendCategories?: string[];
 }
 
 // Category color mapping using more vibrant, saturated HSL values for better visibility
@@ -43,7 +45,7 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
 // const STAFF_PATH = "M 716 3000 L 716 800 C 716 100 1550 100 1550 800";
 const STAFF_PATH = "M 716 4200 L 716 800 C 716 100 1550 100 1550 800";
 
-export function StaffVisualization({ entries, maxMarks = 100, className }: StaffVisualizationProps) {
+export function StaffVisualization({ entries, maxMarks = 100, className, showLegend = true, legendCategories }: StaffVisualizationProps) {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const [pathLength, setPathLength] = useState(0);
@@ -114,6 +116,19 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
 
   const remainingCount = Math.max(0, entries.length - maxMarks);
   const progressPercent = entries.length > 0 ? Math.min((entries.length / 365) * 100, 100) : 0;
+
+  const legendItems = useMemo(() => {
+    const categoriesToShow = legendCategories && legendCategories.length > 0
+      ? legendCategories
+      : Object.keys(categoryColors);
+
+    return categoriesToShow
+      .filter((category) => Boolean(categoryColors[category as GratitudeCategory]))
+      .map((category) => ({
+        category,
+        colors: categoryColors[category as GratitudeCategory],
+      }));
+  }, [legendCategories]);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -461,8 +476,9 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
         </div>
 
         {/* Category Legend - with larger color indicators */}
-        <div className="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 max-w-lg mx-auto px-4">
-          {Object.entries(categoryColors).map(([category, colors]) => (
+        {showLegend && legendItems.length > 0 && (
+          <div className="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 max-w-lg mx-auto px-4">
+          {legendItems.map(({ category, colors }) => (
             <div key={category} className="flex items-center gap-1.5">
               <span 
                 className="w-3 h-3 rounded-full shadow-sm" 
@@ -474,7 +490,8 @@ export function StaffVisualization({ entries, maxMarks = 100, className }: Staff
               <span className="text-[10px] sm:text-xs text-muted-foreground font-medium whitespace-nowrap">{category}</span>
             </div>
           ))}
-        </div>
+          </div>
+        )}
         
         {/* Entry Detail Dialog */}
         <Dialog open={!!selectedEntry} onOpenChange={(open) => !open && setSelectedEntry(null)}>

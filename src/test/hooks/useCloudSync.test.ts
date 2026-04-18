@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { getStoredReminderSettings } from "@/hooks/useNativePushNotifications";
 
 /**
  * @file useCloudSync Hook Tests
@@ -12,6 +13,24 @@ import { describe, it, expect } from "vitest";
  */
 
 describe("useCloudSync Hook", () => {
+  describe("Settings persistence sanity", () => {
+    it("should retain saved reminder settings from storage", () => {
+      localStorage.setItem('gratitude_reminder_enabled', 'true');
+      localStorage.setItem('gratitude_reminder_time', '08:30');
+      const settings = getStoredReminderSettings();
+      expect(settings.enabled).toBe(true);
+      expect(settings.time).toBe('08:30');
+    });
+
+    it("should default reminder settings when storage is empty", () => {
+      localStorage.removeItem('gratitude_reminder_enabled');
+      localStorage.removeItem('gratitude_reminder_time');
+      const settings = getStoredReminderSettings();
+      expect(settings.enabled).toBe(false);
+      expect(settings.time).toBe('09:00');
+    });
+  });
+
   describe("Entry Synchronization", () => {
     it("should fetch entries from cloud on mount", () => {
       expect(true).toBe(true);

@@ -8,20 +8,49 @@ export interface Group {
   owner_id: string;
   name: string;
   description: string | null;
+  settings?: Record<string, any> | null;
+  group_invite_token?: string;
+  group_metadata?: Record<string, any> | null;
   invite_code: string;
   created_at: string;
   memberCount?: number;
+  memberList?: GroupMember[];
   isOwner?: boolean;
 }
 
 export interface GroupMember {
   id: string;
   user_id: string;
-  role: 'owner' | 'member';
+  role: 'owner' | 'moderator' | 'member';
+  status?: 'ACTIVE_MEMBER' | 'PENDING_APPROVAL' | 'BANNED';
+  can_approve_members?: boolean;
   joined_at: string;
   display_name?: string;
   email?: string;
 }
+
+export interface GroupJoinRequest {
+  id: string;
+  group_id: string;
+  requester_user_id: string;
+  requested_via: string;
+  note?: string | null;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'DECLINED' | 'EXPIRED' | 'BANNED';
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  review_reason?: string | null;
+  created_at: string;
+  updated_at: string;
+  requester_name?: string;
+}
+
+type RpcJoinResult = {
+  ok: boolean;
+  code: string;
+  message: string;
+  group_id?: string;
+  request_id?: string;
+};
 
 export function useGroups() {
   const { user } = useAuth();
@@ -29,7 +58,6 @@ export function useGroups() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch user's groups
   const fetchGroups = useCallback(async () => {
     if (!user) return;
 
@@ -38,7 +66,15 @@ export function useGroups() {
       .from('groups')
       .select(`
         *,
-        group_members(count)
+        group_members(
+          id,
+          user_id,
+          role,
+          status,
+          can_approve_members,
+          joined_at,
+          profiles:user_id (display_name)
+        )
       `);
 
     if (error) {
@@ -52,9 +88,21 @@ export function useGroups() {
       owner_id: g.owner_id,
       name: g.name,
       description: g.description,
+      settings: g.settings || null,
+      group_invite_token: g.group_invite_token,
+      group_metadata: g.group_metadata || null,
       invite_code: g.invite_code,
       created_at: g.created_at,
-      memberCount: g.group_members?.[0]?.count || 0,
+      memberCount: Array.isArray(g.group_members) ? g.group_members.length : 0,
+      memberList: (g.group_members || []).map((m: any) => ({
+        id: m.id,
+        user_id: m.user_id,
+        role: m.role,
+        status: m.status,
+        can_approve_members: m.can_approve_members,
+        joined_at: m.joined_at,
+        display_name: m.profiles?.display_name || 'Unknown',
+      })),
       isOwner: g.owner_id === user.id,
     }));
 
@@ -66,7 +114,6 @@ export function useGroups() {
     fetchGroups();
   }, [fetchGroups]);
 
-  // Create a new group
   const createGroup = useCallback(async (name: string, description?: string) => {
     if (!user) return null;
 
@@ -82,15 +129,15 @@ export function useGroups() {
 
     if (error) {
       toast({
-        title: "Error creating group",
+        title: 'Error creating group',
         description: error.message,
-        variant: "destructive",
+        variant: 'destructive',
       });
       return null;
     }
 
     toast({
-      title: "Group created! ✨",
+      title: 'Group created! ✨',
       description: `${name} is ready. Share the invite code with family.`,
     });
 
@@ -98,77 +145,116 @@ export function useGroups() {
     return data;
   }, [user, toast, fetchGroups]);
 
-  // Join a group via invite code
+  const updateGroup = useCallback(async (groupId: string, updates: { name?: string; description?: string; settings?: Record<string, any> | null }) => {
+    if (!user) return false;
+
+    const payload: Record<string, any> = {};
+    if (typeof updates.name === 'string') payload.name = updates.name;
+    if (typeof updates.description === 'string') payload.description = updates.description;
+    if (updates.settings !== undefined) payload.settings = updates.settings;
+
+    const { error } = await supabase
+      .from('groups')
+      .update(payload as any)
+      .eq('id', groupId);
+
+    if (error) {
+      toast({
+        title: 'Could not update group',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    toast({ title: 'Group updated' });
+    fetchGroups();
+    return true;
+  }, [fetchGroups, toast, user]);
+
   const joinGroup = useCallback(async (inviteCode: string) => {
     if (!user) return false;
 
-    // Use the secure function to look up the group by invite code
-    const { data: groupData, error: groupError } = await supabase
-      .rpc('get_group_by_invite_code', { p_invite_code: inviteCode.trim() })
-      .single();
+    const { data, error } = await (supabase.rpc as any)('submit_group_join_request_by_code', {
+      p_invite_code: inviteCode.trim(),
+      p_requested_via: 'CODE',
+      p_note: null,
+    });
 
-    if (groupError || !groupData) {
+    if (error) {
       toast({
-        title: "Invalid invite code",
-        description: "Please check the code and try again.",
-        variant: "destructive",
+        title: 'Could not send request',
+        description: error.message,
+        variant: 'destructive',
       });
       return false;
     }
 
-    // Check if already a member
-    const { data: existingMember } = await supabase
-      .from('group_members')
-      .select('id')
-      .eq('group_id', groupData.id)
-      .eq('user_id', user.id)
-      .single();
-
-    if (existingMember) {
+    const result = data as RpcJoinResult;
+    if (!result?.ok) {
       toast({
-        title: "Already a member",
-        description: `You're already in ${groupData.name}.`,
-      });
-      return false;
-    }
-
-    // Join the group
-    const { error: joinError } = await supabase
-      .from('group_members')
-      .insert({
-        group_id: groupData.id,
-        user_id: user.id,
-        role: 'member',
-      });
-
-    if (joinError) {
-      toast({
-        title: "Error joining group",
-        description: joinError.message,
-        variant: "destructive",
+        title: result?.code === 'BANNED_USER' ? 'Join blocked' : 'Join request failed',
+        description: result?.message || 'Unable to submit join request.',
+        variant: 'destructive',
       });
       return false;
     }
 
     toast({
-      title: "Joined group! 🎉",
-      description: `Welcome to ${groupData.name}.`,
+      title: 'Request sent',
+      description: result?.message || 'Your request is pending approval.',
     });
 
     fetchGroups();
     return true;
   }, [user, toast, fetchGroups]);
 
-  // Leave a group
+  const requestToJoinByToken = useCallback(async (inviteToken: string) => {
+    if (!user) return false;
+
+    const { data, error } = await (supabase.rpc as any)('submit_group_join_request', {
+      p_group_invite_token: inviteToken.trim(),
+      p_requested_via: 'LINK',
+      p_note: null,
+    });
+
+    if (error) {
+      toast({
+        title: 'Could not send request',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    const result = data as RpcJoinResult;
+    if (!result?.ok) {
+      toast({
+        title: result?.code === 'BANNED_USER' ? 'Join blocked' : 'Join request failed',
+        description: result?.message || 'Unable to submit join request.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    toast({
+      title: 'Request sent',
+      description: result?.message || 'Your request is pending approval.',
+    });
+
+    fetchGroups();
+    return true;
+  }, [user, toast, fetchGroups]);
+
   const leaveGroup = useCallback(async (groupId: string) => {
     if (!user) return false;
 
     const group = groups.find(g => g.id === groupId);
     if (group?.isOwner) {
       toast({
-        title: "Cannot leave",
-        description: "Owners cannot leave their own groups. Delete the group instead.",
-        variant: "destructive",
+        title: 'Cannot leave',
+        description: 'Owners cannot leave their own groups. Delete the group instead.',
+        variant: 'destructive',
       });
       return false;
     }
@@ -181,15 +267,15 @@ export function useGroups() {
 
     if (error) {
       toast({
-        title: "Error leaving group",
+        title: 'Error leaving group',
         description: error.message,
-        variant: "destructive",
+        variant: 'destructive',
       });
       return false;
     }
 
     toast({
-      title: "Left group",
+      title: 'Left group',
       description: "You've left the group.",
     });
 
@@ -197,7 +283,6 @@ export function useGroups() {
     return true;
   }, [user, groups, toast, fetchGroups]);
 
-  // Delete a group (owner only)
   const deleteGroup = useCallback(async (groupId: string) => {
     if (!user) return false;
 
@@ -209,23 +294,22 @@ export function useGroups() {
 
     if (error) {
       toast({
-        title: "Error deleting group",
+        title: 'Error deleting group',
         description: error.message,
-        variant: "destructive",
+        variant: 'destructive',
       });
       return false;
     }
 
     toast({
-      title: "Group deleted",
-      description: "The group has been removed.",
+      title: 'Group deleted',
+      description: 'The group has been removed.',
     });
 
     fetchGroups();
     return true;
   }, [user, toast, fetchGroups]);
 
-  // Get group members
   const getGroupMembers = useCallback(async (groupId: string): Promise<GroupMember[]> => {
     const { data, error } = await supabase
       .from('group_members')
@@ -233,6 +317,8 @@ export function useGroups() {
         id,
         user_id,
         role,
+        status,
+        can_approve_members,
         joined_at,
         profiles:user_id (display_name)
       `)
@@ -247,19 +333,132 @@ export function useGroups() {
       id: m.id,
       user_id: m.user_id,
       role: m.role,
+      status: m.status,
+      can_approve_members: m.can_approve_members,
       joined_at: m.joined_at,
       display_name: m.profiles?.display_name || 'Unknown',
     }));
   }, []);
 
+  const removeMember = useCallback(async (groupId: string, memberUserId: string) => {
+    if (!user) return false;
+
+    const { error } = await supabase
+      .from('group_members')
+      .delete()
+      .eq('group_id', groupId)
+      .eq('user_id', memberUserId);
+
+    if (error) {
+      toast({
+        title: 'Could not remove member',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    return true;
+  }, [toast, user]);
+
+  const updateMemberRole = useCallback(async (groupId: string, memberUserId: string, role: GroupMember['role']) => {
+    if (!user) return false;
+
+    const { error } = await supabase
+      .from('group_members')
+      .update({ role, can_approve_members: role === 'moderator' || role === 'owner' } as any)
+      .eq('group_id', groupId)
+      .eq('user_id', memberUserId);
+
+    if (error) {
+      toast({
+        title: 'Could not update role',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    return true;
+  }, [toast, user]);
+
+  const fetchPendingJoinRequests = useCallback(async (groupId: string): Promise<GroupJoinRequest[]> => {
+    const { data, error } = await supabase
+      .from('group_join_requests' as any)
+      .select('*')
+      .eq('group_id', groupId)
+      .eq('status', 'PENDING_APPROVAL')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching join requests:', error);
+      return [];
+    }
+
+    const requests = (data || []) as any[];
+    const requesterIds = Array.from(new Set(requests.map((r) => r.requester_user_id).filter(Boolean)));
+
+    let profileMap: Record<string, string> = {};
+    if (requesterIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, display_name')
+        .in('id', requesterIds as string[]);
+
+      profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.display_name || 'Unknown']));
+    }
+
+    return requests.map((r) => ({
+      ...r,
+      requester_name: profileMap[r.requester_user_id] || 'Unknown',
+    }));
+  }, []);
+
+  const reviewJoinRequest = useCallback(async (requestId: string, action: 'APPROVE' | 'DECLINE', reason?: string) => {
+    const { data, error } = await (supabase.rpc as any)('review_group_join_request', {
+      p_request_id: requestId,
+      p_action: action,
+      p_reason: reason || null,
+    });
+
+    if (error) {
+      toast({
+        title: 'Review failed',
+        description: error.message,
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    const result = data as RpcJoinResult;
+    if (!result?.ok) {
+      toast({
+        title: 'Review failed',
+        description: result?.message || 'Could not review request.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    toast({ title: action === 'APPROVE' ? 'Request approved' : 'Request declined' });
+    fetchGroups();
+    return true;
+  }, [fetchGroups, toast]);
+
   return {
     groups,
     loading,
     createGroup,
+    updateGroup,
     joinGroup,
+    requestToJoinByToken,
     leaveGroup,
     deleteGroup,
     getGroupMembers,
+    removeMember,
+    updateMemberRole,
+    fetchPendingJoinRequests,
+    reviewJoinRequest,
     refetch: fetchGroups,
   };
 }

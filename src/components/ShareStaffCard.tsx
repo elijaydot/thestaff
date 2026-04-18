@@ -23,7 +23,35 @@ export function ShareStaffCard({ trigger }: { trigger?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = "https://thestaff.lovable.app/staff";
+  const shareUrl = "https://thestaffjournal.app";
+
+  const getCurrentStaffImage = useCallback(async (): Promise<{ nativePath?: string; webFile?: File }> => {
+    const storedImage = localStorage.getItem('current_staff_image');
+    if (!storedImage) return {};
+
+    if (storedImage.startsWith('data:image/')) {
+      const [meta, data] = storedImage.split(',');
+      if (!meta || !data) return {};
+      const mimeMatch = /data:(.*?);base64/.exec(meta);
+      const mime = mimeMatch?.[1] || 'image/png';
+
+      const binary = atob(data);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      return {
+        webFile: new File([bytes], 'staff-card.png', { type: mime }),
+      };
+    }
+
+    if (storedImage.startsWith('file://') || storedImage.startsWith('content://') || storedImage.startsWith('/')) {
+      return { nativePath: storedImage };
+    }
+
+    return {};
+  }, []);
 
   const copyLink = useCallback(async () => {
     try {
@@ -46,15 +74,19 @@ export function ShareStaffCard({ trigger }: { trigger?: React.ReactNode }) {
 
   const nativeShare = useCallback(async () => {
     if (!shareUrl) return;
+
+    const attachment = await getCurrentStaffImage();
     const result = await share({
       title: "My Staff of Gratitude",
-      text: "Come see my staff of gratitude",
+      text: "Come see my staff of gratitude on The Staff Journal.",
       url: shareUrl,
+      files: attachment.nativePath ? [attachment.nativePath] : undefined,
+      webFiles: attachment.webFile ? [attachment.webFile] : undefined,
     });
     if (result) {
       setOpen(false);
     }
-  }, [shareUrl, share]);
+  }, [getCurrentStaffImage, shareUrl, share]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

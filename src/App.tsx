@@ -146,6 +146,17 @@ function AppRoutesInner() {
           </GratitudeProvider>
         </ProtectedRoute>
       } />
+      <Route path="/join/:token" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <FamilyPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
       <Route path="/settings" element={
         <ProtectedRoute>
           <GratitudeProvider>

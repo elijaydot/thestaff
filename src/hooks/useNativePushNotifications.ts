@@ -8,6 +8,21 @@ interface PushNotificationState {
   token: string | null;
 }
 
+const DAILY_REMINDER_NOTIFICATION_ID = 41001;
+
+export function getStoredReminderSettings() {
+  return {
+    enabled: localStorage.getItem('gratitude_reminder_enabled') === 'true',
+    time: localStorage.getItem('gratitude_reminder_time') || '09:00',
+  };
+}
+
+function getLocalNotificationsPlugin(): any | null {
+  const cap = (window as any)?.Capacitor;
+  if (!cap?.isNativePlatform?.()) return null;
+  return cap?.Plugins?.LocalNotifications || null;
+}
+
 /**
  * Platform-aware push notifications hook.
  * Uses @capacitor/push-notifications on native, Web Notification API on web.
@@ -165,12 +180,30 @@ export function useNativePushNotifications() {
     const message = messages[Math.floor(Math.random() * messages.length)];
 
     if (platform.isNative) {
-      // On native, local notifications would need @capacitor/local-notifications
-      // For now, show a toast as feedback
-      toast({
-        title: 'THE STAFF',
-        description: message,
-      });
+      const localNotifications = getLocalNotificationsPlugin();
+      if (localNotifications) {
+        localNotifications.schedule({
+          notifications: [
+            {
+              id: DAILY_REMINDER_NOTIFICATION_ID + 99,
+              title: 'THE STAFF',
+              body: message,
+              schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
+              extra: { type: 'test_reminder' },
+            },
+          ],
+        }).catch(() => {
+          toast({
+            title: 'THE STAFF',
+            description: message,
+          });
+        });
+      } else {
+        toast({
+          title: 'THE STAFF',
+          description: message,
+        });
+      }
     } else if (state.permission === 'granted') {
       const notification = new Notification('THE STAFF', {
         body: message,
@@ -191,16 +224,78 @@ export function useNativePushNotifications() {
   }, [state.permission, toast]);
 
   const scheduleReminder = useCallback(
-    (time: string, enabled: boolean) => {
-      if (!enabled || state.permission !== 'granted') return;
+    async (time: string, enabled: boolean) => {
+      const [hours, minutes] = time.split(':').map(Number);
 
       // Store reminder preferences
       localStorage.setItem('gratitude_reminder_time', time);
       localStorage.setItem('gratitude_reminder_enabled', String(enabled));
 
+      if (!enabled || state.permission !== 'granted') {
+        if (platform.isNative) {
+          const localNotifications = getLocalNotificationsPlugin();
+          if (localNotifications) {
+            await localNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_NOTIFICATION_ID }] });
+          }
+        }
+        return;
+      }
+
+      if (platform.isNative) {
+        const localNotifications = getLocalNotificationsPlugin();
+        if (localNotifications) {
+          try {
+            const permissionResult = await localNotifications.checkPermissions();
+            if (permissionResult?.display !== 'granted') {
+              const requested = await localNotifications.requestPermissions();
+              if (requested?.display !== 'granted') {
+                toast({
+                  title: 'Reminder permission needed',
+                  description: 'Enable notifications to schedule daily reminders.',
+                  variant: 'destructive',
+                });
+                return;
+              }
+            }
+
+            await localNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_NOTIFICATION_ID }] });
+            await localNotifications.schedule({
+              notifications: [
+                {
+                  id: DAILY_REMINDER_NOTIFICATION_ID,
+                  title: 'THE STAFF',
+                  body: 'Take a moment to record today\'s gratitude.',
+                  schedule: {
+                    on: { hour: hours, minute: minutes },
+                    repeats: true,
+                    allowWhileIdle: true,
+                  },
+                  extra: { type: 'daily_reminder', reminderTime: time },
+                },
+              ],
+            });
+
+            const canBypassDnd = await localNotifications.checkExactNotificationSetting?.();
+            if (canBypassDnd?.value === false) {
+              toast({
+                title: 'Reminder scheduled',
+                description: 'Android battery/DND settings may still delay alerts while the device is idle.',
+              });
+            }
+          } catch (error) {
+            console.error('Native reminder scheduling failed:', error);
+            toast({
+              title: 'Could not schedule reminder',
+              description: 'Reminder scheduling failed on this device.',
+              variant: 'destructive',
+            });
+          }
+        }
+        return;
+      }
+
       // On web, use setTimeout (only while page is open)
       if (platform.isWeb) {
-        const [hours, minutes] = time.split(':').map(Number);
         const now = new Date();
         const reminderTime = new Date(now);
         reminderTime.setHours(hours, minutes, 0, 0);
@@ -222,10 +317,9 @@ export function useNativePushNotifications() {
         window.sessionStorage.setItem('reminder_timeout', String(timeoutId));
       }
 
-      // On native, push notifications are handled server-side via FCM/APNs
-      // The token is registered and the backend sends at the scheduled time
+      // On native, local notifications are scheduled above.
     },
-    [state.permission, sendTestNotification]
+    [state.permission, sendTestNotification, toast]
   );
 
   return {
