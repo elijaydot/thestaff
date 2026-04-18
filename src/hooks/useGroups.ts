@@ -59,7 +59,7 @@ export function useGroups() {
   const [loading, setLoading] = useState(true);
 
   const mapGroups = useCallback((rows: any[]) => {
-    return (rows || []).map((g: any) => ({
+    const mapped = (rows || []).map((g: any) => ({
       id: g.id,
       owner_id: g.owner_id,
       name: g.name,
@@ -77,11 +77,39 @@ export function useGroups() {
         status: m.status,
         can_approve_members: m.can_approve_members,
         joined_at: m.joined_at,
-        display_name: m.profiles?.display_name || 'Unknown',
+        display_name: 'Unknown',
       })),
       isOwner: g.owner_id === user?.id,
     })) as Group[];
+
+    return mapped;
   }, [user?.id]);
+
+  const hydrateMemberNames = useCallback(async (groupsList: Group[]) => {
+    const userIds = Array.from(new Set(
+      groupsList
+        .flatMap((g) => g.memberList || [])
+        .map((m) => m.user_id)
+        .filter(Boolean)
+    ));
+
+    if (userIds.length === 0) return groupsList;
+
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, display_name')
+      .in('id', userIds);
+
+    const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.display_name || 'Unknown']));
+
+    return groupsList.map((g) => ({
+      ...g,
+      memberList: (g.memberList || []).map((m) => ({
+        ...m,
+        display_name: profileMap[m.user_id] || m.display_name || 'Unknown',
+      })),
+    }));
+  }, []);
 
   const fetchGroups = useCallback(async () => {
     if (!user) return;
@@ -97,8 +125,7 @@ export function useGroups() {
           role,
           status,
           can_approve_members,
-          joined_at,
-          profiles:user_id (display_name)
+          joined_at
         )
       `);
 
@@ -117,8 +144,7 @@ export function useGroups() {
             id,
             user_id,
             role,
-            joined_at,
-            profiles:user_id (display_name)
+            joined_at
           )
         `);
 
@@ -140,19 +166,25 @@ export function useGroups() {
           return;
         }
 
-        setGroups(mapGroups(basicData || []));
+        const mappedBasic = mapGroups(basicData || []);
+        const hydratedBasic = await hydrateMemberNames(mappedBasic);
+        setGroups(hydratedBasic);
         setLoading(false);
         return;
       }
 
-      setGroups(mapGroups(fallbackData || []));
+      const mappedFallback = mapGroups(fallbackData || []);
+      const hydratedFallback = await hydrateMemberNames(mappedFallback);
+      setGroups(hydratedFallback);
       setLoading(false);
       return;
     }
 
-    setGroups(mapGroups(data || []));
+    const mapped = mapGroups(data || []);
+    const hydrated = await hydrateMemberNames(mapped);
+    setGroups(hydrated);
     setLoading(false);
-  }, [mapGroups, toast, user]);
+  }, [hydrateMemberNames, mapGroups, toast, user]);
 
   useEffect(() => {
     fetchGroups();
@@ -398,8 +430,7 @@ export function useGroups() {
         role,
         status,
         can_approve_members,
-        joined_at,
-        profiles:user_id (display_name)
+        joined_at
       `)
       .eq('group_id', groupId);
 
@@ -410,8 +441,7 @@ export function useGroups() {
           id,
           user_id,
           role,
-          joined_at,
-          profiles:user_id (display_name)
+          joined_at
         `)
         .eq('group_id', groupId);
 
@@ -425,24 +455,46 @@ export function useGroups() {
         return [];
       }
 
-      return (fallbackData || []).map((m: any) => ({
+      const fallbackMembers = (fallbackData || []).map((m: any) => ({
         id: m.id,
         user_id: m.user_id,
         role: m.role,
         joined_at: m.joined_at,
-        display_name: m.profiles?.display_name || 'Unknown',
+        display_name: 'Unknown',
       }));
+
+      const userIds = Array.from(new Set(fallbackMembers.map((m) => m.user_id).filter(Boolean)));
+      if (userIds.length === 0) return fallbackMembers;
+
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, display_name')
+        .in('id', userIds);
+
+      const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.display_name || 'Unknown']));
+      return fallbackMembers.map((m) => ({ ...m, display_name: profileMap[m.user_id] || m.display_name }));
     }
 
-    return (data || []).map((m: any) => ({
+    const members = (data || []).map((m: any) => ({
       id: m.id,
       user_id: m.user_id,
       role: m.role,
       status: m.status,
       can_approve_members: m.can_approve_members,
       joined_at: m.joined_at,
-      display_name: m.profiles?.display_name || 'Unknown',
+      display_name: 'Unknown',
     }));
+
+    const userIds = Array.from(new Set(members.map((m) => m.user_id).filter(Boolean)));
+    if (userIds.length === 0) return members;
+
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, display_name')
+      .in('id', userIds);
+
+    const profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.display_name || 'Unknown']));
+    return members.map((m) => ({ ...m, display_name: profileMap[m.user_id] || m.display_name }));
   }, [toast]);
 
   const removeMember = useCallback(async (groupId: string, memberUserId: string) => {
