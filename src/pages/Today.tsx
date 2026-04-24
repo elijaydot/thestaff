@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScriptureInput } from "@/components/ScriptureInput";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { VerseOfTheDay } from "@/components/VerseOfTheDay";
+import { ScriptureSuggestionsList } from "@/components/ScriptureSuggestionsList";
 import { PhotoUpload } from "@/components/PhotoUpload";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { PrayerToggle } from "@/components/PrayerToggle";
@@ -55,7 +56,8 @@ export default function TodayPage() {
   } | null>(null);
   const [showWorshipPrompt, setShowWorshipPrompt] = useState(false);
   const [worshipType, setWorshipType] = useState<'hymn' | 'prayer' | null>(null);
-  const verseSuggestions = useGratitudeVerseSuggestions(content, 3);
+  const preferredVersion = settings.scripture.preferredVersion;
+  const verseSuggestions = useGratitudeVerseSuggestions(content, 3, preferredVersion);
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -308,19 +310,11 @@ export default function TodayPage() {
                   {content.trim().length >= 8 && verseSuggestions.length > 0 && (
                     <div className="rounded-lg border border-accent/20 bg-accent/5 p-3">
                       <p className="text-xs font-medium text-accent mb-2">Scripture suggestions</p>
-                      <div className="space-y-2">
-                        {verseSuggestions.map((suggestion) => (
-                          <button
-                            key={suggestion.reference}
-                            className="w-full text-left rounded-md bg-background/70 border border-border/40 px-3 py-2 hover:border-accent/40 transition-colors"
-                            onClick={() => setScripture(suggestion.reference)}
-                            type="button"
-                          >
-                            <p className="text-xs font-medium text-foreground">{suggestion.reference}</p>
-                            <p className="text-xs text-muted-foreground line-clamp-2">{suggestion.text}</p>
-                          </button>
-                        ))}
-                      </div>
+                      <ScriptureSuggestionsList
+                        suggestions={verseSuggestions}
+                        preferredVersion={preferredVersion}
+                        onSelect={setScripture}
+                      />
                     </div>
                   )}
 
@@ -382,6 +376,7 @@ export default function TodayPage() {
                         <ScriptureInput
                           value={scripture}
                           onChange={setScripture}
+                          preferredVersion={preferredVersion}
                         />
                      </div>
                   </div>

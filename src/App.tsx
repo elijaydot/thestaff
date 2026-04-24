@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { YouVersionProvider } from "@youversion/platform-react-ui";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { SmartFeaturesProvider } from "@/contexts/SmartFeaturesContext";
@@ -25,6 +26,7 @@ const TodayPage = lazy(() => import("./pages/Today"));
 
 // Secondary pages loaded on demand
 const StaffPage = lazy(() => import("./pages/Staff"));
+const BiblePage = lazy(() => import("./pages/Bible"));
 const EntriesPage = lazy(() => import("./pages/Entries"));
 const ReflectPage = lazy(() => import("./pages/Reflect"));
 const PrayersPage = lazy(() => import("./pages/Prayers"));
@@ -39,6 +41,17 @@ const AdminPage = lazy(() => import("./pages/Admin"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
 
 const queryClient = new QueryClient();
+const youVersionAppKey = import.meta.env.VITE_YV_APP_KEY;
+
+function MaybeYouVersionProvider({ children }: { children: React.ReactNode }) {
+  if (!youVersionAppKey) return <>{children}</>;
+
+  return (
+    <YouVersionProvider appKey={youVersionAppKey} theme="system" includeAuth={false}>
+      {children}
+    </YouVersionProvider>
+  );
+}
 
 /**
  * Loading fallback component shown while pages are being loaded
@@ -108,6 +121,17 @@ function AppRoutesInner() {
             <AppLayout>
               <Suspense fallback={<PageLoadingFallback />}>
                 <EntriesPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/bible" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <BiblePage />
               </Suspense>
             </AppLayout>
           </GratitudeProvider>
@@ -276,19 +300,21 @@ const App = () => {
   const handleSplashComplete = useCallback(() => setShowSplash(false), []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <AuthProvider>
-          <SmartFeaturesProvider>
-            <Toaster />
-            <Sonner />
-            <SmartFeaturesConsent />
-            {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
-            <AppRoutes />
-          </SmartFeaturesProvider>
-        </AuthProvider>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <MaybeYouVersionProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <AuthProvider>
+            <SmartFeaturesProvider>
+              <Toaster />
+              <Sonner />
+              <SmartFeaturesConsent />
+              {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+              <AppRoutes />
+            </SmartFeaturesProvider>
+          </AuthProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </MaybeYouVersionProvider>
   );
 };
 

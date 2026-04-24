@@ -50,6 +50,7 @@ import { useToast } from "@/hooks/use-toast";
 import { exportToPdf } from "@/lib/pdfExport";
 import { downloadCsv } from "@/lib/csvExport";
 import { BibleVersion } from "@/types/gratitude";
+import { BIBLE_TRANSLATIONS, normalizePreferredBibleVersion } from "@/lib/bibleVersions";
 import { CelebrationType } from "@/components/GoalCelebration";
 
 type SettingsSection = 'main' | 'profile' | 'notifications' | 'appearance' | 'categories' | 'scripture' | 'gamification' | 'data' | 'about';
@@ -62,19 +63,6 @@ const DAYS_OF_WEEK = [
   { value: 4, label: "Thu" },
   { value: 5, label: "Fri" },
   { value: 6, label: "Sat" },
-];
-
-const BIBLE_TRANSLATIONS: { value: BibleVersion; label: string }[] = [
-  { value: "ESV", label: "ESV (English Standard Version)" },
-  { value: "NIV", label: "NIV (New International Version)" },
-  { value: "KJV", label: "KJV (King James Version)" },
-  { value: "NKJV", label: "NKJV (New King James Version)" },
-  { value: "NLT", label: "NLT (New Living Translation)" },
-  { value: "NASB", label: "NASB (New American Standard)" },
-  { value: "MSG", label: "MSG (The Message)" },
-  { value: "AMP", label: "AMP (Amplified Bible)" },
-  { value: "AMPC", label: "AMPC (Amplified Classic)" },
-  { value: "TPT", label: "TPT (The Passion Translation)" },
 ];
 
 const SETTINGS_CATEGORIES = [
@@ -216,6 +204,8 @@ export default function SettingsPage() {
       description: `Verse of the Day will now display in ${version}`,
     });
   };
+
+  const selectedBibleVersion = normalizePreferredBibleVersion(settings.scripture.preferredVersion);
 
   const toggleSabbathDay = (day: number) => {
     const currentDays = settings.notifications.sabbathDays || [];
@@ -515,7 +505,7 @@ export default function SettingsPage() {
           <Label className="font-medium">Preferred Bible Translation</Label>
           <p className="text-sm text-muted-foreground mb-2">Choose your preferred version for the Verse of the Day</p>
           <Select 
-            value={settings.scripture.preferredVersion}
+            value={selectedBibleVersion}
             onValueChange={(value) => handleBibleVersionChange(value as BibleVersion)}
           >
             <SelectTrigger className="w-full">

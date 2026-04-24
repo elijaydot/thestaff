@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { GRATITUDE_VERSES_DATA } from '@/data/verses';
+import { BibleVersion } from '@/types/gratitude';
 
 const KEYWORD_TO_VERSES: Record<string, string[]> = {
   anxious: ['Philippians 4:6', 'Psalm 46:1'],
@@ -24,6 +25,11 @@ const KEYWORD_TO_VERSES: Record<string, string[]> = {
 
 const KEYWORD_ROOTS = Object.keys(KEYWORD_TO_VERSES);
 
+export type GratitudeVerseSuggestion = {
+  reference: string;
+  text: string;
+};
+
 function normalizeToken(token: string) {
   return token
     .toLowerCase()
@@ -31,9 +37,13 @@ function normalizeToken(token: string) {
     .trim();
 }
 
-export function useGratitudeVerseSuggestions(content: string, maxSuggestions = 3) {
+export function useGratitudeVerseSuggestions(
+  content: string,
+  maxSuggestions = 3,
+  preferredVersion: BibleVersion = 'ESV',
+) {
   return useMemo(() => {
-    if (!content.trim()) return [] as { reference: string; text: string }[];
+    if (!content.trim()) return [] as GratitudeVerseSuggestion[];
 
     const words = content
       .split(/\s+/)
@@ -56,7 +66,7 @@ export function useGratitudeVerseSuggestions(content: string, maxSuggestions = 3
     }
 
     if (matchedReferences.size === 0) {
-      return [] as { reference: string; text: string }[];
+      return [] as GratitudeVerseSuggestion[];
     }
 
     return Array.from(matchedReferences)
@@ -65,8 +75,8 @@ export function useGratitudeVerseSuggestions(content: string, maxSuggestions = 3
         const verse = GRATITUDE_VERSES_DATA.find((v) => v.reference === reference);
         return {
           reference,
-          text: verse?.versions.ESV || 'Verse text unavailable.',
+          text: verse?.versions[preferredVersion] || verse?.versions.ESV || 'Verse text unavailable.',
         };
       });
-  }, [content, maxSuggestions]);
+  }, [content, maxSuggestions, preferredVersion]);
 }

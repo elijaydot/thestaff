@@ -33,8 +33,9 @@ interface EntryDetailModalProps {
 }
 
 export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly, extraActions }: EntryDetailModalProps) {
-  const { updateEntry } = useGratitude();
+  const { updateEntry, settings } = useGratitude();
   const { toast } = useToast();
+  const preferredVersion = settings.scripture.preferredVersion;
   
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState("");
@@ -138,6 +139,7 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
                 <ScriptureInput
                   value={editScripture}
                   onChange={setEditScripture}
+                  preferredVersion={preferredVersion}
                 />
               </div>
             ) : (

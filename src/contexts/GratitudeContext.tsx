@@ -3,6 +3,7 @@ import { GratitudeEntry, UserSettings, StreakData, GratitudeCategory } from '@/t
 import { parseISO, differenceInCalendarDays, startOfDay, format } from 'date-fns';
 import { useCloudSync } from '@/hooks/useCloudSync';
 import { PRESET_CATEGORIES } from '@/lib/categories';
+import { DEFAULT_BIBLE_VERSION } from '@/lib/bibleVersions';
 
 // Default settings
 const DEFAULT_SETTINGS: UserSettings = {
@@ -19,7 +20,7 @@ const DEFAULT_SETTINGS: UserSettings = {
     accentColor: '38 70% 50%',
   },
   scripture: {
-    preferredVersion: 'ESV',
+    preferredVersion: DEFAULT_BIBLE_VERSION,
     showVerseOfTheDay: true,
   },
   privacy: {

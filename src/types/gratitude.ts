@@ -48,7 +48,7 @@ export interface GratitudeEntry {
 
 export type StaffDesign = 'classic' | 'minimalist' | 'ornate';
 
-export type BibleVersion = "ESV" | "NIV" | "KJV" | "NKJV" | "NLT" | "NASB" | "MSG" | "AMP" | "AMPC" | "TPT";
+export type BibleVersion = "ESV" | "NIV" | "KJV" | "NKJV" | "NLT" | "NASB" | "MSG" | "AMP" | "AMPC" | "TPT" | "BSB" | "ASV";
 
 export interface UserSettings {
   notifications: {

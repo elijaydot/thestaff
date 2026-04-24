@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { GratitudeEntry, GratitudeCategory, UserSettings } from '@/types/gratitude';
 import { format } from 'date-fns';
+import { DEFAULT_BIBLE_VERSION, normalizePreferredBibleVersion } from '@/lib/bibleVersions';
 
 // Default settings matching local storage defaults
 const DEFAULT_SETTINGS: UserSettings = {
@@ -19,7 +20,7 @@ const DEFAULT_SETTINGS: UserSettings = {
     accentColor: '38 70% 50%',
   },
   scripture: {
-    preferredVersion: 'ESV',
+    preferredVersion: DEFAULT_BIBLE_VERSION,
     showVerseOfTheDay: true,
   },
   privacy: {
@@ -98,11 +99,16 @@ export function useCloudSync() {
     }
 
     if (data) {
+      const storedScripture = localSettings.scripture || DEFAULT_SETTINGS.scripture;
       const mergedSettings: UserSettings = {
         notifications: data.notifications as UserSettings['notifications'] || DEFAULT_SETTINGS.notifications,
         appearance: data.appearance as UserSettings['appearance'] || DEFAULT_SETTINGS.appearance,
         // Prefer local scripture settings since they're not in DB
-        scripture: localSettings.scripture || DEFAULT_SETTINGS.scripture,
+        scripture: {
+          ...DEFAULT_SETTINGS.scripture,
+          ...storedScripture,
+          preferredVersion: normalizePreferredBibleVersion(storedScripture?.preferredVersion),
+        },
         privacy: localSettings.privacy || DEFAULT_SETTINGS.privacy,
       };
       setSettings(mergedSettings);
@@ -112,7 +118,13 @@ export function useCloudSync() {
       document.documentElement.style.setProperty('--base-font-size', fontSizeMap[mergedSettings.appearance.fontSize] || '16px');
     } else if (localSettings.scripture || localSettings.appearance) {
       // No cloud data, use local
-      setSettings({ ...DEFAULT_SETTINGS, ...localSettings });
+      const merged = { ...DEFAULT_SETTINGS, ...localSettings } as UserSettings;
+      merged.scripture = {
+        ...DEFAULT_SETTINGS.scripture,
+        ...(localSettings.scripture || {}),
+        preferredVersion: normalizePreferredBibleVersion(localSettings.scripture?.preferredVersion),
+      };
+      setSettings(merged);
     }
   }, [user]);
 

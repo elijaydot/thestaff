@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield, Bell } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Book, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
@@ -17,7 +17,7 @@ interface NavItem {
 
 const PRIMARY_LEFT: NavItem[] = [
   { path: "/staff", label: "Staff", icon: TrendingUp },
-  { path: "/entries", label: "Entries", icon: BookOpen },
+  { path: "/bible", label: "Bible", icon: Book },
 ];
 
 const PRIMARY_RIGHT: NavItem[] = [
@@ -25,6 +25,7 @@ const PRIMARY_RIGHT: NavItem[] = [
 ];
 
 const SECONDARY_NAV_ITEMS: NavItem[] = [
+  { path: "/entries", label: "Entries", icon: BookOpen },
   { path: "/insights", label: "Insights", icon: Sparkles },
   { path: "/letters", label: "Letters", icon: Mail },
   { path: "/challenges", label: "Challenges", icon: Flame },

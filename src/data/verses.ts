@@ -1,8 +1,6 @@
-import { VerseOfTheDay } from "@/types/gratitude";
+import { VerseOfTheDay, BibleVersion } from "@/types/gratitude";
 
 // Bible versions with their verse texts
-export type BibleVersion = "ESV" | "NIV" | "KJV" | "NKJV" | "NLT" | "NASB" | "MSG" | "AMP" | "AMPC" | "TPT";
-
 interface VerseData {
   reference: string;
   versions: Partial<Record<BibleVersion, string>>;
