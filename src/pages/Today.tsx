@@ -35,7 +35,7 @@ const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
 export default function TodayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const isQuickAdd = searchParams.get('quick') === 'true';
-  const { addEntry, getTodayEntries, streak, entries } = useGratitude();
+  const { addEntry, getTodayEntries, streak, entries, settings } = useGratitude();
   const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
   const { customCategories } = useCustomCategories();
   const { toast } = useToast();
