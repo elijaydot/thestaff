@@ -22,7 +22,7 @@ vi.mock("@/lib/platform", () => ({
 describe("AppLayout navigation", () => {
   it("shows Bible as a primary visible nav link", () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={["/"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AppLayout>
           <div>content</div>
         </AppLayout>
@@ -35,7 +35,7 @@ describe("AppLayout navigation", () => {
 
   it("keeps Entries accessible from More menu", () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={["/"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AppLayout>
           <div>content</div>
         </AppLayout>

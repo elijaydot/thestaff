@@ -184,7 +184,7 @@ export default function EntriesPage() {
   };
 
   return (
-    <div className="min-h-full">
+    <div className="page-shell">
 
       {/* Shield Animation Overlay */}
       <AnimatePresence>
@@ -222,8 +222,8 @@ export default function EntriesPage() {
       </AnimatePresence>
 
       {/* Header */}
-      <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-8 md:py-12">
-        <div className="max-w-4xl mx-auto text-center space-y-2">
+      <header className="page-hero">
+        <div className="page-hero-inner max-w-4xl text-center space-y-2">
           <BookOpen className="w-8 h-8 text-accent mx-auto mb-2" />
           <h1 className="text-2xl md:text-3xl font-display font-bold">
             Your <span className="gold-text">Entries</span>
@@ -234,7 +234,7 @@ export default function EntriesPage() {
         </div>
       </header>
       
-      <div className="max-w-4xl mx-auto px-4 pb-8 space-y-6">
+      <div className="page-content max-w-4xl space-y-6">
         {/* Communion Mode Banner */}
         {isCommunionMode && (
           <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 flex items-center gap-3 animate-in fade-in slide-in-from-top-2">

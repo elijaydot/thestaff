@@ -289,15 +289,17 @@ export default function TodayPage() {
   };
 
   return (
-    <div className="min-h-full pb-24 bg-[radial-gradient(circle_at_0%_0%,hsl(var(--accent)/0.1),transparent_35%),radial-gradient(circle_at_100%_100%,hsl(var(--accent)/0.08),transparent_40%)]">
+    <div className="page-shell pb-24">
       {/* Header */}
-      <header className="px-4 md:px-6 pt-5 pb-4 max-w-7xl mx-auto">
+      <header className="page-hero">
+        <div className="page-hero-inner max-w-7xl">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="text-center lg:text-left">
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.18em]">{today}</p>
-            <h1 className="mt-1.5 text-2xl md:text-4xl font-display font-bold text-foreground tracking-tight">
+            <h1 className="page-title mt-1.5 text-foreground tracking-tight">
               What are you <span className="gold-text">grateful</span> for?
             </h1>
+            <p className="page-subtitle mt-2">Capture one clear remembrance before the day closes.</p>
           </div>
 
           <div className="flex items-center justify-center lg:justify-end gap-2">
@@ -324,6 +326,7 @@ export default function TodayPage() {
             </Button>
           </div>
         </div>
+        </div>
       </header>
       
       {/* Main Content - Reordered for Focus */}
@@ -337,7 +340,7 @@ export default function TodayPage() {
           {/* Subtle ambient glow */}
           <div className="absolute -inset-1 bg-gradient-to-r from-accent/10 via-amber-500/5 to-transparent rounded-3xl blur-xl opacity-40 group-hover:opacity-60 transition duration-1000"></div>
           
-          <div className="relative rounded-2xl p-5 md:p-7 bg-card/95 border border-border/40 shadow-[0_10px_32px_-14px_hsl(var(--foreground)/0.2)] transition-all duration-300 hover:shadow-[0_18px_42px_-16px_hsl(var(--foreground)/0.24)]">
+          <div className="relative surface-panel rounded-2xl p-5 md:p-7 transition-all duration-300 hover:shadow-[0_18px_42px_-16px_hsl(var(--foreground)/0.24)]">
             <div className="space-y-4">
                {/* Textarea - Clean & Open */}
                <Textarea
@@ -484,7 +487,7 @@ export default function TodayPage() {
                   {todayEntries.slice(0, 3).map((entry) => (
                     <div
                       key={entry.id}
-                      className="group p-4 rounded-xl bg-card/50 hover:bg-card border border-border/40 hover:border-accent/20 transition-all duration-300"
+                      className="group p-4 rounded-xl bg-card/65 hover:bg-card border border-border/40 hover:border-accent/20 transition-all duration-300"
                     >
                       <p className="text-sm leading-relaxed text-foreground/90 font-serif">{entry.content}</p>
                       <div className="flex items-center justify-between mt-3">

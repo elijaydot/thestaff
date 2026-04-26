@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import TodayPage from "@/pages/Today";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -109,7 +109,7 @@ describe("TodayPage overlays", () => {
   it("opens the streak calendar overlay", () => {
     render(
       <TooltipProvider>
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <TodayPage />
         </MemoryRouter>
       </TooltipProvider>,
@@ -124,7 +124,7 @@ describe("TodayPage overlays", () => {
   it("opens profile overlay and signs out", async () => {
     render(
       <TooltipProvider>
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <TodayPage />
         </MemoryRouter>
       </TooltipProvider>,
@@ -137,6 +137,8 @@ describe("TodayPage overlays", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
 
-    expect(signOutMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(signOutMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

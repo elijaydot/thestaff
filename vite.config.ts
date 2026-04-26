@@ -23,11 +23,24 @@ export default defineConfig(({ mode }) => ({
     include: ['react', 'react-dom'],
   },
   build: {
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) {
             return undefined;
+          }
+
+          if (
+            id.includes("react/") ||
+            id.includes("react-dom/") ||
+            id.includes("scheduler/")
+          ) {
+            return "react-core";
+          }
+
+          if (id.includes("react-router") || id.includes("@remix-run")) {
+            return "router";
           }
 
           if (id.includes("@youversion/platform-core")) {
@@ -40,6 +53,22 @@ export default defineConfig(({ mode }) => ({
 
           if (id.includes("@youversion/platform-react-ui")) {
             return "yv-ui";
+          }
+
+          if (id.includes("framer-motion")) {
+            return "motion";
+          }
+
+          if (id.includes("lucide-react")) {
+            return "icons";
+          }
+
+          if (id.includes("date-fns")) {
+            return "date-utils";
+          }
+
+          if (id.includes("class-variance-authority") || id.includes("clsx") || id.includes("tailwind-merge")) {
+            return "ui-utils";
           }
 
           if (id.includes("@tanstack/react-query")) {

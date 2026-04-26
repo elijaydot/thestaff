@@ -705,9 +705,9 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="min-h-full">
-      <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-8 md:py-12">
-        <div className="max-w-2xl mx-auto text-center space-y-2">
+    <div className="page-shell">
+      <header className="page-hero">
+        <div className="page-hero-inner max-w-2xl text-center space-y-2">
           <SettingsIcon className="w-8 h-8 text-accent mx-auto mb-2" />
           <h1 className="text-2xl md:text-3xl font-display font-bold">
             <span className="gold-text">Settings</span>
@@ -718,7 +718,7 @@ export default function SettingsPage() {
         </div>
       </header>
       
-      <div className="max-w-2xl mx-auto px-4 pb-8">
+      <div className="page-content max-w-2xl">
         {renderSection()}
       </div>
 

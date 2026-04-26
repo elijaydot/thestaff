@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react";
-import { Flame, Heart, Calendar, Tag, CheckCircle2 } from "lucide-react";
+import { Heart, Calendar, Tag, CheckCircle2, type LucideIcon } from "lucide-react";
 import { format, startOfWeek, startOfMonth, startOfYear } from "date-fns";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { StaffVisualization } from "@/components/StaffVisualization";
@@ -32,7 +32,7 @@ const TAB_ROLLOVER: Record<TimeView, boolean> = {
 };
 
 interface MetricCardProps {
-  icon: typeof Flame;
+  icon: LucideIcon;
   title: string;
   value: string | number;
   subtitle: string;
@@ -45,7 +45,7 @@ function MetricCard({ icon: Icon, title, value, subtitle, highlight }: MetricCar
       "p-4 rounded-xl border transition-all duration-300",
       highlight 
         ? "bg-accent/10 border-accent/30 card-glow" 
-        : "bg-muted/30 border-border/30"
+        : "bg-card/70 border-border/50"
     )}>
       <div className="flex items-start gap-3">
         <div className={cn(
@@ -102,7 +102,7 @@ const periodNoun: Record<TimeView, string> = {
 };
 
 export default function StaffPage() {
-  const { entries, streak, getEntriesCount, getCategoryStats } = useGratitude();
+  const { entries, getEntriesCount, getCategoryStats } = useGratitude();
   const [timeView, setTimeView] = useState<TimeView>('monthly');
   const [selectedStaffIndex, setSelectedStaffIndex] = useState<number>(0);
   const pillsRef = useRef<HTMLDivElement>(null);
@@ -188,16 +188,16 @@ export default function StaffPage() {
   }, [entries]);
 
   return (
-    <div className="min-h-full">
+    <div className="page-shell">
       {/* Header */}
-      <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-6 md:py-8">
-        <div className="max-w-4xl mx-auto space-y-5">
+      <header className="page-hero">
+        <div className="page-hero-inner max-w-4xl space-y-5">
           <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
             <div className="text-center md:text-left space-y-1">
-              <h1 className="text-2xl md:text-3xl font-display font-bold">
+              <h1 className="page-title text-2xl md:text-3xl">
                 Your Staff of <span className="gold-text">Gratitude</span>
               </h1>
-              <p className="text-muted-foreground">
+              <p className="page-subtitle text-muted-foreground">
                 Each mark represents a moment of thanksgiving
               </p>
             </div>
@@ -229,7 +229,7 @@ export default function StaffPage() {
         </div>
       </header>
       
-      <div className="max-w-4xl mx-auto px-4 pb-8 space-y-8">
+      <div className="page-content max-w-4xl space-y-8">
         {/* Time View Switcher */}
         <div className="flex justify-center md:justify-end">
           <ToggleGroup
@@ -238,7 +238,7 @@ export default function StaffPage() {
             onValueChange={(v) => {
               if (v) setTimeView(v as TimeView);
             }}
-            className="bg-muted/40 rounded-lg p-1 border border-border/50"
+            className="bg-card/70 rounded-xl p-1 border border-border/60 shadow-[0_10px_28px_-24px_hsl(var(--foreground)/0.55)]"
           >
             <ToggleGroupItem value="daily" aria-label="Daily view" className="px-3">Daily</ToggleGroupItem>
             <ToggleGroupItem value="weekly" aria-label="Weekly view" className="px-3">Weekly</ToggleGroupItem>
@@ -299,7 +299,7 @@ export default function StaffPage() {
             )}
 
             {/* Staff Visualization */}
-            <div className="parchment-bg rounded-xl p-6 card-glow border border-border/30">
+            <div className="surface-panel p-6 card-glow">
               <div className="flex flex-col items-center">
                 <p className="text-sm text-muted-foreground mb-4">{viewLabels[timeView]}</p>
                 
@@ -336,25 +336,6 @@ export default function StaffPage() {
             </div>
         </div>
         
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <MetricCard
-            icon={Flame}
-            title="Current Streak"
-            value={streak.currentStreak}
-            subtitle={streak.currentStreak > 0 ? "days in a row" : "Start today!"}
-            highlight={streak.currentStreak >= 7}
-          />
-        </div>
-        
-        {/* Longest Streak */}
-        {Number(streak.longestStreak) > streak.currentStreak && Number(streak.longestStreak) > 0 && (
-          <div className="text-center py-4">
-            <p className="text-sm text-muted-foreground">
-              🏆 Longest streak: <span className="font-medium text-foreground">{streak.longestStreak} days</span>
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );

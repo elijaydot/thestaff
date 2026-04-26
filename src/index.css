@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -8,6 +8,9 @@
 :root {
   --base-font-size: 16px;
   --keyboard-height: 0px;
+  --motion-fast: 180ms;
+  --motion-base: 260ms;
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
   /* Safe area insets — Capacitor / notch devices */
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
@@ -54,7 +57,7 @@ html {
     --input: 30 20% 85%;
     --ring: 38 70% 50%;
 
-    --radius: 0.75rem;
+    --radius: 1rem;
 
     /* Custom tokens */
     --staff-wood: 25 50% 30%;
@@ -73,8 +76,8 @@ html {
     --sidebar-ring: 38 70% 50%;
 
     /* Typography */
-    --font-display: 'Cinzel', serif;
-    --font-body: 'Inter', sans-serif;
+    --font-display: 'Cormorant Garamond', serif;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
   }
 
   .dark {
@@ -122,10 +125,23 @@ html {
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    letter-spacing: 0.01em;
+    line-height: 1.45;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font-family: var(--font-body);
   }
 }
 
@@ -186,8 +202,49 @@ html {
 
   .card-glow {
     box-shadow: 
-      0 4px 20px hsl(var(--staff-wood) / 0.1),
-      0 0 40px hsl(var(--gold-glow) / 0.05);
+      0 8px 30px hsl(var(--staff-wood) / 0.12),
+      0 2px 12px hsl(var(--foreground) / 0.05),
+      0 0 52px hsl(var(--gold-glow) / 0.06);
+  }
+
+  .app-shell-bg {
+    background:
+      radial-gradient(circle at 5% 5%, hsl(var(--accent) / 0.08), transparent 32%),
+      radial-gradient(circle at 90% 90%, hsl(var(--accent) / 0.06), transparent 40%),
+      hsl(var(--background));
+  }
+
+  .page-shell {
+    @apply min-h-full;
+    background:
+      radial-gradient(circle at 0% 0%, hsl(var(--accent) / 0.08), transparent 32%),
+      radial-gradient(circle at 100% 100%, hsl(var(--accent) / 0.06), transparent 40%),
+      hsl(var(--background));
+  }
+
+  .page-hero {
+    @apply px-4 pt-6 pb-5 md:px-6 md:pt-8 md:pb-6;
+    background: linear-gradient(180deg, hsl(var(--accent) / 0.07) 0%, transparent 100%);
+  }
+
+  .page-hero-inner {
+    @apply mx-auto w-full max-w-6xl;
+  }
+
+  .page-title {
+    @apply text-2xl md:text-4xl font-display font-semibold tracking-tight;
+  }
+
+  .page-subtitle {
+    @apply text-sm text-muted-foreground;
+  }
+
+  .page-content {
+    @apply mx-auto w-full max-w-6xl px-4 pb-10 md:px-6;
+  }
+
+  .surface-panel {
+    @apply rounded-2xl border border-border/60 bg-card/85 backdrop-blur-md shadow-[0_18px_40px_-28px_hsl(var(--foreground)/0.35)];
   }
 }
 

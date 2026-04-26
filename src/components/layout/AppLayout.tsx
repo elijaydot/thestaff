@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Book, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, Plus, X, Shield, Bell } from "lucide-react";
+import { Home, TrendingUp, BookOpen, Book, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, X, Shield, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
@@ -64,7 +64,6 @@ export function AppLayout({ children }: AppLayoutProps) {
   }, [unreadCount]);
 
   const isSecondaryActive = SECONDARY_NAV_ITEMS.some(item => item.path === location.pathname);
-  const isTodayActive = location.pathname === "/";
 
   const renderNavItem = (item: NavItem) => {
     const isActive = location.pathname === item.path;
@@ -89,10 +88,10 @@ export function AppLayout({ children }: AppLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col md:flex-row safe-area-x">
+    <div className="min-h-screen app-shell-bg flex flex-col md:flex-row safe-area-x">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 border-r border-border bg-sidebar">
-        <div className="p-6 border-b border-border flex items-center justify-between">
+      <aside className="hidden md:flex flex-col w-[17rem] border-r border-border/70 bg-sidebar/85 backdrop-blur-xl">
+        <div className="p-5 border-b border-border/70 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-3">
             <img
               src={staffLogoImage}
@@ -108,7 +107,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
 
         <nav className="flex-1 p-4">
-          <ul className="space-y-2">
+          <ul className="space-y-1.5">
             {ALL_NAV_ITEMS.map((item) => {
               const isActive = location.pathname === item.path;
               const Icon = item.icon;
@@ -118,10 +117,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                   <Link
                     to={item.path}
                     className={cn(
-                      "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
-                      "hover:bg-accent/10",
+                        "flex items-center gap-3 px-4 py-3 rounded-xl border border-transparent transition-all duration-300",
+                        "hover:bg-accent/8 hover:border-border/60",
                       isActive
-                        ? "bg-accent/20 text-foreground font-medium"
+                          ? "bg-accent/14 border-accent/30 text-foreground font-medium shadow-[0_6px_18px_hsl(var(--foreground)/0.06)]"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -178,22 +177,25 @@ export function AppLayout({ children }: AppLayoutProps) {
           />
         )}
 
-        {/* More Menu - Custom Glassmorphism Popup */}
+        {/* More Menu - Full-width Bottom Sheet */}
         <div
           className={cn(
-            "absolute bottom-24 right-2 w-52 rounded-2xl border border-border/50 shadow-2xl overflow-hidden transition-all duration-300 origin-bottom-right",
+            "fixed left-2 right-2 bottom-[5.25rem] rounded-3xl border border-border/50 shadow-2xl overflow-hidden transition-all duration-300 origin-bottom z-20",
             moreOpen 
               ? "opacity-100 scale-100 translate-y-0" 
               : "opacity-0 scale-95 translate-y-8 pointer-events-none"
           )}
           style={{
-            background: 'hsl(var(--background) / 0.9)',
-            backdropFilter: 'blur(20px) saturate(180%)',
+            background: 'hsl(var(--background) / 0.95)',
+            backdropFilter: 'blur(18px) saturate(170%)',
           }}
         >
-          <div className="p-2 flex flex-col gap-1 max-h-[60vh] overflow-y-auto">
-            <div className="px-4 py-3 text-xs font-semibold text-muted-foreground uppercase tracking-wider border-b border-border/50 mb-1">
-              More Options
+          <div className="p-2.5 flex flex-col gap-1 max-h-[66vh] overflow-y-auto">
+            <div className="py-1.5 flex justify-center">
+              <div className="w-12 h-1 rounded-full bg-muted-foreground/25" />
+            </div>
+            <div className="px-4 py-2.5 text-center text-lg font-medium text-foreground border-b border-border/40 mb-1">
+              Explore More
             </div>
             {/* Reflect goes here on mobile */}
             {[{ path: "/reflect", label: "Reflect", icon: Heart }, ...SECONDARY_NAV_ITEMS].map((item, index) => {
@@ -205,7 +207,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                   to={item.path}
                   onClick={() => setMoreOpen(false)}
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300",
+                    "flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300",
                     isActive
                       ? "bg-accent/20 text-accent font-medium translate-x-1"
                       : "text-foreground/80 hover:bg-accent/10 hover:text-foreground hover:translate-x-1",
@@ -228,52 +230,73 @@ export function AppLayout({ children }: AppLayoutProps) {
           </div>
         </div>
 
-        {/* FAB — raised above the bar */}
-        <div className="absolute left-1/2 -translate-x-1/2 -top-6 z-10">
-          <Link
-            to="/"
-            className={cn(
-              "flex items-center justify-center w-14 h-14 rounded-full shadow-lg transition-all duration-300 ease-out",
-              "border-2",
-              isTodayActive
-                ? "bg-accent border-accent text-accent-foreground scale-110 shadow-accent/40"
-                : "bg-card border-border text-accent hover:bg-accent hover:text-accent-foreground hover:border-accent hover:scale-105 hover:-translate-y-1"
-            )}
-            style={{
-              boxShadow: isTodayActive
-                ? '0 4px 20px hsl(var(--accent) / 0.4)'
-                : '0 4px 12px hsl(var(--foreground) / 0.1)',
-            }}
-          >
-            <Plus className="w-6 h-6" strokeWidth={2.5} />
-          </Link>
-        </div>
-
-        {/* Glassmorphism bar */}
+        {/* Premium Bottom Bar */}
         <div
-          className="mx-2 rounded-2xl border border-border/50 safe-area-bottom"
+          className="mx-2 rounded-2xl border border-border/60 safe-area-bottom shadow-[0_-8px_20px_hsl(var(--foreground)/0.06)]"
           style={{
-            background: 'hsl(var(--background) / 0.7)',
-            backdropFilter: 'blur(16px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(180%)',
+            background: 'hsl(var(--background) / 0.9)',
+            backdropFilter: 'blur(14px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(14px) saturate(160%)',
             marginBottom: platform.isNative ? '0px' : '8px',
           }}
         >
-          <ul className="flex items-center h-16">
-            {/* Left side: Staff, Entries */}
-            {PRIMARY_LEFT.map(renderNavItem)}
+          <ul className="flex items-center h-[4.2rem] px-1.5">
+            {/* Today */}
+            <li className="flex-1">
+              <Link
+                to="/"
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
+                  location.pathname === "/"
+                    ? "text-accent bg-accent/12"
+                    : "text-muted-foreground"
+                )}
+              >
+                <Home className={cn("w-5 h-5 transition-transform", location.pathname === "/" && "scale-110")} />
+                <span className="text-[11px] font-medium">Home</span>
+              </Link>
+            </li>
 
-            {/* Center spacer for FAB */}
-            <li className="flex-1" />
+            {/* Staff */}
+            <li className="flex-1">
+              <Link
+                to="/staff"
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
+                  location.pathname === "/staff"
+                    ? "text-accent bg-accent/12"
+                    : "text-muted-foreground"
+                )}
+              >
+                <TrendingUp className={cn("w-5 h-5 transition-transform", location.pathname === "/staff" && "scale-110")} />
+                <span className="text-[11px] font-medium">Staff</span>
+              </Link>
+            </li>
+
+            {/* Bible */}
+            <li className="flex-1">
+              <Link
+                to="/bible"
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
+                  location.pathname === "/bible"
+                    ? "text-accent bg-accent/12"
+                    : "text-muted-foreground"
+                )}
+              >
+                <Book className={cn("w-5 h-5 transition-transform", location.pathname === "/bible" && "scale-110")} />
+                <span className="text-[11px] font-medium">Bible</span>
+              </Link>
+            </li>
 
             {/* Right side: Notifications */}
             <li className="flex-1">
               <Link
                 to="/notifications"
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-2 transition-colors",
+                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
                   location.pathname === "/notifications"
-                    ? "text-accent"
+                    ? "text-accent bg-accent/12"
                     : "text-muted-foreground"
                 )}
               >
@@ -294,9 +317,9 @@ export function AppLayout({ children }: AppLayoutProps) {
               <button
                 onClick={() => setMoreOpen(!moreOpen)}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-2 w-full transition-colors",
+                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl w-full transition-all",
                   moreOpen || isSecondaryActive || location.pathname === "/reflect"
-                    ? "text-accent"
+                    ? "text-accent bg-accent/12"
                     : "text-muted-foreground"
                 )}
               >

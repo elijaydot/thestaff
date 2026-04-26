@@ -16,10 +16,10 @@ export default function InsightsPage() {
 
 
   return (
-    <div className="min-h-full">
+    <div className="page-shell">
       {/* Header */}
-      <header className="bg-gradient-to-b from-accent/5 to-transparent px-4 py-8 md:py-12">
-        <div className="max-w-4xl mx-auto text-center space-y-2">
+      <header className="page-hero">
+        <div className="page-hero-inner max-w-4xl text-center space-y-2">
           <Sparkles className="w-8 h-8 text-accent mx-auto mb-2" />
           <h1 className="text-2xl md:text-3xl font-display font-bold">
             <span className="gold-text">Insights</span> & Reports
@@ -30,7 +30,7 @@ export default function InsightsPage() {
         </div>
       </header>
 
-       <div className="max-w-4xl mx-auto px-4 pb-8">
+      <div className="page-content max-w-4xl">
         {entries.length === 0 ? (
           <div className="text-center py-16">
             <Brain className="w-12 h-12 text-accent/50 mx-auto mb-4" />

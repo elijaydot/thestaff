@@ -8,6 +8,8 @@ import { resolveYouVersionVersionId } from "@/lib/youVersion";
 import { isYouVersionEnabled } from "@/lib/youVersionConfig";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const BIBLE_READER_STATE_KEY = "bible_reader_state_v1";
 
@@ -41,10 +43,17 @@ export default function BiblePage() {
   const preferredVersion = normalizePreferredBibleVersion(settings.scripture.preferredVersion);
   const [language, setLanguage] = useState<string>("en*");
   const { versions } = useVersions(language, undefined, { enabled: sdkEnabled });
+  const [showSettings, setShowSettings] = useState(false);
 
   const resolvedVersionId = useMemo(() => {
     return resolveYouVersionVersionId(versions?.data as any[] | undefined, preferredVersion);
   }, [preferredVersion, versions]);
+
+  const availableVersionIds = useMemo(() => {
+    return (versions?.data || [])
+      .map((version) => Number((version as { id?: number }).id))
+      .filter((id) => Number.isFinite(id));
+  }, [versions]);
 
   const readerBackground = useMemo<"light" | "dark">(() => {
     if (settings.appearance.theme === "dark") return "dark";
@@ -97,8 +106,16 @@ export default function BiblePage() {
   }, []);
 
   useEffect(() => {
-    setVersionId(resolvedVersionId);
-  }, [resolvedVersionId]);
+    setVersionId((previous) => {
+      if (availableVersionIds.includes(previous)) {
+        return previous;
+      }
+      if (availableVersionIds.includes(resolvedVersionId)) {
+        return resolvedVersionId;
+      }
+      return availableVersionIds[0] || resolvedVersionId;
+    });
+  }, [resolvedVersionId, availableVersionIds]);
 
   useEffect(() => {
     const state: BibleReaderState = {
@@ -115,8 +132,8 @@ export default function BiblePage() {
 
   if (!sdkEnabled) {
     return (
-      <div className="min-h-full p-4 md:p-8">
-        <section className="max-w-4xl mx-auto rounded-3xl border border-border/50 bg-card/70 backdrop-blur-md shadow-xl overflow-hidden">
+      <div className="page-shell p-4 md:p-8">
+        <section className="max-w-4xl mx-auto surface-panel overflow-hidden">
           <div className="px-6 md:px-8 py-6 bg-gradient-to-br from-amber-500/15 via-orange-500/10 to-transparent border-b border-border/40">
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground font-semibold">In-App Bible</p>
             <h1 className="mt-2 text-2xl md:text-3xl font-display font-bold flex items-center gap-2">
@@ -149,15 +166,15 @@ export default function BiblePage() {
   }
 
   return (
-    <div className="min-h-full p-2 md:p-5 bg-[radial-gradient(circle_at_10%_10%,hsl(var(--accent)/0.1),transparent_35%),radial-gradient(circle_at_90%_90%,hsl(var(--accent)/0.08),transparent_40%)]">
-      <div className="max-w-6xl mx-auto space-y-4">
+    <div className="page-shell p-2 md:p-5">
+      <div className="page-hero-inner space-y-4">
         {!isOnline && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300 shadow-sm">
             You are offline. Bible content may not refresh until your connection is restored.
           </div>
         )}
 
-        <section className="rounded-3xl border border-border/50 bg-card/92 backdrop-blur-md shadow-[0_20px_70px_-36px_hsl(var(--foreground)/0.45)] overflow-hidden">
+        <section className="surface-panel rounded-3xl overflow-hidden">
           <div className="px-4 md:px-6 py-5 border-b border-border/40 bg-gradient-to-r from-amber-500/20 via-amber-500/8 to-transparent">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div>
@@ -170,63 +187,76 @@ export default function BiblePage() {
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Badge icon={Settings2} label="YouVersion Reader" />
+                <Badge icon={Settings2} label={`Lang ${YV_LANGUAGE_OPTIONS.find((option) => option.value === language)?.label || "English"}`} />
                 <Badge icon={Type} label={`Font ${fontSize}px`} />
                 <Badge icon={Columns} label={`Line ${lineHeight.toFixed(1)}`} />
+                <Popover open={showSettings} onOpenChange={setShowSettings}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="h-8 w-8 rounded-full bg-background/85 border-border/50"
+                      aria-label="Open Bible reader settings"
+                    >
+                      <Settings2 className="w-4 h-4" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-[320px] p-3 space-y-3">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Reader Settings</p>
+
+                    <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                      <span className="text-muted-foreground text-xs uppercase tracking-wider">Language</span>
+                      <select
+                        value={language}
+                        onChange={(e) => setLanguage(e.target.value)}
+                        className="h-8 rounded-md border border-border/60 bg-background px-2 text-xs"
+                        aria-label="Bible language"
+                      >
+                        {YV_LANGUAGE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                      <span className="text-muted-foreground text-xs uppercase tracking-wider">Font Size</span>
+                      <input
+                        type="range"
+                        min={14}
+                        max={26}
+                        step={1}
+                        value={fontSize}
+                        onChange={(e) => setFontSize(Number(e.target.value))}
+                        className="w-28 md:w-32"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                      <span className="text-muted-foreground text-xs uppercase tracking-wider">Line Height</span>
+                      <input
+                        type="range"
+                        min={1.3}
+                        max={2.2}
+                        step={0.1}
+                        value={lineHeight}
+                        onChange={(e) => setLineHeight(Number(e.target.value))}
+                        className="w-28 md:w-32"
+                      />
+                    </label>
+
+                    <label className="inline-flex items-center justify-between gap-2 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                      <Switch checked={showVerseNumbers} onCheckedChange={setShowVerseNumbers} />
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        {showVerseNumbers ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                        Verse Numbers
+                      </span>
+                    </label>
+                  </PopoverContent>
+                </Popover>
               </div>
-            </div>
-          </div>
-
-          <div className="px-4 md:px-6 py-3 border-b border-border/40 bg-background/75 backdrop-blur-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-              <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
-                <span className="text-muted-foreground text-xs uppercase tracking-wider">Language</span>
-                <select
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="h-8 rounded-md border border-border/60 bg-background px-2 text-xs"
-                  aria-label="Bible language"
-                >
-                  {YV_LANGUAGE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
-                <span className="text-muted-foreground text-xs uppercase tracking-wider">Font Size</span>
-                <input
-                  type="range"
-                  min={14}
-                  max={26}
-                  step={1}
-                  value={fontSize}
-                  onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="w-28 md:w-32"
-                />
-              </label>
-
-              <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
-                <span className="text-muted-foreground text-xs uppercase tracking-wider">Line Height</span>
-                <input
-                  type="range"
-                  min={1.3}
-                  max={2.2}
-                  step={0.1}
-                  value={lineHeight}
-                  onChange={(e) => setLineHeight(Number(e.target.value))}
-                  className="w-28 md:w-32"
-                />
-              </label>
-
-              <label className="inline-flex items-center justify-between gap-2 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
-                <Switch checked={showVerseNumbers} onCheckedChange={setShowVerseNumbers} />
-                <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  {showVerseNumbers ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                  Verse Numbers
-                </span>
-              </label>
             </div>
           </div>
 
