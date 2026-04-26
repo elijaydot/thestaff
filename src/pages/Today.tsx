@@ -1,11 +1,12 @@
 import { format } from "date-fns";
-import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink } from "lucide-react";
+import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink, CalendarDays, UserCircle2, Trophy, Flame } from "lucide-react";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScriptureInput } from "@/components/ScriptureInput";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { VerseOfTheDay } from "@/components/VerseOfTheDay";
 import { ScriptureSuggestionsList } from "@/components/ScriptureSuggestionsList";
 import { PhotoUpload } from "@/components/PhotoUpload";
@@ -26,6 +27,8 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 import { useGratitudeVerseSuggestions } from "@/hooks/useGratitudeVerseSuggestions";
+import { useAuth } from "@/contexts/AuthContext";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
   'Provision', 'Healing', 'Deliverance', 'Calling', 'Victory',
@@ -36,6 +39,7 @@ export default function TodayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const isQuickAdd = searchParams.get('quick') === 'true';
   const { addEntry, getTodayEntries, streak, entries, settings } = useGratitude();
+  const { user, signOut } = useAuth();
   const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
   const { customCategories } = useCustomCategories();
   const { toast } = useToast();
@@ -54,6 +58,8 @@ export default function TodayPage() {
     type: 'streak' | 'entries';
     isOpen: boolean;
   } | null>(null);
+  const [showStreakOverlay, setShowStreakOverlay] = useState(false);
+  const [showProfileOverlay, setShowProfileOverlay] = useState(false);
   const [showWorshipPrompt, setShowWorshipPrompt] = useState(false);
   const [worshipType, setWorshipType] = useState<'hymn' | 'prayer' | null>(null);
   const preferredVersion = settings.scripture.preferredVersion;
@@ -64,6 +70,20 @@ export default function TodayPage() {
   
   const todayEntries = getTodayEntries();
   const today = format(new Date(), "EEEE, MMMM d, yyyy");
+  const activeDates = useMemo(() => {
+    const unique = [...new Set(entries.map((entry) => entry.date))];
+    return unique.map((date) => new Date(`${date}T12:00:00`));
+  }, [entries]);
+  const profileName =
+    (user?.user_metadata?.display_name as string | undefined) ||
+    user?.email?.split("@")[0] ||
+    "Shepherd";
+  const profileInitials = profileName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((value) => value[0]?.toUpperCase())
+    .join("") || "TS";
   
   // Auto-save draft immediately on every change (debounced to 500ms)
   useEffect(() => {
@@ -269,27 +289,55 @@ export default function TodayPage() {
   };
 
   return (
-    <div className="min-h-full pb-24">
-      {/* Header - Tight & Elegant */}
-      <header className="px-5 pt-6 pb-4 text-center">
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">{today}</p>
-        <h1 className="mt-1.5 text-2xl md:text-4xl font-display font-bold text-foreground tracking-tight">
-          What are you <span className="gold-text">grateful</span> for?
-        </h1>
+    <div className="min-h-full pb-24 bg-[radial-gradient(circle_at_0%_0%,hsl(var(--accent)/0.1),transparent_35%),radial-gradient(circle_at_100%_100%,hsl(var(--accent)/0.08),transparent_40%)]">
+      {/* Header */}
+      <header className="px-4 md:px-6 pt-5 pb-4 max-w-7xl mx-auto">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="text-center lg:text-left">
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.18em]">{today}</p>
+            <h1 className="mt-1.5 text-2xl md:text-4xl font-display font-bold text-foreground tracking-tight">
+              What are you <span className="gold-text">grateful</span> for?
+            </h1>
+          </div>
+
+          <div className="flex items-center justify-center lg:justify-end gap-2">
+            <Button
+              variant="outline"
+              className="rounded-full h-10 px-3 border-border/60 bg-background/80 backdrop-blur-sm hover:bg-background"
+              onClick={() => setShowStreakOverlay(true)}
+              aria-label="Open streak calendar overlay"
+            >
+              <Flame className="w-4 h-4 text-orange-500" />
+              <span className="text-sm font-semibold">{streak.currentStreak} day{streak.currentStreak === 1 ? "" : "s"}</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              className="rounded-full h-10 px-2.5 border-border/60 bg-background/80 backdrop-blur-sm hover:bg-background"
+              onClick={() => setShowProfileOverlay(true)}
+              aria-label="Open profile overlay"
+            >
+              <Avatar className="h-6 w-6 border border-border/60">
+                <AvatarFallback className="text-[11px] bg-accent/10 text-accent font-semibold">{profileInitials}</AvatarFallback>
+              </Avatar>
+              <UserCircle2 className="w-4 h-4 ml-1 text-muted-foreground" />
+            </Button>
+          </div>
+        </div>
       </header>
       
       {/* Main Content - Reordered for Focus */}
-      <div className="max-w-6xl mx-auto px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="max-w-7xl mx-auto px-4 md:px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
         
           {/* Left Column: Entry Form & History */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-8 space-y-8">
             {/* 1. Entry Form - The Main Stage */}
             <div className="relative group">
           {/* Subtle ambient glow */}
-          <div className="absolute -inset-1 bg-gradient-to-r from-accent/5 to-purple-500/5 rounded-3xl blur-xl opacity-40 group-hover:opacity-60 transition duration-1000"></div>
+          <div className="absolute -inset-1 bg-gradient-to-r from-accent/10 via-amber-500/5 to-transparent rounded-3xl blur-xl opacity-40 group-hover:opacity-60 transition duration-1000"></div>
           
-          <div className="relative rounded-2xl p-5 md:p-7 bg-card border-0 shadow-[0_8px_30px_-12px_hsl(var(--foreground)/0.08)] transition-all duration-300 hover:shadow-[0_16px_40px_-12px_hsl(var(--foreground)/0.12)]">
+          <div className="relative rounded-2xl p-5 md:p-7 bg-card/95 border border-border/40 shadow-[0_10px_32px_-14px_hsl(var(--foreground)/0.2)] transition-all duration-300 hover:shadow-[0_18px_42px_-16px_hsl(var(--foreground)/0.24)]">
             <div className="space-y-4">
                {/* Textarea - Clean & Open */}
                <Textarea
@@ -403,7 +451,7 @@ export default function TodayPage() {
                        disabled={!content.trim() || isSubmitting}
                        className={cn(
                          "gap-2 transition-all duration-300 rounded-full px-8 w-full sm:w-auto font-medium",
-                         "bg-gradient-to-r from-accent to-accent/80 hover:from-accent/90 hover:to-accent/70 text-accent-foreground",
+                         "bg-gradient-to-r from-accent via-amber-500/90 to-amber-500/75 hover:from-accent/90 hover:to-amber-500/70 text-accent-foreground",
                          "shadow-[0_4px_14px_-3px_hsl(var(--accent)/0.5)] hover:shadow-[0_6px_20px_-3px_hsl(var(--accent)/0.6)]",
                          showSuccess && "from-green-600 to-green-500 hover:from-green-600 hover:to-green-500 shadow-green-600/30"
                        )}
@@ -470,25 +518,10 @@ export default function TodayPage() {
           </div>
         
           {/* Right Column: Inspiration & Streak */}
-          <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-8">
-            
-            {/* 2. Streak - Minimalist */}
-            {streak.currentStreak > 0 && (
-              <div className="flex justify-center lg:justify-start">
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-background/50 border border-border/50 backdrop-blur-sm">
-                  <StreakBadge
-                    currentStreak={streak.currentStreak}
-                    longestStreak={streak.longestStreak}
-                    streakShieldAvailable={isStreakShieldAvailable()}
-                    onUseShield={useStreakShield}
-                    showShield
-                  />
-                </div>
-              </div>
-            )}
+          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
             
             {/* 3. Inspiration - Secondary (Grid layout) */}
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 opacity-90 hover:opacity-100 transition-opacity">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1">
                <div className="space-y-2 flex flex-col">
                   <div className="flex items-center gap-1.5 pl-1">
                     <BookOpen className="w-3.5 h-3.5 text-amber-500" />
@@ -501,7 +534,7 @@ export default function TodayPage() {
                </div>
                <div className="space-y-2 flex flex-col">
                   <div className="flex-1 flex items-center gap-1.5 pl-1">
-                    <Sparkles className="w-3.5 h-3.5 text-purple-500" />
+                    <Sparkles className="w-3.5 h-3.5 text-accent" />
                     <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Reflection Prompt</h3>
                   </div>
                   <div className="flex-1">
@@ -523,6 +556,114 @@ export default function TodayPage() {
           onClose={() => setMilestoneData(null)}
         />
       )}
+
+      <Dialog open={showStreakOverlay} onOpenChange={setShowStreakOverlay}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <CalendarDays className="w-5 h-5 text-accent" />
+              Streak Calendar
+            </DialogTitle>
+            <DialogDescription>
+              Tap a day to review your consistency. Highlighted days are days you were active.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-border/50 bg-muted/30 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Current</p>
+                <p className="text-xl font-bold text-orange-500">{streak.currentStreak}</p>
+              </div>
+              <div className="rounded-xl border border-border/50 bg-muted/30 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Longest</p>
+                <p className="text-xl font-bold text-accent">{streak.longestStreak}</p>
+              </div>
+              <div className="rounded-xl border border-border/50 bg-muted/30 p-3 text-center">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Active Days</p>
+                <p className="text-xl font-bold">{activeDates.length}</p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/50 bg-card/80 p-2">
+              <Calendar
+                mode="single"
+                className="w-full"
+                modifiers={{
+                  active: activeDates,
+                }}
+                modifiersClassNames={{
+                  active: "bg-accent/20 text-accent font-semibold",
+                }}
+              />
+            </div>
+
+            <div className="rounded-lg border border-border/50 bg-muted/20 p-3">
+              <StreakBadge
+                currentStreak={streak.currentStreak}
+                longestStreak={streak.longestStreak}
+                streakShieldAvailable={isStreakShieldAvailable()}
+                onUseShield={useStreakShield}
+                showShield
+              />
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showProfileOverlay} onOpenChange={setShowProfileOverlay}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-display flex items-center gap-2">
+              <UserCircle2 className="w-5 h-5 text-accent" />
+              Profile
+            </DialogTitle>
+            <DialogDescription>Manage your identity and account access.</DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border/50 bg-card/80 p-4 flex items-center gap-3">
+              <Avatar className="h-11 w-11 border border-border/60">
+                <AvatarFallback className="bg-accent/10 text-accent font-semibold">{profileInitials}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="font-semibold leading-tight truncate">{profileName}</p>
+                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-border/50 bg-muted/25 p-3 text-center">
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Entries</p>
+                <p className="text-lg font-semibold">{entries.length}</p>
+              </div>
+              <div className="rounded-lg border border-border/50 bg-muted/25 p-3 text-center">
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wider">Best Streak</p>
+                <p className="text-lg font-semibold flex items-center justify-center gap-1">
+                  <Trophy className="w-4 h-4 text-amber-500" />
+                  {streak.longestStreak}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="sm:justify-between gap-2">
+            <Button variant="outline" className="w-full sm:w-auto" onClick={() => setShowProfileOverlay(false)}>
+              Close
+            </Button>
+            <Button
+              variant="destructive"
+              className="w-full sm:w-auto"
+              onClick={async () => {
+                await signOut();
+                setShowProfileOverlay(false);
+              }}
+            >
+              Sign Out
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Worship Prompt Dialog */}
       <Dialog open={showWorshipPrompt} onOpenChange={setShowWorshipPrompt}>

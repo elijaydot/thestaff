@@ -57,9 +57,12 @@ describe("BiblePage", () => {
     render(<BiblePage />);
 
     expect(screen.getByText(/Holy Bible/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Bible language/i)).toBeInTheDocument();
     expect(screen.getByText(/Font Size/i)).toBeInTheDocument();
     expect(screen.getByText(/Line Height/i)).toBeInTheDocument();
     expect(screen.getByTestId("bible-reader-root")).toHaveAttribute("data-background", "light");
+
+    fireEvent.change(screen.getByLabelText(/Bible language/i), { target: { value: "es*" } });
 
     const switchEl = screen.getByRole("switch");
     fireEvent.click(switchEl);
@@ -68,6 +71,7 @@ describe("BiblePage", () => {
       const savedRaw = localStorage.getItem("bible_reader_state_v1");
       expect(savedRaw).toBeTruthy();
       const saved = JSON.parse(savedRaw || "{}");
+      expect(saved.language).toBe("es*");
       expect(saved.showVerseNumbers).toBe(false);
     });
   });

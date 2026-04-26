@@ -9,13 +9,20 @@ import {
 describe("bibleVersions", () => {
   it("normalizes missing and unsupported versions to default", () => {
     expect(normalizePreferredBibleVersion(undefined)).toBe(DEFAULT_BIBLE_VERSION);
-    expect(normalizePreferredBibleVersion("ESV")).toBe(DEFAULT_BIBLE_VERSION);
+    expect(normalizePreferredBibleVersion("ESV")).toBe("ESV");
     expect(normalizePreferredBibleVersion("random")).toBe(DEFAULT_BIBLE_VERSION);
   });
 
   it("keeps supported versions", () => {
     expect(normalizePreferredBibleVersion("niv")).toBe("NIV");
     expect(normalizePreferredBibleVersion("BSB")).toBe("BSB");
+    expect(normalizePreferredBibleVersion("gnt")).toBe("GNT");
+  });
+
+  it("normalizes human-readable aliases", () => {
+    expect(normalizePreferredBibleVersion("Amplified Bible")).toBe("AMP");
+    expect(normalizePreferredBibleVersion("Good News Translation")).toBe("GNT");
+    expect(normalizePreferredBibleVersion("New International Version")).toBe("NIV");
   });
 
   it("publishes only supported translations", () => {

@@ -11,9 +11,24 @@ import { Switch } from "@/components/ui/switch";
 
 const BIBLE_READER_STATE_KEY = "bible_reader_state_v1";
 
+const YV_LANGUAGE_OPTIONS = [
+  { value: "en*", label: "English" },
+  { value: "es*", label: "Spanish" },
+  { value: "fr*", label: "French" },
+  { value: "pt*", label: "Portuguese" },
+  { value: "de*", label: "German" },
+  { value: "it*", label: "Italian" },
+  { value: "tl*", label: "Tagalog" },
+  { value: "id*", label: "Indonesian" },
+  { value: "sw*", label: "Swahili" },
+  { value: "hi*", label: "Hindi" },
+  { value: "ar*", label: "Arabic" },
+] as const;
+
 type BibleReaderState = {
   book: string;
   chapter: string;
+  language: string;
   versionId: number;
   fontSize: number;
   lineHeight: number;
@@ -24,7 +39,8 @@ export default function BiblePage() {
   const sdkEnabled = isYouVersionEnabled();
   const { settings } = useGratitude();
   const preferredVersion = normalizePreferredBibleVersion(settings.scripture.preferredVersion);
-  const { versions } = useVersions("en*", undefined, { enabled: sdkEnabled });
+  const [language, setLanguage] = useState<string>("en*");
+  const { versions } = useVersions(language, undefined, { enabled: sdkEnabled });
 
   const resolvedVersionId = useMemo(() => {
     return resolveYouVersionVersionId(versions?.data as any[] | undefined, preferredVersion);
@@ -70,6 +86,7 @@ export default function BiblePage() {
 
       if (saved.book) setBook(saved.book);
       if (saved.chapter) setChapter(saved.chapter);
+      if (saved.language) setLanguage(saved.language);
       if (typeof saved.versionId === "number") setVersionId(saved.versionId);
       if (typeof saved.fontSize === "number") setFontSize(saved.fontSize);
       if (typeof saved.lineHeight === "number") setLineHeight(saved.lineHeight);
@@ -87,13 +104,14 @@ export default function BiblePage() {
     const state: BibleReaderState = {
       book,
       chapter,
+      language,
       versionId,
       fontSize,
       lineHeight,
       showVerseNumbers,
     };
     localStorage.setItem(BIBLE_READER_STATE_KEY, JSON.stringify(state));
-  }, [book, chapter, versionId, fontSize, lineHeight, showVerseNumbers]);
+  }, [book, chapter, language, versionId, fontSize, lineHeight, showVerseNumbers]);
 
   if (!sdkEnabled) {
     return (
@@ -131,20 +149,20 @@ export default function BiblePage() {
   }
 
   return (
-    <div className="min-h-full p-3 md:p-6">
-      <div className="max-w-7xl mx-auto space-y-4">
+    <div className="min-h-full p-2 md:p-5 bg-[radial-gradient(circle_at_10%_10%,hsl(var(--accent)/0.1),transparent_35%),radial-gradient(circle_at_90%_90%,hsl(var(--accent)/0.08),transparent_40%)]">
+      <div className="max-w-6xl mx-auto space-y-4">
         {!isOnline && (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300 shadow-sm">
             You are offline. Bible content may not refresh until your connection is restored.
           </div>
         )}
 
-        <section className="rounded-2xl border border-border/40 bg-card/70 backdrop-blur-md shadow-[0_15px_60px_-35px_hsl(var(--foreground)/0.35)] overflow-hidden">
-          <div className="px-4 md:px-6 py-4 border-b border-border/40 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-transparent">
+        <section className="rounded-3xl border border-border/50 bg-card/92 backdrop-blur-md shadow-[0_20px_70px_-36px_hsl(var(--foreground)/0.45)] overflow-hidden">
+          <div className="px-4 md:px-6 py-5 border-b border-border/40 bg-gradient-to-r from-amber-500/20 via-amber-500/8 to-transparent">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-semibold">Read and Study</p>
-                <h1 className="font-display text-2xl md:text-3xl font-bold flex items-center gap-2 mt-1">
+                <p className="text-[10px] uppercase tracking-[0.23em] text-muted-foreground font-semibold">Read and Study</p>
+                <h1 className="font-display text-2xl md:text-3xl font-bold flex items-center gap-2 mt-1 tracking-tight">
                   <BookOpen className="w-6 h-6 text-accent" />
                   Holy Bible
                 </h1>
@@ -158,10 +176,26 @@ export default function BiblePage() {
             </div>
           </div>
 
-          <div className="px-4 md:px-6 py-3 border-b border-border/40 bg-background/55">
-            <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
-              <label className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground min-w-[72px]">Font Size</span>
+          <div className="px-4 md:px-6 py-3 border-b border-border/40 bg-background/75 backdrop-blur-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+              <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                <span className="text-muted-foreground text-xs uppercase tracking-wider">Language</span>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="h-8 rounded-md border border-border/60 bg-background px-2 text-xs"
+                  aria-label="Bible language"
+                >
+                  {YV_LANGUAGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                <span className="text-muted-foreground text-xs uppercase tracking-wider">Font Size</span>
                 <input
                   type="range"
                   min={14}
@@ -169,12 +203,12 @@ export default function BiblePage() {
                   step={1}
                   value={fontSize}
                   onChange={(e) => setFontSize(Number(e.target.value))}
-                  className="w-36"
+                  className="w-28 md:w-32"
                 />
               </label>
 
-              <label className="flex items-center gap-3 text-sm">
-                <span className="text-muted-foreground min-w-[72px]">Line Height</span>
+              <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                <span className="text-muted-foreground text-xs uppercase tracking-wider">Line Height</span>
                 <input
                   type="range"
                   min={1.3}
@@ -182,11 +216,11 @@ export default function BiblePage() {
                   step={0.1}
                   value={lineHeight}
                   onChange={(e) => setLineHeight(Number(e.target.value))}
-                  className="w-36"
+                  className="w-28 md:w-32"
                 />
               </label>
 
-              <label className="inline-flex items-center gap-2 text-sm">
+              <label className="inline-flex items-center justify-between gap-2 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
                 <Switch checked={showVerseNumbers} onCheckedChange={setShowVerseNumbers} />
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
                   {showVerseNumbers ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -208,11 +242,11 @@ export default function BiblePage() {
             showVerseNumbers={showVerseNumbers}
             background={readerBackground}
           >
-            <div className="grid grid-rows-[auto,1fr,auto] min-h-[70vh] bg-background/85">
+            <div className="grid grid-rows-[auto,1fr,auto] min-h-[70vh] bg-background/92">
               <BibleReader.Toolbar border="bottom" />
 
-              <div className={cn("px-4 md:px-6 py-4 overflow-y-auto", "bg-[radial-gradient(circle_at_15%_15%,hsl(var(--accent)/0.08),transparent_38%),radial-gradient(circle_at_85%_75%,hsl(var(--accent)/0.06),transparent_44%)]")}>
-                <div className="mx-auto max-w-4xl rounded-2xl border border-border/40 bg-background/90 shadow-sm p-4 md:p-6">
+              <div className={cn("px-3 md:px-5 py-4 overflow-y-auto", "bg-[radial-gradient(circle_at_15%_15%,hsl(var(--accent)/0.08),transparent_38%),radial-gradient(circle_at_85%_75%,hsl(var(--accent)/0.05),transparent_44%)]")}>
+                <div className="mx-auto max-w-3xl rounded-2xl border border-border/50 bg-background/96 shadow-[0_16px_40px_-24px_hsl(var(--foreground)/0.35)] p-4 md:p-6">
                   <BibleReader.Content />
                 </div>
               </div>
