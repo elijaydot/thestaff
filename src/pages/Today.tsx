@@ -478,7 +478,7 @@ export default function TodayPage() {
             {todayEntries.length > 0 && (
               <div className="space-y-4 pt-6 border-t border-border/30">
                 <div className="flex items-center justify-between px-1">
-                   <h3 className="font-display text-lg font-medium">Today's Blessings</h3>
+                   <h3 className="font-body text-lg font-semibold">Today's Blessings</h3>
                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-accent/10 text-accent">
                      {todayEntries.length}
                    </span>
@@ -489,7 +489,7 @@ export default function TodayPage() {
                       key={entry.id}
                       className="group p-4 rounded-xl bg-card/65 hover:bg-card border border-border/40 hover:border-accent/20 transition-all duration-300"
                     >
-                      <p className="text-sm leading-relaxed text-foreground/90 font-serif">{entry.content}</p>
+                      <p className="text-sm leading-relaxed text-foreground/90 font-body">{entry.content}</p>
                       <div className="flex items-center justify-between mt-3">
                         <div className="flex gap-2">
                           {entry.categories.slice(0, 2).map((cat) => (

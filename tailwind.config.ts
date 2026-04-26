@@ -17,6 +17,7 @@ export default {
         display: ['var(--font-display)', 'serif'],
         body: ['var(--font-body)', 'sans-serif'],
         sans: ['var(--font-body)', 'sans-serif'],
+        serif: ['var(--font-body)', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",

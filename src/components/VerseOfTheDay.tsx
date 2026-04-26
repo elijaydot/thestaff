@@ -51,7 +51,7 @@ export function VerseOfTheDay({ className }: VerseOfTheDayProps) {
 }
 
 function SDKVerseOfTheDay({ className, preferredVersion }: { className?: string; preferredVersion: BibleVersion }) {
-  const { versions, loading, error } = useVersions("en*");
+  const { versions, loading, error } = useVersions("en");
 
   const resolvedVersionId = useMemo(() => {
     return resolveYouVersionVersionId(versions?.data as any[] | undefined, preferredVersion);

@@ -10,22 +10,29 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const BIBLE_READER_STATE_KEY = "bible_reader_state_v1";
 
 const YV_LANGUAGE_OPTIONS = [
-  { value: "en*", label: "English" },
-  { value: "es*", label: "Spanish" },
-  { value: "fr*", label: "French" },
-  { value: "pt*", label: "Portuguese" },
-  { value: "de*", label: "German" },
-  { value: "it*", label: "Italian" },
-  { value: "tl*", label: "Tagalog" },
-  { value: "id*", label: "Indonesian" },
-  { value: "sw*", label: "Swahili" },
-  { value: "hi*", label: "Hindi" },
-  { value: "ar*", label: "Arabic" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "pt", label: "Portuguese" },
+  { value: "de", label: "German" },
+  { value: "it", label: "Italian" },
+  { value: "tl", label: "Tagalog" },
+  { value: "id", label: "Indonesian" },
+  { value: "sw", label: "Swahili" },
+  { value: "hi", label: "Hindi" },
+  { value: "ar", label: "Arabic" },
 ] as const;
+
+const POPULAR_VERSION_ABBREVIATIONS = ["NIV", "KJV", "AMP", "TPT", "GNT", "NKJV", "NLT", "ESV", "NASB", "BSB"] as const;
+
+function normalizeLanguageCode(value: string): string {
+  return value.replace(/\*+$/, "").trim().toLowerCase() || "en";
+}
 
 type BibleReaderState = {
   book: string;
@@ -41,7 +48,7 @@ export default function BiblePage() {
   const sdkEnabled = isYouVersionEnabled();
   const { settings } = useGratitude();
   const preferredVersion = normalizePreferredBibleVersion(settings.scripture.preferredVersion);
-  const [language, setLanguage] = useState<string>("en*");
+  const [language, setLanguage] = useState<string>("en");
   const { versions } = useVersions(language, undefined, { enabled: sdkEnabled });
   const [showSettings, setShowSettings] = useState(false);
 
@@ -53,6 +60,38 @@ export default function BiblePage() {
     return (versions?.data || [])
       .map((version) => Number((version as { id?: number }).id))
       .filter((id) => Number.isFinite(id));
+  }, [versions]);
+
+  const popularVersionOptions = useMemo(() => {
+    const versionData = (versions?.data || []) as Array<{
+      id?: number;
+      abbreviation?: string;
+      localized_abbreviation?: string;
+      name?: string;
+      local_title?: string;
+      title?: string;
+    }>;
+
+    return versionData
+      .filter((version) => {
+        const abbr = String(version.abbreviation || version.localized_abbreviation || "").toUpperCase();
+        return POPULAR_VERSION_ABBREVIATIONS.includes(abbr as (typeof POPULAR_VERSION_ABBREVIATIONS)[number]);
+      })
+      .map((version) => {
+        const id = Number(version.id);
+        const abbreviation = String(version.abbreviation || version.localized_abbreviation || "").toUpperCase();
+        const title = version.local_title || version.title || version.name || abbreviation;
+        return {
+          id,
+          label: `${abbreviation} - ${title}`,
+        };
+      })
+      .filter((version) => Number.isFinite(version.id))
+      .sort((a, b) => {
+        const aAbbr = a.label.split(" - ")[0];
+        const bAbbr = b.label.split(" - ")[0];
+        return POPULAR_VERSION_ABBREVIATIONS.indexOf(aAbbr as any) - POPULAR_VERSION_ABBREVIATIONS.indexOf(bAbbr as any);
+      });
   }, [versions]);
 
   const readerBackground = useMemo<"light" | "dark">(() => {
@@ -95,7 +134,7 @@ export default function BiblePage() {
 
       if (saved.book) setBook(saved.book);
       if (saved.chapter) setChapter(saved.chapter);
-      if (saved.language) setLanguage(saved.language);
+      if (saved.language) setLanguage(normalizeLanguageCode(saved.language));
       if (typeof saved.versionId === "number") setVersionId(saved.versionId);
       if (typeof saved.fontSize === "number") setFontSize(saved.fontSize);
       if (typeof saved.lineHeight === "number") setLineHeight(saved.lineHeight);
@@ -209,7 +248,7 @@ export default function BiblePage() {
                       <span className="text-muted-foreground text-xs uppercase tracking-wider">Language</span>
                       <select
                         value={language}
-                        onChange={(e) => setLanguage(e.target.value)}
+                        onChange={(e) => setLanguage(normalizeLanguageCode(e.target.value))}
                         className="h-8 rounded-md border border-border/60 bg-background px-2 text-xs"
                         aria-label="Bible language"
                       >
@@ -220,6 +259,27 @@ export default function BiblePage() {
                         ))}
                       </select>
                     </label>
+
+                    {language === "en" && popularVersionOptions.length > 0 && (
+                      <div className="space-y-2 rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
+                        <p className="text-muted-foreground text-xs uppercase tracking-wider">Popular Versions</p>
+                        <Select
+                          value={String(versionId)}
+                          onValueChange={(value) => setVersionId(Number(value))}
+                        >
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Select version" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {popularVersionOptions.map((version) => (
+                              <SelectItem key={version.id} value={String(version.id)}>
+                                {version.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
 
                     <label className="flex items-center justify-between gap-3 text-sm rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5">
                       <span className="text-muted-foreground text-xs uppercase tracking-wider">Font Size</span>

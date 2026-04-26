@@ -15,7 +15,7 @@ vi.mock("@/contexts/GratitudeContext", () => ({
 
 vi.mock("@youversion/platform-react-hooks", () => ({
   useVersions: (language?: string) => {
-    if (language === "fr*") {
+    if (language === "fr") {
       return {
         versions: {
           data: [{ id: 7777, abbreviation: "LSG" }],
@@ -76,8 +76,8 @@ describe("BiblePage", () => {
     expect(screen.getByText(/Font Size/i)).toBeInTheDocument();
     expect(screen.getByText(/Line Height/i)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Bible language/i), { target: { value: "es*" } });
-    fireEvent.change(screen.getByLabelText(/Bible language/i), { target: { value: "fr*" } });
+    fireEvent.change(screen.getByLabelText(/Bible language/i), { target: { value: "es" } });
+    fireEvent.change(screen.getByLabelText(/Bible language/i), { target: { value: "fr" } });
 
     const switchEl = screen.getByRole("switch");
     fireEvent.click(switchEl);
@@ -86,7 +86,7 @@ describe("BiblePage", () => {
       const savedRaw = localStorage.getItem("bible_reader_state_v1");
       expect(savedRaw).toBeTruthy();
       const saved = JSON.parse(savedRaw || "{}");
-      expect(saved.language).toBe("fr*");
+      expect(saved.language).toBe("fr");
       expect(saved.versionId).toBe(7777);
       expect(saved.showVerseNumbers).toBe(false);
     });
