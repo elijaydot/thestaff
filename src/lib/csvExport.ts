@@ -1,5 +1,6 @@
 import { format, parseISO } from 'date-fns';
 import { GratitudeEntry } from '@/types/gratitude';
+import { saveBlobFile } from '@/lib/fileSave';
 
 function escapeCsv(value: string): string {
   if (value.includes(',') || value.includes('"') || value.includes('\n')) {
@@ -39,15 +40,12 @@ export function exportToCsv(entries: GratitudeEntry[]): string {
   return csvContent;
 }
 
-export function downloadCsv(entries: GratitudeEntry[]) {
+export async function downloadCsv(entries: GratitudeEntry[]) {
   const csv = exportToCsv(entries);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `the-staff-journal-${format(new Date(), 'yyyy-MM-dd')}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  await saveBlobFile(blob, `the-staff-journal-${format(new Date(), 'yyyy-MM-dd')}.csv`, {
+    title: 'Export CSV',
+    dialogTitle: 'Save CSV file',
+    mimeType: 'text/csv',
+  });
 }

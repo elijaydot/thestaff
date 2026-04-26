@@ -11,6 +11,7 @@ import { useNativeShare } from "@/hooks/useNativeShare";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
  import { useToast } from "@/hooks/use-toast";
  import staffLogo from "@/assets/staff-logo.png";
+ import { saveBlobFile } from "@/lib/fileSave";
  
  interface ShareInsightCardProps {
    insight: string;
@@ -215,14 +216,21 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
       }, "image/png");
    };
  
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!imageUrl) return;
     impact('light');
-    const a = document.createElement("a");
-    a.href = imageUrl;
-    a.download = `the-staff-insight-${Date.now()}.png`;
-    a.click();
-    toast({ title: "Image downloaded!" });
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      await saveBlobFile(blob, `the-staff-insight-${Date.now()}.png`, {
+        title: 'Insight',
+        dialogTitle: 'Save insight image',
+        mimeType: 'image/png',
+      });
+      toast({ title: "Image downloaded!" });
+    } catch {
+      toast({ title: "Download failed", variant: "destructive" });
+    }
   };
  
    const handleShare = async () => {
@@ -245,7 +253,7 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
          await navigator.share({
            title: "My AI Insight from The Staff",
            text: "Check out my insight from The Staff Journal ✨",
-           url: "https://thestaff.lovable.app",
+           url: "https://thestaffjournal.app",
          });
          toast({ title: "Shared successfully! ✨" });
        } else {
@@ -256,12 +264,12 @@ import { useNativeHaptics } from "@/hooks/useNativeHaptics";
            ]);
            toast({ title: "Image copied to clipboard! 📋" });
          } catch {
-           handleDownload();
+           await handleDownload();
          }
        }
      } catch (err: any) {
        if (err?.name !== 'AbortError') {
-         handleDownload();
+         await handleDownload();
        }
      }
    };

@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 import { format } from "date-fns";
+import { saveBlobFile } from "@/lib/fileSave";
 
 interface ShareStreakCardProps {
   currentStreak: number;
@@ -92,12 +93,11 @@ export function ShareStreakCard({ currentStreak, longestStreak, trigger }: Share
     try {
       const blob = await generateCardImage();
       if (!blob) throw new Error('Failed');
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = `streak-${currentStreak}-days.png`;
-      link.href = url;
-      link.click();
-      URL.revokeObjectURL(url);
+      await saveBlobFile(blob, `streak-${currentStreak}-days.png`, {
+        title: 'Streak',
+        dialogTitle: 'Save streak image',
+        mimeType: 'image/png',
+      });
       toast({ title: "Streak card saved! 🔥" });
     } catch {
       toast({ title: "Couldn't generate image", variant: "destructive" });

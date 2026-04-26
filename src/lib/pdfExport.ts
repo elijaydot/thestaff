@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { format, parseISO } from 'date-fns';
 import { GratitudeEntry } from '@/types/gratitude';
+import { saveBlobFile } from '@/lib/fileSave';
 
 const COLORS = {
   primary: [139, 69, 19] as [number, number, number],     // Brown
@@ -298,9 +299,14 @@ export async function exportToPdf(entries: GratitudeEntry[], title: string = "My
   doc.setFontSize(10);
   doc.text("— 1 Thessalonians 5:18", pageWidth / 2, pageHeight / 2 + 38, { align: 'center' });
 
-  // Save the PDF
+  // Save/share the PDF in a platform-safe way
   const fileName = `the-staff-journal-${format(new Date(), 'yyyy-MM-dd')}.pdf`;
-  doc.save(fileName);
+  const pdfBlob = doc.output('blob');
+  await saveBlobFile(pdfBlob, fileName, {
+    title: 'Export PDF',
+    dialogTitle: 'Save PDF file',
+    mimeType: 'application/pdf',
+  });
   
   return fileName;
 }

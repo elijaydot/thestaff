@@ -443,13 +443,18 @@ export function GratitudeReport({ entries, type }: GratitudeReportProps) {
     return Math.round((reportData.uniqueDays / reportData.daysInPeriod) * 100);
   }, [reportData]);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     if (reportData.filteredEntries.length === 0) {
       toast.error("No entries to export for this period");
       return;
     }
-    downloadCsv(reportData.filteredEntries);
-    toast.success("CSV downloaded");
+    try {
+      await downloadCsv(reportData.filteredEntries);
+      toast.success("CSV exported");
+    } catch (error) {
+      console.error("CSV export failed", error);
+      toast.error("CSV export failed");
+    }
   };
 
   const handleExportPdf = async () => {
@@ -461,7 +466,7 @@ export function GratitudeReport({ entries, type }: GratitudeReportProps) {
     try {
       const title = `${type === "weekly" ? "Weekly" : "Monthly"} Report – ${reportData.dateRange}`;
       await exportToPdf(reportData.filteredEntries, title);
-      toast.success("PDF downloaded");
+      toast.success("PDF exported");
     } catch {
       toast.error("Failed to generate PDF");
     } finally {

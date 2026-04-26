@@ -28,7 +28,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 import { useGratitudeVerseSuggestions } from "@/hooks/useGratitudeVerseSuggestions";
 import { useAuth } from "@/contexts/AuthContext";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { supabase } from "@/integrations/supabase/client";
 
 const PRESET_CATEGORIES_LIST: GratitudeCategory[] = [
   'Provision', 'Healing', 'Deliverance', 'Calling', 'Victory',
@@ -62,6 +63,8 @@ export default function TodayPage() {
   const [showProfileOverlay, setShowProfileOverlay] = useState(false);
   const [showWorshipPrompt, setShowWorshipPrompt] = useState(false);
   const [worshipType, setWorshipType] = useState<'hymn' | 'prayer' | null>(null);
+  const [profileDisplayName, setProfileDisplayName] = useState<string | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const preferredVersion = settings.scripture.preferredVersion;
   const verseSuggestions = useGratitudeVerseSuggestions(content, 3, preferredVersion);
   
@@ -75,15 +78,22 @@ export default function TodayPage() {
     return unique.map((date) => new Date(`${date}T12:00:00`));
   }, [entries]);
   const profileName =
+    profileDisplayName ||
     (user?.user_metadata?.display_name as string | undefined) ||
     user?.email?.split("@")[0] ||
     "Shepherd";
+  const profileAvatarIsImage =
+    !!profileAvatarUrl &&
+    (profileAvatarUrl.startsWith('http://') ||
+      profileAvatarUrl.startsWith('https://') ||
+      profileAvatarUrl.startsWith('data:image/'));
   const profileInitials = profileName
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((value) => value[0]?.toUpperCase())
     .join("") || "TS";
+  const profileAvatarFallback = profileAvatarIsImage ? profileInitials : (profileAvatarUrl || profileInitials);
   
   // Auto-save draft immediately on every change (debounced to 500ms)
   useEffect(() => {
@@ -159,6 +169,27 @@ export default function TodayPage() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      if (!user?.id) {
+        setProfileDisplayName(null);
+        setProfileAvatarUrl(null);
+        return;
+      }
+
+      const { data } = await supabase
+        .from('profiles')
+        .select('display_name, avatar_url')
+        .eq('id', user.id)
+        .single();
+
+      setProfileDisplayName(data?.display_name || null);
+      setProfileAvatarUrl(data?.avatar_url || null);
+    };
+
+    loadProfile();
+  }, [user?.id]);
 
   // Quick-add mode: auto-focus textarea and scroll to it
   useEffect(() => {
@@ -320,7 +351,8 @@ export default function TodayPage() {
               aria-label="Open profile overlay"
             >
               <Avatar className="h-6 w-6 border border-border/60">
-                <AvatarFallback className="text-[11px] bg-accent/10 text-accent font-semibold">{profileInitials}</AvatarFallback>
+                {profileAvatarIsImage ? <AvatarImage src={profileAvatarUrl || undefined} alt={profileName} /> : null}
+                <AvatarFallback className="text-[11px] bg-accent/10 text-accent font-semibold">{profileAvatarFallback}</AvatarFallback>
               </Avatar>
               <UserCircle2 className="w-4 h-4 ml-1 text-muted-foreground" />
             </Button>
@@ -627,7 +659,8 @@ export default function TodayPage() {
           <div className="space-y-4">
             <div className="rounded-xl border border-border/50 bg-card/80 p-4 flex items-center gap-3">
               <Avatar className="h-11 w-11 border border-border/60">
-                <AvatarFallback className="bg-accent/10 text-accent font-semibold">{profileInitials}</AvatarFallback>
+                {profileAvatarIsImage ? <AvatarImage src={profileAvatarUrl || undefined} alt={profileName} /> : null}
+                <AvatarFallback className="bg-accent/10 text-accent font-semibold">{profileAvatarFallback}</AvatarFallback>
               </Avatar>
               <div className="min-w-0">
                 <p className="font-semibold leading-tight truncate">{profileName}</p>

@@ -49,6 +49,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { exportToPdf } from "@/lib/pdfExport";
 import { downloadCsv } from "@/lib/csvExport";
+import { saveBlobFile } from "@/lib/fileSave";
 import { BibleVersion } from "@/types/gratitude";
 import { BIBLE_TRANSLATIONS, normalizePreferredBibleVersion } from "@/lib/bibleVersions";
 import { CelebrationType } from "@/components/GoalCelebration";
@@ -124,6 +125,7 @@ export default function SettingsPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
+  const [exportingJson, setExportingJson] = useState(false);
 
   const [goalAnimation, setGoalAnimation] = useState<CelebrationType>(
     (localStorage.getItem('gratitudeGoalAnimation') as CelebrationType) || 'confetti'
@@ -146,7 +148,10 @@ export default function SettingsPage() {
   const handleExportCsv = async () => {
     setExportingCsv(true);
     try {
-      downloadCsv(entries);
+      await downloadCsv(entries);
+      updateSettings({
+        privacy: { ...settings.privacy, exportFormat: 'csv' }
+      });
       toast({
         title: "CSV exported",
         description: `Exported ${entries.length} gratitude entries`,
@@ -228,11 +233,40 @@ export default function SettingsPage() {
     setExportingPdf(true);
     try {
       await exportToPdf(entries);
+      updateSettings({
+        privacy: { ...settings.privacy, exportFormat: 'pdf' }
+      });
       toast({ title: "PDF exported", description: "Your journal has been saved as PDF." });
     } catch {
       toast({ title: "Export failed", variant: "destructive" });
     } finally {
       setExportingPdf(false);
+    }
+  };
+
+  const handleExportJson = async () => {
+    setExportingJson(true);
+    try {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        entryCount: entries.length,
+        entries,
+        settings,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      await saveBlobFile(blob, `the-staff-journal-${new Date().toISOString().slice(0, 10)}.json`, {
+        title: 'Export JSON',
+        dialogTitle: 'Save JSON file',
+        mimeType: 'application/json',
+      });
+      updateSettings({
+        privacy: { ...settings.privacy, exportFormat: 'json' }
+      });
+      toast({ title: "JSON exported", description: "Your journal has been saved as JSON." });
+    } catch {
+      toast({ title: "Export failed", variant: "destructive" });
+    } finally {
+      setExportingJson(false);
     }
   };
 
@@ -594,6 +628,26 @@ export default function SettingsPage() {
           <p className="text-xs text-muted-foreground mb-2">
             Download your {entries.length} entries. CSV includes: Date, Content, Categories, Scripture, Prayer status.
           </p>
+          <div className="space-y-2">
+            <Label className="font-medium">Preferred Export Format</Label>
+            <Select
+              value={settings.privacy.exportFormat}
+              onValueChange={(value) =>
+                updateSettings({
+                  privacy: { ...settings.privacy, exportFormat: value as 'csv' | 'json' | 'pdf' }
+                })
+              }
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="csv">CSV</SelectItem>
+                <SelectItem value="pdf">PDF</SelectItem>
+                <SelectItem value="json">JSON</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1 gap-2" onClick={handleExportCsv} disabled={exportingCsv || entries.length === 0}>
               {exportingCsv ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
@@ -602,6 +656,10 @@ export default function SettingsPage() {
             <Button variant="outline" className="flex-1 gap-2" onClick={handleExportPdf} disabled={exportingPdf || entries.length === 0}>
               {exportingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
               PDF
+            </Button>
+            <Button variant="outline" className="flex-1 gap-2" onClick={handleExportJson} disabled={exportingJson || entries.length === 0}>
+              {exportingJson ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
+              JSON
             </Button>
           </div>
         </div>

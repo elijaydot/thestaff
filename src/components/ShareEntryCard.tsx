@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
+import { saveBlobFile } from "@/lib/fileSave";
 
 interface ShareEntryCardProps {
   entry: GratitudeEntry;
@@ -191,12 +192,11 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
       const blob = await generateCardImage();
       if (!blob) throw new Error('Failed to generate image');
 
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = `gratitude-${entry.date}.png`;
-      link.href = url;
-      link.click();
-      URL.revokeObjectURL(url);
+      await saveBlobFile(blob, `gratitude-${entry.date}.png`, {
+        title: 'Gratitude Entry',
+        dialogTitle: 'Save gratitude image',
+        mimeType: 'image/png',
+      });
       toast({ title: "Image saved! 📸" });
     } catch (error) {
       console.error('Error generating image:', error);

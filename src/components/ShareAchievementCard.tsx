@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
+import { saveBlobFile } from "@/lib/fileSave";
 
 interface ShareAchievementCardProps {
   achievement: Achievement;
@@ -127,12 +128,11 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     try {
       const blob = await generateCardImage();
       if (!blob) throw new Error('Failed');
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.download = `achievement-${achievement.id}.png`;
-      link.href = url;
-      link.click();
-      URL.revokeObjectURL(url);
+      await saveBlobFile(blob, `achievement-${achievement.id}.png`, {
+        title: 'Achievement',
+        dialogTitle: 'Save achievement image',
+        mimeType: 'image/png',
+      });
       toast({ title: "Achievement saved! 🏆" });
     } catch {
       toast({ title: "Couldn't generate image", variant: "destructive" });
@@ -153,7 +153,7 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
   const handleNativeShare = async () => {
     impact('medium');
     const blob = await generateCardImage();
-    const shareText = `🏆 ${achievement.icon} ${achievement.name}\n\n${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}\n\nStart your gratitude journey: https://thestaffjournal.com`;
+    const shareText = `🏆 ${achievement.icon} ${achievement.name}\n\n${achievement.description}\n\nUnlocked on ${formatDate(userAchievement.unlockedAt)}\n\nStart your gratitude journey: https://thestaffjournal.app`;
 
     // Try sharing with the image file attached
     if (blob) {
@@ -179,7 +179,7 @@ export function ShareAchievementCard({ achievement, userAchievement, trigger }: 
     await share({
       title: `${achievement.icon} ${achievement.name}`,
       text: shareText,
-      url: 'https://thestaffjournal.com',
+      url: 'https://thestaffjournal.app',
       dialogTitle: 'Share Achievement',
     });
   };

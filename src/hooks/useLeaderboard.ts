@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
 import { isThisWeek, isThisMonth } from 'date-fns';
 
 export interface LeaderboardMember {
@@ -14,7 +13,6 @@ export interface LeaderboardMember {
 }
 
 export function useLeaderboard() {
-  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [leaderboard, setLeaderboard] = useState<LeaderboardMember[]>([]);
 
@@ -22,10 +20,10 @@ export function useLeaderboard() {
     setLoading(true);
     
     try {
-      // Fetch group members with profiles
+      // Build a baseline set of all members so zero-entry users are still shown.
       const { data: members, error: membersError } = await supabase
         .from('group_members')
-        .select('user_id, profiles(display_name, avatar_url)')
+        .select('user_id')
         .eq('group_id', groupId);
 
       if (membersError) throw membersError;
@@ -35,10 +33,44 @@ export function useLeaderboard() {
         return [];
       }
 
-      const memberIds = members.map(m => m.user_id);
+      const memberIds = members.map((m) => m.user_id);
 
-      // Fetch entries for these members to calculate stats client-side
-      // This avoids the "ambiguous column" error in the get_group_leaderboard RPC
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, display_name, avatar_url')
+        .in('id', memberIds);
+
+      if (profilesError) throw profilesError;
+
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+
+      // Prefer server-side stats when available.
+      const { data: rpcData, error: rpcError } = await supabase.rpc('get_group_leaderboard', {
+        p_group_id: groupId,
+      });
+
+      if (!rpcError && Array.isArray(rpcData)) {
+        const rpcMap = new Map(rpcData.map((member) => [member.user_id, member]));
+
+        const merged: LeaderboardMember[] = memberIds.map((userId) => {
+          const profile = profileMap.get(userId);
+          const stats = rpcMap.get(userId);
+          return {
+            user_id: userId,
+            display_name: stats?.display_name || profile?.display_name || 'Anonymous',
+            avatar_url: stats?.avatar_url || profile?.avatar_url || null,
+            total_entries: stats?.total_entries || 0,
+            current_streak: stats?.current_streak || 0,
+            entries_this_week: stats?.entries_this_week || 0,
+            entries_this_month: stats?.entries_this_month || 0,
+          };
+        });
+
+        merged.sort((a, b) => b.total_entries - a.total_entries);
+        setLeaderboard(merged);
+        return merged;
+      }
+
       const { data: entries, error: entriesError } = await supabase
         .from('gratitude_entries')
         .select('user_id, created_at')
@@ -46,23 +78,22 @@ export function useLeaderboard() {
 
       if (entriesError) throw entriesError;
 
-      const mappedData: LeaderboardMember[] = members.map((m: any) => {
-        const userEntries = entries?.filter(e => e.user_id === m.user_id) || [];
-        
+      const mappedData: LeaderboardMember[] = members.map((m) => {
+        const userEntries = entries?.filter((e) => e.user_id === m.user_id) || [];
+        const profile = profileMap.get(m.user_id);
+
         return {
           user_id: m.user_id,
-          display_name: m.profiles?.display_name || 'Anonymous',
-          avatar_url: m.profiles?.avatar_url,
+          display_name: profile?.display_name || 'Anonymous',
+          avatar_url: profile?.avatar_url || null,
           total_entries: userEntries.length,
-          current_streak: 0, // Streak calculation omitted for simplicity
-          entries_this_week: userEntries.filter(e => isThisWeek(new Date(e.created_at))).length,
-          entries_this_month: userEntries.filter(e => isThisMonth(new Date(e.created_at))).length,
+          current_streak: 0,
+          entries_this_week: userEntries.filter((e) => isThisWeek(new Date(e.created_at))).length,
+          entries_this_month: userEntries.filter((e) => isThisMonth(new Date(e.created_at))).length,
         };
       });
 
-      // Sort by total entries
       mappedData.sort((a, b) => b.total_entries - a.total_entries);
-
       setLeaderboard(mappedData);
       return mappedData;
     } catch (err) {
@@ -72,7 +103,7 @@ export function useLeaderboard() {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   return {
     leaderboard,

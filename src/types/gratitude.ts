@@ -68,7 +68,7 @@ export interface UserSettings {
     showVerseOfTheDay: boolean;
   };
   privacy: {
-    exportFormat: 'json' | 'pdf';
+    exportFormat: 'csv' | 'json' | 'pdf';
   };
 }
 

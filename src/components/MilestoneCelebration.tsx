@@ -6,6 +6,7 @@ import { Sparkles, Share2, X, Download } from "lucide-react";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 import { useToast } from "@/hooks/use-toast";
+import { saveBlobFile } from "@/lib/fileSave";
 
 interface MilestoneCelebrationProps {
   milestone: number;
@@ -151,7 +152,7 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
     ctx.fillText('THE STAFF', w / 2, h - 40);
     ctx.font = '11px sans-serif';
     ctx.fillStyle = '#64748b';
-    ctx.fillText('Gratitude Journal • thestaffjournal.com', w / 2, h - 20);
+    ctx.fillText('Gratitude Journal • thestaffjournal.app', w / 2, h - 20);
 
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 1.0));
   }, [milestone, type, data]);
@@ -161,7 +162,7 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
     impact('medium');
     try {
       const blob = await generateImage();
-      const shareText = `${data.emoji} ${data.title}\n\n${milestone} ${type === 'streak' ? 'Day Streak' : 'Gratitudes'}!\n\n${data.message}\n\nStart your gratitude journey: https://thestaffjournal.com`;
+      const shareText = `${data.emoji} ${data.title}\n\n${milestone} ${type === 'streak' ? 'Day Streak' : 'Gratitudes'}!\n\n${data.message}\n\nStart your gratitude journey: https://thestaffjournal.app`;
 
       if (blob) {
         const file = new File([blob], `milestone-${milestone}.png`, { type: 'image/png' });
@@ -178,7 +179,7 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
       await share({
         title: data.title,
         text: shareText,
-        url: 'https://thestaffjournal.com',
+        url: 'https://thestaffjournal.app',
         dialogTitle: 'Share Milestone',
       });
     } catch {
@@ -190,15 +191,18 @@ export function MilestoneCelebration({ milestone, type, isOpen, onClose }: Miles
 
   const handleDownload = useCallback(async () => {
     impact('light');
-    const blob = await generateImage();
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `milestone-${milestone}.png`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast({ title: "Image saved! 🎉" });
+    try {
+      const blob = await generateImage();
+      if (!blob) throw new Error('Failed to generate image');
+      await saveBlobFile(blob, `milestone-${milestone}.png`, {
+        title: 'Milestone',
+        dialogTitle: 'Save milestone image',
+        mimeType: 'image/png',
+      });
+      toast({ title: "Image saved!" });
+    } catch {
+      toast({ title: "Download failed", variant: "destructive" });
+    }
   }, [generateImage, milestone, impact, toast]);
 
   return (

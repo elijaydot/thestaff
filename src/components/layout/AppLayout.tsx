@@ -1,6 +1,6 @@
 import { ReactNode, useState, useEffect, useRef } from "react";
 import { useLocation, Link } from "react-router-dom";
-import { Home, TrendingUp, BookOpen, Book, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, X, Shield, Bell } from "lucide-react";
+import { Home, BookOpen, Book, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, X, Shield, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
 import { platform } from "@/lib/platform";
@@ -8,15 +8,16 @@ import staffLogoImage from "@/assets/staff-logo.png";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { GlobalNotificationBell } from "@/components/GlobalNotificationBell";
 import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
+import { ShepherdStaffIcon } from "@/components/icons/ShepherdStaffIcon";
 
 interface NavItem {
   path: string;
   label: string;
-  icon: typeof Home;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 const PRIMARY_LEFT: NavItem[] = [
-  { path: "/staff", label: "Staff", icon: TrendingUp },
+  { path: "/staff", label: "Staff", icon: ShepherdStaffIcon },
   { path: "/bible", label: "Bible", icon: Book },
 ];
 
@@ -268,7 +269,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                     : "text-muted-foreground"
                 )}
               >
-                <TrendingUp className={cn("w-5 h-5 transition-transform", location.pathname === "/staff" && "scale-110")} />
+                <ShepherdStaffIcon className={cn("w-5 h-5 transition-transform", location.pathname === "/staff" && "scale-110")} />
                 <span className="text-[11px] font-medium">Staff</span>
               </Link>
             </li>
