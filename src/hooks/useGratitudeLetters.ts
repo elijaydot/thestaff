@@ -73,10 +73,11 @@ export function useGratitudeLetters() {
 
   useEffect(() => {
     const handleGlobalNotificationSync = (event: Event) => {
-      const detail = (event as CustomEvent<{ type?: string }>).detail;
+      const detail = (event as CustomEvent<{ type?: string; id?: string }>).detail;
       if (!detail?.type) return;
 
-      if (detail.type === 'mark-letter-read' || detail.type === 'mark-all-read' || detail.type === 'clear-all') {
+      const isLetterReadEvent = detail.type === 'mark-read' && detail.id?.startsWith('letter-');
+      if (detail.type === 'mark-letter-read' || detail.type === 'mark-all-read' || detail.type === 'clear-all' || isLetterReadEvent) {
         fetchUnreadCount();
       }
     };
@@ -289,6 +290,9 @@ export function useGratitudeLetters() {
     fetchUnreadCount();
     window.dispatchEvent(new CustomEvent('global-notifications-sync', {
       detail: { type: 'mark-letter-read', id: `letter-${id}` },
+    }));
+    window.dispatchEvent(new CustomEvent('global-notifications-sync', {
+      detail: { type: 'mark-read', id: `letter-${id}` },
     }));
   }, [fetchUnreadCount, user?.id]);
 
