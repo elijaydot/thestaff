@@ -1,107 +1,135 @@
+const LAST_UPDATED = "April 27, 2026";
+
 export default function Terms() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-3xl mx-auto px-4 py-8">
         <h1 className="text-3xl font-bold text-foreground mb-2">Terms of Service</h1>
-        <p className="text-muted-foreground mb-8">Last updated: {new Date().toLocaleDateString()}</p>
+        <p className="text-muted-foreground mb-8">Last updated: {LAST_UPDATED}</p>
 
         <div className="space-y-8 text-foreground">
           <section>
             <h2 className="text-2xl font-semibold mb-4">Acceptance of Terms</h2>
             <p>
-              By downloading, installing, or using THE SHEPHERD's STAFF gratitude journaling app ("the Service"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+              By downloading, installing, or using THE STAFF ("Service"), you agree to these Terms of Service.
+              If you do not agree, do not use the Service.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Description of Service</h2>
             <p className="mb-4">
-              THE SHEPHERD's STAFF is a personal gratitude journaling application that allows you to:
+              THE STAFF is a gratitude journaling application that allows you to:
             </p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Record daily gratitude entries with text, photos, and audio</li>
-              <li>Track prayer requests and answered prayers</li>
-              <li>Attach scripture references to your entries</li>
-              <li>Share gratitude with family and friends through groups</li>
-              <li>Access insights and analytics about your gratitude journey</li>
+              <li>Create entries with text, photos, audio, and scripture references.</li>
+              <li>Track prayers, reflections, streaks, and milestones.</li>
+              <li>Share selected content through supported collaboration features.</li>
+              <li>View analytics and insights from your journaling activity.</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">User Responsibilities</h2>
             <ul className="list-disc pl-6 space-y-2">
-              <li>You are responsible for maintaining the confidentiality of your account credentials</li>
-              <li>You must provide accurate and complete information when creating your account</li>
-              <li>You agree not to use the Service for any unlawful or prohibited purposes</li>
-              <li>You are solely responsible for all content you create, upload, or share through the Service</li>
-              <li>You must not attempt to gain unauthorized access to other users' accounts or data</li>
+              <li>You are responsible for account confidentiality and activities under your account.</li>
+              <li>You agree to provide accurate information and keep it updated.</li>
+              <li>You must use the Service in compliance with applicable laws and regulations.</li>
+              <li>You are responsible for content you create, upload, or share.</li>
+              <li>You must not attempt unauthorized access to systems, accounts, or data.</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Content Ownership and Rights</h2>
             <p className="mb-4">
-              You retain full ownership of all content you create through the Service, including journal entries, photos, audio recordings, and other personal data. By using the Service, you grant us a limited license to store, process, and display your content solely for the purpose of providing the Service to you.
+              You retain ownership of your content. You grant us a limited, revocable license to host, process,
+              and display your content solely to operate and improve the Service for you.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Privacy and Data Protection</h2>
             <p>
-              Your privacy is important to us. Please review our Privacy Policy to understand how we collect, use, and protect your information. The Privacy Policy is incorporated into these Terms by reference.
+              Your privacy matters. Our Privacy Policy explains how we collect, use, and protect information.
+              The Privacy Policy is incorporated into these Terms by reference.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Prohibited Uses</h2>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Sharing inappropriate, offensive, or harmful content</li>
-              <li>Attempting to reverse engineer or hack the application</li>
-              <li>Using the Service to spam or harass other users</li>
-              <li>Violating any applicable laws or regulations</li>
-              <li>Interfering with the proper functioning of the Service</li>
+              <li>Using the Service for unlawful, abusive, deceptive, or harmful activities.</li>
+              <li>Uploading malware or attempting to exploit app vulnerabilities.</li>
+              <li>Harassing, threatening, or impersonating others.</li>
+              <li>Attempting reverse engineering except where legally permitted.</li>
+              <li>Interfering with platform integrity, availability, or security controls.</li>
             </ul>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">Service Availability</h2>
+            <h2 className="text-2xl font-semibold mb-4">Subscriptions and Billing</h2>
             <p>
-              We strive to provide continuous access to the Service, but we do not guarantee uninterrupted availability. We may temporarily suspend the Service for maintenance, updates, or other operational reasons.
+              If paid features are offered, pricing, renewal terms, and cancellation details are shown before purchase.
+              App store billing terms may apply based on your platform.
             </p>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">Account Termination</h2>
+            <h2 className="text-2xl font-semibold mb-4">Service Availability and Changes</h2>
             <p>
-              You may terminate your account at any time through the app settings. We reserve the right to suspend or terminate accounts that violate these Terms of Service.
+              We work to keep the Service available and reliable, but do not guarantee uninterrupted operation.
+              We may modify features, perform maintenance, or discontinue features when needed.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-semibold mb-4">Account Suspension or Termination</h2>
+            <p>
+              You may stop using the Service at any time. We may suspend or terminate accounts that violate these Terms
+              or create legal/security risk.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Disclaimer of Warranties</h2>
             <p>
-              The Service is provided "as is" without warranties of any kind, either express or implied. We do not warrant that the Service will be error-free or continuously available.
+              The Service is provided "as is" and "as available" without warranties of any kind, express or implied,
+              except where prohibited by law.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Limitation of Liability</h2>
             <p>
-              In no event shall we be liable for any indirect, incidental, special, or consequential damages arising out of or in connection with your use of the Service.
+              To the extent permitted by law, we are not liable for indirect, incidental, consequential, special,
+              exemplary, or punitive damages arising from your use of the Service.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-semibold mb-4">Governing Law</h2>
+            <p>
+              These Terms are governed by applicable laws of the jurisdiction in which the service provider operates,
+              unless otherwise required by local consumer protection law.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Changes to Terms</h2>
             <p>
-              We may update these Terms of Service from time to time. We will notify you of any material changes by posting the new terms in the app and updating the "Last updated" date.
+              We may update these Terms periodically. Material updates will be reflected by changing the "Last updated"
+              date and, where appropriate, through in-app notice.
             </p>
           </section>
 
           <section>
             <h2 className="text-2xl font-semibold mb-4">Contact Information</h2>
             <p>
-              If you have questions about these Terms of Service, please contact us at support@thestaffjournal.app or through the app settings.
+              Questions about these Terms can be sent to support@thestaffjournal.app.
+            </p>
+            <p className="mt-2 text-muted-foreground">
+              Support response target: 24-48 hours.
             </p>
           </section>
         </div>

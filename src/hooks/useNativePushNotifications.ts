@@ -23,6 +23,15 @@ function getLocalNotificationsPlugin(): any | null {
   return cap?.Plugins?.LocalNotifications || null;
 }
 
+async function getLocalNotificationsModule(): Promise<any | null> {
+  try {
+    const mod = await import('@capacitor/local-notifications');
+    return mod?.LocalNotifications || null;
+  } catch {
+    return getLocalNotificationsPlugin();
+  }
+}
+
 /**
  * Platform-aware push notifications hook.
  * Uses @capacitor/push-notifications on native, Web Notification API on web.
@@ -180,31 +189,43 @@ export function useNativePushNotifications() {
     const message = messages[Math.floor(Math.random() * messages.length)];
 
     if (platform.isNative) {
-      const localNotifications = getLocalNotificationsPlugin();
-      if (localNotifications) {
-        localNotifications.schedule({
-          notifications: [
-            {
-              id: DAILY_REMINDER_NOTIFICATION_ID + 99,
+      void (async () => {
+        const localNotifications = await getLocalNotificationsModule();
+        if (localNotifications) {
+          try {
+            await localNotifications.schedule({
+              notifications: [
+                {
+                  id: DAILY_REMINDER_NOTIFICATION_ID + 99,
+                  title: 'THE STAFF',
+                  body: message,
+                  schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
+                  extra: { type: 'test_reminder' },
+                },
+              ],
+            });
+          } catch {
+            toast({
               title: 'THE STAFF',
-              body: message,
-              schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
-              extra: { type: 'test_reminder' },
-            },
-          ],
-        }).catch(() => {
+              description: message,
+            });
+          }
+        } else {
           toast({
             title: 'THE STAFF',
             description: message,
           });
-        });
-      } else {
+        }
+
         toast({
-          title: 'THE STAFF',
-          description: message,
+          title: 'Test notification sent!',
+          description: 'Check your notifications.',
         });
-      }
-    } else if (state.permission === 'granted') {
+      })();
+      return;
+    }
+
+    if (state.permission === 'granted') {
       const notification = new Notification('THE STAFF', {
         body: message,
         icon: '/staff-favicon.png',
@@ -215,12 +236,12 @@ export function useNativePushNotifications() {
         window.focus();
         notification.close();
       };
-    }
 
-    toast({
-      title: 'Test notification sent!',
-      description: 'Check your notifications.',
-    });
+      toast({
+        title: 'Test notification sent!',
+        description: 'Check your notifications.',
+      });
+    }
   }, [state.permission, toast]);
 
   const scheduleReminder = useCallback(
@@ -233,7 +254,7 @@ export function useNativePushNotifications() {
 
       if (!enabled || state.permission !== 'granted') {
         if (platform.isNative) {
-          const localNotifications = getLocalNotificationsPlugin();
+          const localNotifications = await getLocalNotificationsModule();
           if (localNotifications) {
             await localNotifications.cancel({ notifications: [{ id: DAILY_REMINDER_NOTIFICATION_ID }] });
           }
@@ -242,7 +263,7 @@ export function useNativePushNotifications() {
       }
 
       if (platform.isNative) {
-        const localNotifications = getLocalNotificationsPlugin();
+        const localNotifications = await getLocalNotificationsModule();
         if (localNotifications) {
           try {
             const permissionResult = await localNotifications.checkPermissions();

@@ -72,6 +72,22 @@ export function useGratitudeLetters() {
   }, [fetchUnreadCount]);
 
   useEffect(() => {
+    const handleGlobalNotificationSync = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string }>).detail;
+      if (!detail?.type) return;
+
+      if (detail.type === 'mark-letter-read' || detail.type === 'mark-all-read' || detail.type === 'clear-all') {
+        fetchUnreadCount();
+      }
+    };
+
+    window.addEventListener('global-notifications-sync', handleGlobalNotificationSync as EventListener);
+    return () => {
+      window.removeEventListener('global-notifications-sync', handleGlobalNotificationSync as EventListener);
+    };
+  }, [fetchUnreadCount]);
+
+  useEffect(() => {
     if (!user) return;
 
     const channel = supabase
@@ -263,6 +279,7 @@ export function useGratitudeLetters() {
 
   const markAsRead = useCallback(async (id: string) => {
     setLetters((prev) => prev.map((l) => (l.id === id ? { ...l, isRead: true } : l)));
+    setUnreadCount((prev) => Math.max(0, prev - 1));
     await supabase
       .from('gratitude_letters')
       .update({ is_read: true } as any)

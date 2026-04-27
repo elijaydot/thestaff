@@ -18,7 +18,6 @@ import {
   BookOpen,
   Calendar,
   ExternalLink,
-  Heart,
   FileText,
   MessageSquare,
   Loader2,
@@ -348,6 +347,9 @@ export default function SettingsPage() {
               updateSettings({ 
                 notifications: { ...settings.notifications, enabled: checked } 
               });
+
+              // Trigger immediate scheduling update so native reminders stay in sync.
+              void scheduleReminder(settings.notifications.reminderTime, checked);
             }}
           />
         </div>
@@ -694,7 +696,7 @@ export default function SettingsPage() {
           <div>
             <h3 className="font-display text-xl font-bold gold-text">THE STAFF</h3>
             <p className="text-sm text-muted-foreground">Gratitude Journal</p>
-            <p className="text-xs text-muted-foreground mt-1">Version 2.0</p>
+            <p className="text-xs text-muted-foreground mt-1">Version 2.0.0</p>
           </div>
         </div>
 
@@ -729,20 +731,25 @@ export default function SettingsPage() {
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </Link>
           <a 
-            href="mailto:support@thestaffjournal.app" 
+            href="mailto:support@thestaffjournal.app?subject=The%20Staff%20Support%20Request" 
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-muted-foreground" />
-              Contact Support
+              Contact Support (24-48h)
             </span>
             <ExternalLink className="w-4 h-4 text-muted-foreground" />
           </a>
           <AIPrivacyButton />
         </div>
 
+        <div className="rounded-lg border border-border/40 bg-muted/20 p-3 text-xs text-muted-foreground space-y-1.5">
+          <p>Need help with billing, account access, export, or privacy requests?</p>
+          <p>Email support@thestaffjournal.app with your account email and device details.</p>
+        </div>
+
         <p className="text-xs text-center text-muted-foreground">
-          Made with <Heart className="w-3 h-3 inline text-red-500" /> for grateful hearts
+          Made by Zoe Technologies for grateful hearts.
         </p>
       </div>
     </div>
