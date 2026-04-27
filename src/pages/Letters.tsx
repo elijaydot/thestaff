@@ -1,11 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X, Inbox, FileText, ChevronLeft, ChevronRight, Calendar, MailOpen, AtSign } from 'lucide-react';
+import { Mail, Send, Check, Trash2, Plus, PenLine, Search, User, Loader2, X, Inbox, FileText, ChevronLeft, ChevronRight, Calendar, MailOpen, AtSign, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useGratitudeLetters, LetterTab } from '@/hooks/useGratitudeLetters';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,7 +24,7 @@ const ITEMS_PER_PAGE = 6;
 export default function LettersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
-  const { letters, totalCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, fetchThread, markAsRead } = useGratitudeLetters();
+  const { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, fetchThread, fetchLetterById, markAsRead } = useGratitudeLetters();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedRecipient, setSelectedRecipient] = useState<Recipient | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -41,6 +41,7 @@ export default function LettersPage() {
   const [selectedThread, setSelectedThread] = useState<any[]>([]);
   const [showThreadDialog, setShowThreadDialog] = useState(false);
   const [activeLetterId, setActiveLetterId] = useState<string | null>(null);
+  const [listSearchQuery, setListSearchQuery] = useState('');
 
   const [searchResults, setSearchResults] = useState<Recipient[]>([]);
   const [showResults, setShowResults] = useState(false);
@@ -64,13 +65,40 @@ export default function LettersPage() {
 
   useEffect(() => {
     const letterId = searchParams.get('letterId');
-    if (!letterId || letters.length === 0) return;
+    if (!letterId) return;
     const target = letters.find((l) => l.id === letterId);
     if (target) {
       handleOpenThread(target.id, target.threadId || target.id);
       setSearchParams({}, { replace: true });
+      return;
     }
-  }, [handleOpenThread, letters, searchParams, setSearchParams]);
+
+    const openDirect = async () => {
+      const fetched = await fetchLetterById(letterId);
+      if (!fetched) return;
+      await handleOpenThread(fetched.id, fetched.threadId || fetched.id);
+      setSearchParams({}, { replace: true });
+    };
+
+    openDirect();
+  }, [fetchLetterById, handleOpenThread, letters, searchParams, setSearchParams]);
+
+  const filteredLetters = useMemo(() => {
+    const query = listSearchQuery.trim().toLowerCase();
+    if (!query) return letters;
+
+    return letters.filter((letter) => {
+      const senderOrRecipient = activeTab === 'received'
+        ? (letter.senderName || '')
+        : (letter.recipientName || letter.recipientEmail || '');
+
+      return [
+        senderOrRecipient,
+        letter.subject,
+        letter.content,
+      ].some((value) => value?.toLowerCase().includes(query));
+    });
+  }, [activeTab, letters, listSearchQuery]);
 
   useEffect(() => {
     const searchUsers = async () => {
@@ -280,6 +308,9 @@ export default function LettersPage() {
                   <PenLine className="w-5 h-5 text-accent" />
                   Write a Thank You Letter
                 </DialogTitle>
+                <DialogDescription>
+                  Compose a gratitude letter and send it now or save it as a draft.
+                </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 {/* TO Field */}
@@ -447,13 +478,38 @@ export default function LettersPage() {
         </div>
 
         {/* Letters List */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="rounded-lg border border-border/40 bg-card/60 px-3 py-2">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Current Tab</p>
+            <p className="text-sm font-semibold">{totalCount}</p>
+          </div>
+          <div className="rounded-lg border border-border/40 bg-card/60 px-3 py-2">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Unread</p>
+            <p className="text-sm font-semibold">{unreadCount}</p>
+          </div>
+          <div className="rounded-lg border border-border/40 bg-card/60 px-3 py-2 col-span-2">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide mb-1">Search Visible Letters</p>
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                value={listSearchQuery}
+                onChange={(e) => setListSearchQuery(e.target.value)}
+                placeholder="Find by person, subject, or content"
+                className="pl-8 h-8 text-xs"
+              />
+            </div>
+          </div>
+        </div>
+
         {loading ? (
           <div className="text-center py-12 text-muted-foreground animate-pulse">Loading letters...</div>
-        ) : letters.length === 0 ? (
+        ) : filteredLetters.length === 0 ? (
           <div className="text-center py-12 space-y-3">
             <Mail className="w-12 h-12 mx-auto text-muted-foreground/40" />
             <p className="text-muted-foreground">
-              {activeTab === 'received' ? "No letters received yet." : `No ${activeTab} letters found.`}
+              {letters.length === 0
+                ? (activeTab === 'received' ? "No letters received yet." : `No ${activeTab} letters found.`)
+                : 'No letters match your search on this page.'}
             </p>
             {activeTab === 'received' && (
               <p className="text-xs text-muted-foreground max-w-xs mx-auto">
@@ -463,7 +519,7 @@ export default function LettersPage() {
           </div>
         ) : (
           <div className="space-y-4">
-             {letters.map((letter) => (
+             {filteredLetters.map((letter) => (
               <Card key={letter.id} className={cn(
                 "transition-all hover:shadow-md border-border/50 backdrop-blur-sm",
                 activeTab === 'received' ? "bg-accent/5 border-accent/20" : "bg-card/50",
@@ -504,23 +560,33 @@ export default function LettersPage() {
                       </span>
                     )}
                   </div>
-                  <p
-                    className="text-sm leading-relaxed whitespace-pre-wrap font-serif italic text-foreground/90 pl-3 border-l-2 border-accent/20 cursor-pointer"
+                  <button
+                    className="w-full text-left text-sm leading-relaxed whitespace-pre-wrap font-serif italic text-foreground/90 pl-3 border-l-2 border-accent/20 cursor-pointer line-clamp-3"
                     onClick={() => handleOpenThread(letter.id, letter.threadId || letter.id)}
+                    title="Open full conversation"
                   >
                     "{letter.content}"
-                  </p>
+                  </button>
                   {letter.parentId && (
                     <p className="text-xs text-muted-foreground">Part of a thread</p>
                   )}
                   
-                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/30">
+                   <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 pt-2 border-t border-border/30">
                      {activeTab === 'received' && (
                        <>
                          <Button
                            size="sm"
                            variant="outline"
                            className="h-8 gap-2 text-xs"
+                          onClick={() => handleOpenThread(letter.id, letter.threadId || letter.id)}
+                        >
+                          <Eye className="w-3 h-3" />
+                          Open
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 gap-2 text-xs"
                            onClick={() => openReply(letter)}
                          >
                            Reply
@@ -597,6 +663,9 @@ export default function LettersPage() {
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Conversation Trail</DialogTitle>
+            <DialogDescription>
+              Read the full message history for this gratitude letter thread.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             {selectedThread.map((message) => (

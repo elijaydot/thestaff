@@ -105,11 +105,13 @@ export function useGlobalNotifications() {
       supabase
         .from('challenge_notifications')
         .select('id, type, message, is_read, created_at, actor_name, room_id')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(30),
       supabase
         .from('notifications')
         .select('id, title, message, type, is_read, created_at, target_user_id, target_route, target_id')
+        .or(`target_user_id.eq.${user.id},target_user_id.is.null`)
         .order('created_at', { ascending: false })
         .limit(20),
       supabase
@@ -192,7 +194,7 @@ export function useGlobalNotifications() {
         type: 'received_letter',
         title: 'New Gratitude Letter',
         message: `${row.sender_name || 'Someone'} sent you "${row.subject || 'A Letter of Gratitude'}"`,
-        isRead: row.is_read ?? readLetterIds.has(letterId),
+        isRead: Boolean(row.is_read) || readLetterIds.has(letterId),
         createdAt: row.created_at,
         targetRoute: target.route,
         targetId: target.id,
@@ -320,7 +322,11 @@ export function useGlobalNotifications() {
     // Persist to DB
     if (notifId.startsWith('challenge-')) {
       const dbId = notifId.replace('challenge-', '');
-      await supabase.from('challenge_notifications').update({ is_read: true } as any).eq('id', dbId);
+      await supabase
+        .from('challenge_notifications')
+        .update({ is_read: true } as any)
+        .eq('id', dbId)
+        .eq('user_id', user.id);
     } else if (notifId.startsWith('broadcast-')) {
       const dbId = notifId.replace('broadcast-', '');
       // For broadcasts (target_user_id IS NULL), use notification_reads table
@@ -362,8 +368,16 @@ export function useGlobalNotifications() {
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
 
     // Mark targeted notifications as read directly
-    await supabase.from('challenge_notifications').update({ is_read: true } as any).eq('is_read', false);
-    await supabase.from('notifications').update({ is_read: true }).eq('is_read', false).not('target_user_id', 'is', null);
+    await supabase
+      .from('challenge_notifications')
+      .update({ is_read: true } as any)
+      .eq('user_id', user.id)
+      .eq('is_read', false);
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('target_user_id', user.id)
+      .eq('is_read', false);
     await supabase
       .from('gratitude_letters')
       .update({ is_read: true } as any)
@@ -394,7 +408,7 @@ export function useGlobalNotifications() {
     setNotifications([]);
 
     await Promise.all([
-      supabase.from('challenge_notifications').delete().neq('id', '00000000-0000-0000-0000-000000000000'),
+      supabase.from('challenge_notifications').delete().eq('user_id', user.id),
     ]);
 
     window.dispatchEvent(new CustomEvent(NOTIFICATION_SYNC_EVENT, {

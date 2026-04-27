@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Bell, Users, Flame, Mail, Megaphone, Trophy, CheckCheck, ArrowLeft } from 'lucide-react';
+import { Bell, Users, Flame, Mail, Megaphone, Trophy, CheckCheck, ArrowLeft, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { useGlobalNotifications, GlobalNotification } from '@/hooks/useGlobalNotifications';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -13,6 +12,7 @@ const FILTERS: { key: FilterType; label: string; icon: typeof Bell }[] = [
   { key: 'all', label: 'All', icon: Bell },
   { key: 'letter', label: 'Letters', icon: Mail },
   { key: 'challenge', label: 'Challenges', icon: Flame },
+  { key: 'achievement', label: 'Achievements', icon: Trophy },
   { key: 'broadcast', label: 'Broadcasts', icon: Megaphone },
 ];
 
@@ -34,15 +34,20 @@ function getIcon(notif: GlobalNotification) {
 }
 
 export default function NotificationsPage() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead, clearAll } = useGlobalNotifications();
+  const { notifications, unreadCount, loading, markAsRead, markAllAsRead, clearAll } = useGlobalNotifications();
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const handleOpenNotification = (notif: GlobalNotification) => {
-    markAsRead(notif.id);
+  const handleOpenNotification = async (notif: GlobalNotification) => {
+    setOpeningId(notif.id);
+    if (!notif.isRead) {
+      await markAsRead(notif.id);
+    }
 
     if (notif.targetRoute) {
       navigate(notif.targetRoute);
+      setOpeningId(null);
       return;
     }
 
@@ -60,6 +65,7 @@ export default function NotificationsPage() {
         navigate('/notifications');
         break;
     }
+    setOpeningId(null);
   };
 
   const filtered = activeFilter === 'all'
@@ -85,6 +91,11 @@ export default function NotificationsPage() {
           {unreadCount > 0 && (
             <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={markAllAsRead}>
               <CheckCheck className="w-3.5 h-3.5" /> Mark all read
+            </Button>
+          )}
+          {notifications.length > 0 && (
+            <Button variant="ghost" size="sm" className="text-xs gap-1.5 text-muted-foreground" onClick={clearAll}>
+              <Trash2 className="w-3.5 h-3.5" /> Clear
             </Button>
           )}
         </div>
@@ -126,7 +137,11 @@ export default function NotificationsPage() {
       </div>
 
       {/* Notification List */}
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div className="py-14 flex justify-center">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="text-center py-16">
           <Bell className="w-12 h-12 mx-auto text-muted-foreground/30 mb-3" />
           <p className="text-sm text-muted-foreground font-medium">
@@ -147,7 +162,7 @@ export default function NotificationsPage() {
                   ? "bg-accent/5 hover:bg-accent/10"
                   : "hover:bg-muted/50"
               )}
-              onClick={() => handleOpenNotification(notif)}
+              onClick={() => void handleOpenNotification(notif)}
             >
               <div className="mt-0.5 shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center">
                 {getIcon(notif)}
@@ -162,6 +177,9 @@ export default function NotificationsPage() {
               </div>
               {!notif.isRead && (
                 <div className="w-2.5 h-2.5 rounded-full bg-accent shrink-0 mt-2" />
+              )}
+              {openingId === notif.id && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground shrink-0 mt-1.5" />
               )}
             </button>
           ))}

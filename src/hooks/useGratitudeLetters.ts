@@ -221,7 +221,7 @@ export function useGratitudeLetters() {
     const { data, error } = await supabase
       .from('gratitude_letters')
       .select('*')
-      .eq('thread_id', threadId)
+      .or(`thread_id.eq.${threadId},id.eq.${threadId}`)
       .order('created_at', { ascending: true });
 
     if (error) {
@@ -230,6 +230,23 @@ export function useGratitudeLetters() {
     }
 
     return (data || []).map((l) => mapLetter(l));
+  }, [user]);
+
+  const fetchLetterById = useCallback(async (id: string) => {
+    if (!user) return null;
+
+    const { data, error } = await supabase
+      .from('gratitude_letters')
+      .select('*')
+      .eq('id', id)
+      .eq('recipient_user_id', user.id)
+      .single();
+
+    if (error || !data) {
+      return null;
+    }
+
+    return mapLetter(data, true);
   }, [user]);
 
   const deleteLetter = useCallback(async (id: string) => {
@@ -258,5 +275,5 @@ export function useGratitudeLetters() {
     }));
   }, [fetchUnreadCount, user?.id]);
 
-  return { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, fetchThread, markAsRead };
+  return { letters, totalCount, unreadCount, loading, addLetter, sendLetter, deleteLetter, fetchLetters, fetchThread, fetchLetterById, markAsRead };
 }
