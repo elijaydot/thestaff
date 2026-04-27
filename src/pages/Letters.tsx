@@ -599,6 +599,18 @@ export default function LettersPage() {
                          >
                            Forward
                          </Button>
+                         {!letter.isRead && (
+                           <Button
+                             size="sm"
+                             variant="outline"
+                             className="h-8 gap-2 text-xs"
+                             onClick={() => {
+                               void markAsRead(letter.id);
+                             }}
+                           >
+                             Mark as Read
+                           </Button>
+                         )}
                        </>
                      )}
                      {activeTab !== 'received' && (
