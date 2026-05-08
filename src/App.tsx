@@ -29,6 +29,12 @@ const PLAY_STORE_URL =
 const APP_STORE_URL =
   import.meta.env.VITE_APP_STORE_URL ?? "https://apps.apple.com/us/search?term=the%20staff%20journal";
 
+type PrivacySection = {
+  title: string;
+  body?: string[];
+  bullets?: string[];
+};
+
 const features = [
   {
     title: "Daily Gratitude Ritual",
@@ -101,7 +107,7 @@ const resources = [
   },
 ];
 
-const privacySections = [
+const privacySections: PrivacySection[] = [
   {
     title: "Overview",
     body: [
@@ -184,7 +190,7 @@ const privacySections = [
       "We typically respond within 24-48 hours.",
     ],
   },
-] as const;
+];
 
 function formatPolicyDate() {
   return new Intl.DateTimeFormat("en-US", {
@@ -710,12 +716,12 @@ function PrivacyPage() {
                 >
                   <h2 className="font-display text-2xl md:text-3xl">{section.title}</h2>
                   <div className="mt-4 space-y-4 text-sm leading-7 text-foreground/80 md:text-base">
-                    {section.body?.map((paragraph) => (
+                    {section.body?.map((paragraph: string) => (
                       <p key={paragraph}>{paragraph}</p>
                     ))}
                     {section.bullets ? (
                       <ul className="space-y-3 pl-5">
-                        {section.bullets.map((bullet) => (
+                        {section.bullets.map((bullet: string) => (
                           <li key={bullet} className="list-disc marker:text-accent">
                             {bullet}
                           </li>
