@@ -4,11 +4,14 @@ import {
   BookHeart,
   Bot,
   CalendarCheck2,
+  Camera,
   CircleHelp,
   Flame,
   Menu,
+  Mic,
   Moon,
   ShieldCheck,
+  ShieldPlus,
   Sparkles,
   Sun,
   Target,
@@ -98,11 +101,105 @@ const resources = [
   },
 ];
 
+const privacySections = [
+  {
+    title: "Overview",
+    body: [
+      "This Privacy Policy explains how THE STAFF (\"we\", \"us\", \"our\") collects, uses, and protects your information when you use the app. Our goal is to keep your gratitude journaling data private, secure, and under your control.",
+    ],
+  },
+  {
+    title: "Information We Collect",
+    body: ["We collect only the information needed to deliver core app functionality:"],
+    bullets: [
+      "Account information, such as your email address and profile display name.",
+      "Journal content you create, including entries, letters, prayers, and reflections.",
+      "Media you choose to upload, such as photos and audio recordings.",
+      "Operational telemetry (for example, app errors and diagnostic events) used to improve reliability.",
+    ],
+  },
+  {
+    title: "How We Use Your Information",
+    bullets: [
+      "Provide and maintain your journaling experience.",
+      "Sync your data across devices when you are signed in.",
+      "Send reminders and notifications only when you enable them.",
+      "Improve product quality, performance, and accessibility.",
+    ],
+  },
+  {
+    title: "Legal Bases and Consent",
+    body: [
+      "Where required by law, we process data based on your consent, our contractual obligation to provide the app, and our legitimate interests in security and product reliability.",
+      "You may withdraw optional consents (for example, smart features and notifications) in app settings at any time.",
+    ],
+  },
+  {
+    title: "Data Storage and Security",
+    body: [
+      "We apply industry-standard safeguards to protect your data in transit and at rest. While no method of transmission or storage is 100% secure, we continuously improve our controls and monitor for abuse.",
+    ],
+  },
+  {
+    title: "Permissions We Request",
+    body: ["Our app requests the following permissions:"],
+    bullets: [
+      "Camera: Capture photos for journal entries.",
+      "Microphone: Record voice notes and audio reflections.",
+      "Photos/Storage: Select and save media you attach to entries.",
+      "Notifications: Deliver reminders and updates you opt into.",
+    ],
+  },
+  {
+    title: "Data Sharing",
+    body: [
+      "We do not sell your personal data. We share data only with essential service providers that help us run the app (for example, authentication, storage, and delivery services) under contractual confidentiality and security obligations.",
+    ],
+  },
+  {
+    title: "Data Retention",
+    body: [
+      "We retain your data while your account is active, or as needed to provide the service and meet legal obligations. You can request account deletion and data export from support.",
+    ],
+  },
+  {
+    title: "Your Rights",
+    bullets: [
+      "Access a copy of your personal data.",
+      "Correct inaccurate or incomplete data.",
+      "Request deletion of your account and associated data.",
+      "Export your journal content in supported formats.",
+    ],
+  },
+  {
+    title: "Changes to This Policy",
+    body: [
+      'We may update this policy periodically. Material updates will be reflected by changing the "Last updated" date and, where appropriate, by in-app notice.',
+    ],
+  },
+  {
+    title: "Contact Us",
+    body: [
+      "For privacy questions or rights requests, contact support@thestaffjournal.app.",
+      "We typically respond within 24-48 hours.",
+    ],
+  },
+] as const;
+
+function formatPolicyDate() {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
+}
+
 function App() {
   return (
     <Routes>
       <Route path="/" element={<MarketingPage />} />
       <Route path="/app" element={<AppBridgePage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
     </Routes>
   );
 }
@@ -467,9 +564,7 @@ function MarketingPage() {
               App Store
             </a>
             <a href={`mailto:${SUPPORT_EMAIL}`}>Support</a>
-            <a href={`${APP_URL}/privacy`} target="_blank" rel="noreferrer">
-              Privacy
-            </a>
+            <Link to="/privacy">Privacy</Link>
             <a href={`${APP_URL}/terms`} target="_blank" rel="noreferrer">
               Terms
             </a>
@@ -481,11 +576,180 @@ function MarketingPage() {
       <a
         href={APP_URL}
         aria-label="Open My Journal"
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-glass transition hover:translate-y-[-1px] md:bottom-6 md:right-6"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-glass transition hover:-translate-y-0.5"
       >
         <BookHeart size={16} />
         Open My Journal
       </a>
+    </div>
+  );
+}
+
+function PrivacyPage() {
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  return (
+    <div className="relative overflow-x-clip">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-background/80 backdrop-blur-lg">
+        <nav className="container flex h-16 items-center justify-between" aria-label="Privacy page navigation">
+          <Link to="/" className="flex items-center gap-3">
+            <img src={staffLogoImage} alt="The Staff Journal logo" className="h-10 w-auto object-contain" />
+            <span className="font-display text-lg tracking-wide">The Staff Journal</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              className="glass rounded-full p-2"
+              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              aria-label="Toggle dark mode"
+            >
+              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
+            <Link
+              to="/"
+              className="hidden rounded-full border px-4 py-2 text-sm font-medium text-foreground/85 md:inline-flex"
+            >
+              Back to site
+            </Link>
+          </div>
+        </nav>
+      </header>
+
+      <main className="container py-14 md:py-20">
+        <motion.section
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass rounded-[2rem] p-7 shadow-glass md:p-10"
+        >
+          <div className="max-w-3xl">
+            <p className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs uppercase tracking-[0.18em] text-foreground/70">
+              <ShieldPlus size={14} className="text-accent" /> Privacy Policy
+            </p>
+            <h1 className="mt-5 font-display text-4xl leading-tight md:text-5xl">Your journal is personal. Your privacy should be too.</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-foreground/80 md:text-base">
+              This Privacy Policy explains how THE STAFF collects, uses, and protects your information while keeping
+              your gratitude journaling experience private, secure, and under your control.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3 text-sm text-foreground/75">
+              <span className="rounded-full border px-4 py-2">Last updated: {formatPolicyDate()}</span>
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="rounded-full border px-4 py-2 hover:text-foreground">
+                Contact support
+              </a>
+            </div>
+          </div>
+        </motion.section>
+
+        <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              title: "Core account data",
+              text: "Email address and profile display name used to provide your signed-in experience.",
+              icon: ShieldCheck,
+            },
+            {
+              title: "Journal content",
+              text: "Entries, letters, prayers, reflections, and the media you choose to attach.",
+              icon: BookHeart,
+            },
+            {
+              title: "Permissions",
+              text: "Camera, microphone, storage, and notifications only for the features you enable.",
+              icon: Camera,
+            },
+            {
+              title: "Reliability signals",
+              text: "Operational telemetry like app errors and diagnostics to improve reliability.",
+              icon: Mic,
+            },
+          ].map((item, index) => (
+            <motion.article
+              key={item.title}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.05 }}
+              className="glass rounded-2xl p-5"
+            >
+              <item.icon size={20} className="text-accent" />
+              <h2 className="mt-4 text-lg font-semibold">{item.title}</h2>
+              <p className="mt-2 text-sm leading-6 text-foreground/75">{item.text}</p>
+            </motion.article>
+          ))}
+        </section>
+
+        <section className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <aside className="glass rounded-3xl p-6 md:p-7 lg:sticky lg:top-24 lg:h-fit">
+            <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">On this page</p>
+            <nav className="mt-4 flex flex-col gap-3 text-sm">
+              {privacySections.map((section) => (
+                <a key={section.title} href={`#${section.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="text-foreground/75 hover:text-foreground">
+                  {section.title}
+                </a>
+              ))}
+            </nav>
+          </aside>
+
+          <div className="space-y-5">
+            {privacySections.map((section, index) => {
+              const sectionId = section.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+              return (
+                <motion.section
+                  key={section.title}
+                  id={sectionId}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.03 }}
+                  className="glass rounded-3xl p-6 md:p-8"
+                >
+                  <h2 className="font-display text-2xl md:text-3xl">{section.title}</h2>
+                  <div className="mt-4 space-y-4 text-sm leading-7 text-foreground/80 md:text-base">
+                    {section.body?.map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
+                    {section.bullets ? (
+                      <ul className="space-y-3 pl-5">
+                        {section.bullets.map((bullet) => (
+                          <li key={bullet} className="list-disc marker:text-accent">
+                            {bullet}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </motion.section>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mt-8">
+          <div className="glass rounded-3xl p-7 md:p-9">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">Need a privacy response?</p>
+                <h2 className="mt-2 font-display text-3xl">Contact us about privacy or your data rights.</h2>
+                <p className="mt-3 max-w-2xl text-sm text-foreground/80">
+                  For privacy questions, rights requests, account deletion, or data export support, email our team and
+                  we typically respond within 24-48 hours.
+                </p>
+              </div>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-medium text-white"
+              >
+                Email Privacy Support
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }
