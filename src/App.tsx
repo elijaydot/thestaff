@@ -10,6 +10,7 @@ import {
   Menu,
   Mic,
   Moon,
+  ReceiptText,
   ShieldCheck,
   ShieldPlus,
   Sparkles,
@@ -29,7 +30,7 @@ const PLAY_STORE_URL =
 const APP_STORE_URL =
   import.meta.env.VITE_APP_STORE_URL ?? "https://apps.apple.com/us/search?term=the%20staff%20journal";
 
-type PrivacySection = {
+type PolicySection = {
   title: string;
   body?: string[];
   bullets?: string[];
@@ -107,7 +108,7 @@ const resources = [
   },
 ];
 
-const privacySections: PrivacySection[] = [
+const privacySections: PolicySection[] = [
   {
     title: "Overview",
     body: [
@@ -192,6 +193,106 @@ const privacySections: PrivacySection[] = [
   },
 ];
 
+const termsSections: PolicySection[] = [
+  {
+    title: "Acceptance of Terms",
+    body: [
+      "By downloading, installing, or using THE STAFF (\"Service\"), you agree to these Terms of Service. If you do not agree, do not use the Service.",
+    ],
+  },
+  {
+    title: "Description of Service",
+    body: ["THE STAFF is a gratitude journaling application that allows you to:"],
+    bullets: [
+      "Create entries with text, photos, audio, and scripture references.",
+      "Track prayers, reflections, streaks, and milestones.",
+      "Share selected content through supported collaboration features.",
+      "View analytics and insights from your journaling activity.",
+    ],
+  },
+  {
+    title: "User Responsibilities",
+    bullets: [
+      "You are responsible for account confidentiality and activities under your account.",
+      "You agree to provide accurate information and keep it updated.",
+      "You must use the Service in compliance with applicable laws and regulations.",
+      "You are responsible for content you create, upload, or share.",
+      "You must not attempt unauthorized access to systems, accounts, or data.",
+    ],
+  },
+  {
+    title: "Content Ownership and Rights",
+    body: [
+      "You retain ownership of your content. You grant us a limited, revocable license to host, process, and display your content solely to operate and improve the Service for you.",
+    ],
+  },
+  {
+    title: "Privacy and Data Protection",
+    body: [
+      "Your privacy matters. Our Privacy Policy explains how we collect, use, and protect information. The Privacy Policy is incorporated into these Terms by reference.",
+    ],
+  },
+  {
+    title: "Prohibited Uses",
+    bullets: [
+      "Using the Service for unlawful, abusive, deceptive, or harmful activities.",
+      "Uploading malware or attempting to exploit app vulnerabilities.",
+      "Harassing, threatening, or impersonating others.",
+      "Attempting reverse engineering except where legally permitted.",
+      "Interfering with platform integrity, availability, or security controls.",
+    ],
+  },
+  {
+    title: "Subscriptions and Billing",
+    body: [
+      "If paid features are offered, pricing, renewal terms, and cancellation details are shown before purchase. App store billing terms may apply based on your platform.",
+    ],
+  },
+  {
+    title: "Service Availability and Changes",
+    body: [
+      "We work to keep the Service available and reliable, but do not guarantee uninterrupted operation. We may modify features, perform maintenance, or discontinue features when needed.",
+    ],
+  },
+  {
+    title: "Account Suspension or Termination",
+    body: [
+      "You may stop using the Service at any time. We may suspend or terminate accounts that violate these Terms or create legal/security risk.",
+    ],
+  },
+  {
+    title: "Disclaimer of Warranties",
+    body: [
+      'The Service is provided "as is" and "as available" without warranties of any kind, express or implied, except where prohibited by law.',
+    ],
+  },
+  {
+    title: "Limitation of Liability",
+    body: [
+      "To the extent permitted by law, we are not liable for indirect, incidental, consequential, special, exemplary, or punitive damages arising from your use of the Service.",
+    ],
+  },
+  {
+    title: "Governing Law",
+    body: [
+      "These Terms are governed by applicable laws of the jurisdiction in which the service provider operates, unless otherwise required by local consumer protection law.",
+    ],
+  },
+  {
+    title: "Changes to Terms",
+    body: [
+      'We may update these Terms periodically. Material updates will be reflected by changing the "Last updated" date and, where appropriate, through in-app notice.',
+    ],
+  },
+  {
+    title: "Contact Information",
+    body: [
+      "Questions about these Terms can be sent to support@thestaffjournal.app.",
+      "Support response target: 24-48 hours.",
+    ],
+  },
+];
+
 function formatPolicyDate() {
   return new Intl.DateTimeFormat("en-US", {
     month: "long",
@@ -200,12 +301,17 @@ function formatPolicyDate() {
   }).format(new Date());
 }
 
+function sectionId(title: string) {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
 function App() {
   return (
     <Routes>
       <Route path="/" element={<MarketingPage />} />
       <Route path="/app" element={<AppBridgePage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
     </Routes>
   );
 }
@@ -571,9 +677,7 @@ function MarketingPage() {
             </a>
             <a href={`mailto:${SUPPORT_EMAIL}`}>Support</a>
             <Link to="/privacy">Privacy</Link>
-            <a href={`${APP_URL}/terms`} target="_blank" rel="noreferrer">
-              Terms
-            </a>
+            <Link to="/terms">Terms</Link>
             <Link to="/app">Open App Route</Link>
           </div>
         </div>
@@ -627,28 +731,13 @@ function PrivacyPage() {
       </header>
 
       <main className="container py-14 md:py-20">
-        <motion.section
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass rounded-[2rem] p-7 shadow-glass md:p-10"
-        >
-          <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs uppercase tracking-[0.18em] text-foreground/70">
-              <ShieldPlus size={14} className="text-accent" /> Privacy Policy
-            </p>
-            <h1 className="mt-5 font-display text-4xl leading-tight md:text-5xl">Your journal is personal. Your privacy should be too.</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-foreground/80 md:text-base">
-              This Privacy Policy explains how THE STAFF collects, uses, and protects your information while keeping
-              your gratitude journaling experience private, secure, and under your control.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3 text-sm text-foreground/75">
-              <span className="rounded-full border px-4 py-2">Last updated: {formatPolicyDate()}</span>
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="rounded-full border px-4 py-2 hover:text-foreground">
-                Contact support
-              </a>
-            </div>
-          </div>
-        </motion.section>
+        <PolicyHero
+          badgeIcon={<ShieldPlus size={14} className="text-accent" />}
+          badgeLabel="Privacy Policy"
+          title="Your journal is personal. Your privacy should be too."
+          description="This Privacy Policy explains how THE STAFF collects, uses, and protects your information while keeping your gratitude journaling experience private, secure, and under your control."
+          contactLabel="Contact support"
+        />
 
         <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {[
@@ -688,52 +777,7 @@ function PrivacyPage() {
           ))}
         </section>
 
-        <section className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-          <aside className="glass rounded-3xl p-6 md:p-7 lg:sticky lg:top-24 lg:h-fit">
-            <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">On this page</p>
-            <nav className="mt-4 flex flex-col gap-3 text-sm">
-              {privacySections.map((section) => (
-                <a key={section.title} href={`#${section.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="text-foreground/75 hover:text-foreground">
-                  {section.title}
-                </a>
-              ))}
-            </nav>
-          </aside>
-
-          <div className="space-y-5">
-            {privacySections.map((section, index) => {
-              const sectionId = section.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-
-              return (
-                <motion.section
-                  key={section.title}
-                  id={sectionId}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.03 }}
-                  className="glass rounded-3xl p-6 md:p-8"
-                >
-                  <h2 className="font-display text-2xl md:text-3xl">{section.title}</h2>
-                  <div className="mt-4 space-y-4 text-sm leading-7 text-foreground/80 md:text-base">
-                    {section.body?.map((paragraph: string) => (
-                      <p key={paragraph}>{paragraph}</p>
-                    ))}
-                    {section.bullets ? (
-                      <ul className="space-y-3 pl-5">
-                        {section.bullets.map((bullet: string) => (
-                          <li key={bullet} className="list-disc marker:text-accent">
-                            {bullet}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
-                </motion.section>
-              );
-            })}
-          </div>
-        </section>
+        <PolicyContent sections={privacySections} />
 
         <section className="mt-8">
           <div className="glass rounded-3xl p-7 md:p-9">
@@ -757,6 +801,198 @@ function PrivacyPage() {
         </section>
       </main>
     </div>
+  );
+}
+
+function TermsPage() {
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
+  return (
+    <div className="relative overflow-x-clip">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-background/80 backdrop-blur-lg">
+        <nav className="container flex h-16 items-center justify-between" aria-label="Terms page navigation">
+          <Link to="/" className="flex items-center gap-3">
+            <img src={staffLogoImage} alt="The Staff Journal logo" className="h-10 w-auto object-contain" />
+            <span className="font-display text-lg tracking-wide">The Staff Journal</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              className="glass rounded-full p-2"
+              onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+              aria-label="Toggle dark mode"
+            >
+              {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
+            </button>
+            <Link
+              to="/"
+              className="hidden rounded-full border px-4 py-2 text-sm font-medium text-foreground/85 md:inline-flex"
+            >
+              Back to site
+            </Link>
+          </div>
+        </nav>
+      </header>
+
+      <main className="container py-14 md:py-20">
+        <PolicyHero
+          badgeIcon={<ReceiptText size={14} className="text-accent" />}
+          badgeLabel="Terms of Service"
+          title="Clear terms for using The Staff Journal."
+          description="These Terms of Service explain the rules, rights, responsibilities, and expectations that apply when you download, access, or use THE STAFF."
+          contactLabel="Questions about terms"
+        />
+
+        <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              title: "Use of the service",
+              text: "Use THE STAFF lawfully and responsibly, and only in ways that respect other users and the platform.",
+              icon: ShieldCheck,
+            },
+            {
+              title: "Your content",
+              text: "You keep ownership of your journal content while allowing limited service operation rights.",
+              icon: BookHeart,
+            },
+            {
+              title: "Account responsibility",
+              text: "You are responsible for your account security, accuracy of information, and activity under your account.",
+              icon: Users,
+            },
+            {
+              title: "Changes and availability",
+              text: "Features may evolve over time, and service availability is provided without a guarantee of uninterrupted operation.",
+              icon: Sparkles,
+            },
+          ].map((item, index) => (
+            <motion.article
+              key={item.title}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.05 }}
+              className="glass rounded-2xl p-5"
+            >
+              <item.icon size={20} className="text-accent" />
+              <h2 className="mt-4 text-lg font-semibold">{item.title}</h2>
+              <p className="mt-2 text-sm leading-6 text-foreground/75">{item.text}</p>
+            </motion.article>
+          ))}
+        </section>
+
+        <PolicyContent sections={termsSections} />
+
+        <section className="mt-8">
+          <div className="glass rounded-3xl p-7 md:p-9">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">Need help understanding these terms?</p>
+                <h2 className="mt-2 font-display text-3xl">Contact us with terms or billing questions.</h2>
+                <p className="mt-3 max-w-2xl text-sm text-foreground/80">
+                  If you have questions about these Terms of Service, account access, or platform policies, email our
+                  support team and we typically respond within 24-48 hours.
+                </p>
+              </div>
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
+                className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-medium text-white"
+              >
+                Email Terms Support
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+type PolicyHeroProps = {
+  badgeIcon: React.ReactNode;
+  badgeLabel: string;
+  title: string;
+  description: string;
+  contactLabel: string;
+};
+
+function PolicyHero({ badgeIcon, badgeLabel, title, description, contactLabel }: PolicyHeroProps) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="glass rounded-[2rem] p-7 shadow-glass md:p-10"
+    >
+      <div className="max-w-3xl">
+        <p className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs uppercase tracking-[0.18em] text-foreground/70">
+          {badgeIcon} {badgeLabel}
+        </p>
+        <h1 className="mt-5 font-display text-4xl leading-tight md:text-5xl">{title}</h1>
+        <p className="mt-4 max-w-2xl text-sm leading-7 text-foreground/80 md:text-base">{description}</p>
+        <div className="mt-6 flex flex-wrap gap-3 text-sm text-foreground/75">
+          <span className="rounded-full border px-4 py-2">Last updated: {formatPolicyDate()}</span>
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="rounded-full border px-4 py-2 hover:text-foreground">
+            {contactLabel}
+          </a>
+        </div>
+      </div>
+    </motion.section>
+  );
+}
+
+type PolicyContentProps = {
+  sections: PolicySection[];
+};
+
+function PolicyContent({ sections }: PolicyContentProps) {
+  return (
+    <section className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <aside className="glass rounded-3xl p-6 md:p-7 lg:sticky lg:top-24 lg:h-fit">
+        <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">On this page</p>
+        <nav className="mt-4 flex flex-col gap-3 text-sm">
+          {sections.map((section) => (
+            <a key={section.title} href={`#${sectionId(section.title)}`} className="text-foreground/75 hover:text-foreground">
+              {section.title}
+            </a>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="space-y-5">
+        {sections.map((section, index) => (
+          <motion.section
+            key={section.title}
+            id={sectionId(section.title)}
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: index * 0.03 }}
+            className="glass rounded-3xl p-6 md:p-8"
+          >
+            <h2 className="font-display text-2xl md:text-3xl">{section.title}</h2>
+            <div className="mt-4 space-y-4 text-sm leading-7 text-foreground/80 md:text-base">
+              {section.body?.map((paragraph: string) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.bullets ? (
+                <ul className="space-y-3 pl-5">
+                  {section.bullets.map((bullet: string) => (
+                    <li key={bullet} className="list-disc marker:text-accent">
+                      {bullet}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          </motion.section>
+        ))}
+      </div>
+    </section>
   );
 }
 
