@@ -192,46 +192,75 @@ export type Database = {
         Row: {
           content: string
           created_at: string
+          forwarded_from_id: string | null
           id: string
+          is_forwarded: boolean
+          is_read: boolean
           is_sent: boolean
+          parent_id: string | null
           recipient_email: string | null
           recipient_name: string
           recipient_user_id: string | null
           sender_name: string | null
           sent_at: string | null
           subject: string | null
+          thread_id: string
           updated_at: string
           user_id: string
         }
         Insert: {
           content: string
           created_at?: string
+          forwarded_from_id?: string | null
           id?: string
+          is_forwarded?: boolean
+          is_read?: boolean
           is_sent?: boolean
+          parent_id?: string | null
           recipient_email?: string | null
           recipient_name: string
           recipient_user_id?: string | null
           sender_name?: string | null
           sent_at?: string | null
           subject?: string | null
+          thread_id: string
           updated_at?: string
           user_id: string
         }
         Update: {
           content?: string
           created_at?: string
+          forwarded_from_id?: string | null
           id?: string
+          is_forwarded?: boolean
+          is_read?: boolean
           is_sent?: boolean
+          parent_id?: string | null
           recipient_email?: string | null
           recipient_name?: string
           recipient_user_id?: string | null
           sender_name?: string | null
           sent_at?: string | null
           subject?: string | null
+          thread_id?: string
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "gratitude_letters_forwarded_from_id_fkey"
+            columns: ["forwarded_from_id"]
+            isOneToOne: false
+            referencedRelation: "gratitude_letters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gratitude_letters_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "gratitude_letters"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "gratitude_letters_recipient_user_id_fkey"
             columns: ["recipient_user_id"]
@@ -241,26 +270,82 @@ export type Database = {
           },
         ]
       }
+      group_join_requests: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          note: string | null
+          requested_via: string
+          requester_user_id: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          note?: string | null
+          requested_via?: string
+          requester_user_id: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          note?: string | null
+          requested_via?: string
+          requester_user_id?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_join_requests_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
+          can_approve_members: boolean
           group_id: string
           id: string
           joined_at: string
           role: string
+          status: string
           user_id: string
         }
         Insert: {
+          can_approve_members?: boolean
           group_id: string
           id?: string
           joined_at?: string
           role?: string
+          status?: string
           user_id: string
         }
         Update: {
+          can_approve_members?: boolean
           group_id?: string
           id?: string
           joined_at?: string
           role?: string
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -277,28 +362,37 @@ export type Database = {
         Row: {
           created_at: string
           description: string | null
+          group_invite_token: string
+          group_metadata: Json
           id: string
           invite_code: string | null
           name: string
           owner_id: string
+          settings: Json
           updated_at: string
         }
         Insert: {
           created_at?: string
           description?: string | null
+          group_invite_token?: string
+          group_metadata?: Json
           id?: string
           invite_code?: string | null
           name: string
           owner_id: string
+          settings?: Json
           updated_at?: string
         }
         Update: {
           created_at?: string
           description?: string | null
+          group_invite_token?: string
+          group_metadata?: Json
           id?: string
           invite_code?: string | null
           name?: string
           owner_id?: string
+          settings?: Json
           updated_at?: string
         }
         Relationships: []
@@ -339,6 +433,8 @@ export type Database = {
           is_read: boolean
           message: string
           sent_by: string | null
+          target_id: string | null
+          target_route: string | null
           target_user_id: string | null
           title: string
           type: string
@@ -349,6 +445,8 @@ export type Database = {
           is_read?: boolean
           message: string
           sent_by?: string | null
+          target_id?: string | null
+          target_route?: string | null
           target_user_id?: string | null
           title: string
           type?: string
@@ -359,6 +457,8 @@ export type Database = {
           is_read?: boolean
           message?: string
           sent_by?: string | null
+          target_id?: string | null
+          target_route?: string | null
           target_user_id?: string | null
           title?: string
           type?: string
@@ -733,12 +833,32 @@ export type Database = {
         Args: { p_challenge_id: string; p_invite_code: string }
         Returns: string
       }
+      review_group_join_request: {
+        Args: { p_action: string; p_reason?: string; p_request_id: string }
+        Returns: Json
+      }
       search_profiles_for_letters: {
         Args: { p_exclude_user_id: string; p_query: string }
         Returns: {
           display_name: string
           id: string
         }[]
+      }
+      submit_group_join_request: {
+        Args: {
+          p_group_invite_token: string
+          p_note?: string
+          p_requested_via?: string
+        }
+        Returns: Json
+      }
+      submit_group_join_request_by_code: {
+        Args: {
+          p_invite_code: string
+          p_note?: string
+          p_requested_via?: string
+        }
+        Returns: Json
       }
     }
     Enums: {
