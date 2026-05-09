@@ -117,6 +117,7 @@ export function useGratitudeLetters() {
         recipient_user_id: letterData.recipientUserId || null,
         sender_name: senderName,
         subject: letterData.subject || 'A Letter of Gratitude',
+        thread_id: crypto.randomUUID(),
       })
       .select()
       .single();
