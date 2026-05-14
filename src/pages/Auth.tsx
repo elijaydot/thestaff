@@ -32,10 +32,8 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  const oauthRedirectUri =
-    platform.isNative
-      ? (import.meta.env.VITE_NATIVE_OAUTH_REDIRECT_URI ?? "https://thestaff.lovable.app/~oauth")
-      : `${window.location.origin}/`;
+  // Web OAuth redirects back to current origin; native uses native Google Sign-In SDK (no redirect).
+  const oauthRedirectUri = `${window.location.origin}/`;
 
   // Redirect if already logged in
   useEffect(() => {
