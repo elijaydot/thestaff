@@ -127,12 +127,6 @@ export default function AuthPage() {
         variant: "destructive",
       });
     } finally {
-      toast({
-        title: "Google sign-in failed",
-        description: error?.message || "An unexpected error occurred.",
-        variant: "destructive",
-      });
-    } finally {
       setIsGoogleLoading(false);
     }
   };
