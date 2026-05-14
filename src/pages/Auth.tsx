@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "@/contexts/AuthContext";
-import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/integrations/supabase/client";
 import { platform } from "@/lib/platform";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,10 +32,8 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  const oauthRedirectUri =
-    platform.isNative
-      ? (import.meta.env.VITE_NATIVE_OAUTH_REDIRECT_URI ?? "https://thestaff.lovable.app/~oauth")
-      : `${window.location.origin}/`;
+  // Web OAuth redirects back to current origin; native uses native Google Sign-In SDK (no redirect).
+  const oauthRedirectUri = `${window.location.origin}/`;
 
   // Redirect if already logged in
   useEffect(() => {
@@ -79,35 +77,49 @@ export default function AuthPage() {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      // Native and web both use the same Lovable OAuth flow.
-      // Native must redirect to a URL covered by app links/deep links.
       if (platform.isNative) {
-        const result = await lovable.auth.signInWithOAuth("google", {
-          redirect_uri: oauthRedirectUri,
+        // Native: call Google Sign-In SDK directly (no browser, no Lovable redirect)
+        // Returns an idToken we exchange with Supabase via signInWithIdToken.
+        const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
+        try {
+          await GoogleAuth.initialize({
+            clientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID,
+            scopes: ["profile", "email"],
+            grantOfflineAccess: false,
+          });
+        } catch {
+          // initialize is idempotent / may already be initialized
+        }
+        const googleUser = await GoogleAuth.signIn();
+        const idToken = googleUser?.authentication?.idToken;
+        if (!idToken) {
+          throw new Error("Google did not return an ID token");
+        }
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: "google",
+          token: idToken,
         });
-
-        if (result.error) {
+        if (error) {
           toast({
             title: "Google sign-in failed",
-            description: result.error.message,
+            description: error.message,
             variant: "destructive",
           });
         }
-        // The deep link handler in useNativeApp will handle the callback
       } else {
-        const result = await lovable.auth.signInWithOAuth("google", {
-          redirect_uri: oauthRedirectUri,
+        // Web: Supabase OAuth — browser goes directly to Google then back to our origin.
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: oauthRedirectUri },
         });
-
-        if (result.error) {
+        if (error) {
           toast({
             title: "Google sign-in failed",
-            description: result.error.message,
+            description: error.message,
             variant: "destructive",
           });
         }
       }
-      // If redirected or successful, the auth state listener will handle navigation
     } catch (error: any) {
       toast({
         title: "Google sign-in failed",
