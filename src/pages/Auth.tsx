@@ -32,6 +32,11 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
+  const oauthRedirectUri =
+    platform.isNative
+      ? (import.meta.env.VITE_NATIVE_OAUTH_REDIRECT_URI ?? "https://thestaff.lovable.app/~oauth")
+      : `${window.location.origin}/`;
+
   // Redirect if already logged in
   useEffect(() => {
     if (user && !loading) {
@@ -74,12 +79,11 @@ export default function AuthPage() {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      // On native, use in-app browser for OAuth flow
+      // Native and web both use the same Lovable OAuth flow.
+      // Native must redirect to a URL covered by app links/deep links.
       if (platform.isNative) {
-        const { Browser } = await import('@capacitor/browser');
-
         const result = await lovable.auth.signInWithOAuth("google", {
-          redirect_uri: window.location.origin,
+          redirect_uri: oauthRedirectUri,
         });
 
         if (result.error) {
@@ -92,7 +96,7 @@ export default function AuthPage() {
         // The deep link handler in useNativeApp will handle the callback
       } else {
         const result = await lovable.auth.signInWithOAuth("google", {
-          redirect_uri: window.location.origin,
+          redirect_uri: oauthRedirectUri,
         });
 
         if (result.error) {

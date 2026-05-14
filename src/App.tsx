@@ -93,6 +93,7 @@ function AppRoutesInner() {
   return (
     <Routes>
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/~oauth" element={<AuthPage />} />
       <Route path="/" element={
         <ProtectedRoute>
           <GratitudeProvider>

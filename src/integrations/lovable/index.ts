@@ -2,7 +2,19 @@
 
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { supabase } from "../supabase/client";
-const lovableAuth = createLovableAuth({});
+
+const LOVABLE_OAUTH_BROKER_URL =
+  import.meta.env.VITE_LOVABLE_OAUTH_BROKER_URL ??
+  "https://oauth.lovable.app/~oauth/initiate";
+
+const lovableAuth = createLovableAuth({
+  oauthBrokerUrl: LOVABLE_OAUTH_BROKER_URL,
+  supportedOAuthOrigins: [
+    "https://oauth.lovable.app",
+    "https://lovable.dev",
+    "https://thestaff.lovable.app",
+  ],
+});
 
 type SignInOptions = {
   redirect_uri?: string;
