@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.thestaffjournal.app",
+      "sha256_cert_fingerprints": [
+        "0B:79:45:6B:9D:9A:3F:42:65:61:ED:97:A7:1D:D5:48:DF:D2:F9:AA:13:85:4A:49:D2:83:86:9A:7D:41:7C:D5"
+      ]
+    }
+  }
+]
