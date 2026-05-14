@@ -1,4 +1,5 @@
 import { VerseOfTheDay, BibleVersion } from "@/types/gratitude";
+export type { BibleVersion };
 
 // Bible versions with their verse texts
 interface VerseData {
