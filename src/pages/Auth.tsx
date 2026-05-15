@@ -19,34 +19,6 @@ const authSchema = z.object({
   displayName: z.string().optional(),
 });
 
-const googleWebClientId = (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? "").trim();
-
-function parseGoogleNativeError(error: unknown) {
-  const fallback = "Something went wrong";
-  if (!error) return fallback;
-
-  if (typeof error === "string") {
-    if (error.includes("10") || error.toUpperCase().includes("DEVELOPER_ERROR")) {
-      return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
-    }
-    return error;
-  }
-
-  if (error instanceof Error) {
-    if (error.message.includes("10") || error.message.toUpperCase().includes("DEVELOPER_ERROR")) {
-      return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
-    }
-    return error.message || fallback;
-  }
-
-  const code = (error as any)?.code;
-  const message = (error as any)?.message;
-  if (code === 10 || `${code}` === "10") {
-    return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
-  }
-  return message || fallback;
-}
-
 export default function AuthPage() {
   const { user, signUp, signIn, loading } = useAuth();
   const navigate = useNavigate();
