@@ -107,60 +107,47 @@ export default function AuthPage() {
     setIsGoogleLoading(true);
     try {
       if (platform.isNative) {
-        if (!googleWebClientId) {
-          throw new Error(
-            "Missing VITE_GOOGLE_WEB_CLIENT_ID. Add your Google Web Client ID to .env, run a fresh build, then run npx cap sync android."
-          );
-        }
-
-        // Native: call Google Sign-In SDK directly (no browser, no Lovable redirect)
-        // Returns an idToken we exchange with Supabase via signInWithIdToken.
-        const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
+        // Native (Android/iOS): open the Lovable OAuth broker in the system browser.
+        // The broker handles Google sign-in, then redirects to our verified App Link
+        // (https://thestaff.lovable.app/~oauth#access_token=...&refresh_token=...).
+        // The OS opens our app via deep link; useNativeApp's appUrlOpen handler
+        // extracts the tokens and calls supabase.auth.setSession.
+        const { Browser } = await import("@capacitor/browser");
+        const state =
+          (typeof crypto !== "undefined" && crypto.randomUUID && crypto.randomUUID()) ||
+          Math.random().toString(36).slice(2) + Date.now().toString(36);
         try {
-          await GoogleAuth.initialize({
-            clientId: googleWebClientId,
-            scopes: ["profile", "email"],
-            grantOfflineAccess: false,
-          });
+          sessionStorage.setItem("lovable_oauth_state", state);
         } catch {
-          // initialize is idempotent / may already be initialized
+          // ignore
         }
-        const googleUser = await GoogleAuth.signIn();
-        const idToken = googleUser?.authentication?.idToken;
-        if (!idToken) {
-          throw new Error(
-            "Google did not return an ID token. Ensure the GoogleAuth serverClientId is set to your Web Client ID in capacitor.config.ts and run npx cap sync android."
-          );
-        }
-        const { error } = await supabase.auth.signInWithIdToken({
+        const params = new URLSearchParams({
           provider: "google",
-          token: idToken,
+          redirect_uri: "https://thestaff.lovable.app/~oauth",
+          state,
         });
-        if (error) {
-          toast({
-            title: "Google sign-in failed",
-            description: error.message,
-            variant: "destructive",
-          });
-        }
+        const url = `https://oauth.lovable.app/~oauth/initiate?${params.toString()}`;
+        await Browser.open({ url, presentationStyle: "popover" });
+        // Browser stays open until OS routes the callback deep link back to the app.
       } else {
-        // Web: Supabase OAuth — browser goes directly to Google then back to our origin.
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: { redirectTo: oauthRedirectUri },
+        // Web: Lovable-managed OAuth (popup in iframe / top-level redirect otherwise).
+        const result = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
         });
-        if (error) {
+        if (result.error) {
           toast({
             title: "Google sign-in failed",
-            description: error.message,
+            description: result.error.message,
             variant: "destructive",
           });
         }
+        // result.redirected → browser is navigating to Google
+        // tokens present → supabase session is already set inside the lovable wrapper
       }
     } catch (error: any) {
       toast({
         title: "Google sign-in failed",
-        description: parseGoogleNativeError(error),
+        description: error?.message || "Something went wrong",
         variant: "destructive",
       });
     } finally {
