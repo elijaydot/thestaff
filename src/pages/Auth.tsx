@@ -18,6 +18,34 @@ const authSchema = z.object({
   displayName: z.string().optional(),
 });
 
+const googleWebClientId = (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? "").trim();
+
+function parseGoogleNativeError(error: unknown) {
+  const fallback = "Something went wrong";
+  if (!error) return fallback;
+
+  if (typeof error === "string") {
+    if (error.includes("10") || error.toUpperCase().includes("DEVELOPER_ERROR")) {
+      return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
+    }
+    return error;
+  }
+
+  if (error instanceof Error) {
+    if (error.message.includes("10") || error.message.toUpperCase().includes("DEVELOPER_ERROR")) {
+      return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
+    }
+    return error.message || fallback;
+  }
+
+  const code = (error as any)?.code;
+  const message = (error as any)?.message;
+  if (code === 10 || `${code}` === "10") {
+    return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
+  }
+  return message || fallback;
+}
+
 export default function AuthPage() {
   const { user, signUp, signIn, loading } = useAuth();
   const navigate = useNavigate();
@@ -78,12 +106,18 @@ export default function AuthPage() {
     setIsGoogleLoading(true);
     try {
       if (platform.isNative) {
+        if (!googleWebClientId) {
+          throw new Error(
+            "Missing VITE_GOOGLE_WEB_CLIENT_ID. Add your Google Web Client ID to .env, run a fresh build, then run npx cap sync android."
+          );
+        }
+
         // Native: call Google Sign-In SDK directly (no browser, no Lovable redirect)
         // Returns an idToken we exchange with Supabase via signInWithIdToken.
         const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
         try {
           await GoogleAuth.initialize({
-            clientId: import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID,
+            clientId: googleWebClientId,
             scopes: ["profile", "email"],
             grantOfflineAccess: false,
           });
@@ -93,7 +127,9 @@ export default function AuthPage() {
         const googleUser = await GoogleAuth.signIn();
         const idToken = googleUser?.authentication?.idToken;
         if (!idToken) {
-          throw new Error("Google did not return an ID token");
+          throw new Error(
+            "Google did not return an ID token. Ensure the GoogleAuth serverClientId is set to your Web Client ID in capacitor.config.ts and run npx cap sync android."
+          );
         }
         const { error } = await supabase.auth.signInWithIdToken({
           provider: "google",
@@ -123,7 +159,7 @@ export default function AuthPage() {
     } catch (error: any) {
       toast({
         title: "Google sign-in failed",
-        description: error?.message || "An unexpected error occurred.",
+        description: parseGoogleNativeError(error),
         variant: "destructive",
       });
     } finally {

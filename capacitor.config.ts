@@ -35,7 +35,7 @@ const config: CapacitorConfig = {
       // Web Client ID from Google Cloud Console (used by both Android & iOS for ID tokens
       // that Supabase will accept). Set to your real Web client ID before building.
       scopes: ['profile', 'email'],
-      serverClientId: process.env.GOOGLE_WEB_CLIENT_ID ?? '',
+      serverClientId: process.env.VITE_GOOGLE_WEB_CLIENT_ID ?? process.env.GOOGLE_WEB_CLIENT_ID ?? '',
       forceCodeForRefreshToken: false,
     },
   },
