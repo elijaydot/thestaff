@@ -31,13 +31,10 @@ const config: CapacitorConfig = {
       resize: 'body',
       resizeOnFullScreen: true,
     },
-    GoogleAuth: {
-      // Web Client ID from Google Cloud Console (used by both Android & iOS for ID tokens
-      // that Supabase will accept). Set to your real Web client ID before building.
-      scopes: ['profile', 'email'],
-      serverClientId: process.env.VITE_GOOGLE_WEB_CLIENT_ID ?? process.env.GOOGLE_WEB_CLIENT_ID ?? '',
-      forceCodeForRefreshToken: false,
-    },
+    // Google sign-in is handled via the Lovable OAuth broker opened in the
+    // system browser (@capacitor/browser). The broker redirects back to our
+    // verified Android App Link / iOS Universal Link (https://thestaff.lovable.app/~oauth)
+    // which the OS routes back into the app. No native Google SDK plugin needed.
   },
 };
 

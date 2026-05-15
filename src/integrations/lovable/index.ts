@@ -2,19 +2,7 @@
 
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { supabase } from "../supabase/client";
-
-const LOVABLE_OAUTH_BROKER_URL =
-  import.meta.env.VITE_LOVABLE_OAUTH_BROKER_URL ??
-  "https://oauth.lovable.app/~oauth/initiate";
-
-const lovableAuth = createLovableAuth({
-  oauthBrokerUrl: LOVABLE_OAUTH_BROKER_URL,
-  supportedOAuthOrigins: [
-    "https://oauth.lovable.app",
-    "https://lovable.dev",
-    "https://thestaff.lovable.app",
-  ],
-});
+const lovableAuth = createLovableAuth();
 
 type SignInOptions = {
   redirect_uri?: string;
@@ -23,7 +11,7 @@ type SignInOptions = {
 
 export const lovable = {
   auth: {
-    signInWithOAuth: async (provider: "google" | "apple", opts?: SignInOptions) => {
+    signInWithOAuth: async (provider: "google" | "apple" | "microsoft", opts?: SignInOptions) => {
       const result = await lovableAuth.signInWithOAuth(provider, {
         redirect_uri: opts?.redirect_uri,
         extraParams: {

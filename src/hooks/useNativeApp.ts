@@ -99,10 +99,67 @@ export function useNativeApp() {
     // === Deep Links ===
     const setupDeepLinks = async () => {
       const { App } = await import('@capacitor/app');
-      const listener = await App.addListener('appUrlOpen', ({ url }) => {
-        // Handle deep links — extract the path from the URL
+      const listener = await App.addListener('appUrlOpen', async ({ url }) => {
         try {
           const parsedUrl = new URL(url);
+
+          // OAuth callback from Lovable broker:
+          //   https://thestaff.lovable.app/~oauth#access_token=...&refresh_token=...&state=...
+          // or thestaff://oauth-callback#... (custom scheme fallback)
+          const isOAuthCallback =
+            parsedUrl.pathname === '/~oauth' ||
+            parsedUrl.host === 'oauth-callback' ||
+            parsedUrl.pathname.startsWith('/~oauth');
+
+          if (isOAuthCallback) {
+            // Tokens are in the hash fragment after Lovable broker redirect
+            const hash = parsedUrl.hash.startsWith('#')
+              ? parsedUrl.hash.substring(1)
+              : parsedUrl.hash;
+            const params = new URLSearchParams(hash || parsedUrl.search.replace(/^\?/, ''));
+            const access_token = params.get('access_token');
+            const refresh_token = params.get('refresh_token');
+            const errorDescription = params.get('error_description') || params.get('error');
+
+            // Validate state if we set one
+            try {
+              const expectedState = sessionStorage.getItem('lovable_oauth_state');
+              const returnedState = params.get('state');
+              if (expectedState && returnedState && expectedState !== returnedState) {
+                console.warn('OAuth state mismatch — ignoring callback');
+              } else {
+                sessionStorage.removeItem('lovable_oauth_state');
+              }
+            } catch {
+              // sessionStorage not available
+            }
+
+            // Close the in-app browser regardless of outcome
+            try {
+              const { Browser } = await import('@capacitor/browser');
+              await Browser.close();
+            } catch {
+              // browser plugin may not be open
+            }
+
+            if (access_token && refresh_token) {
+              const { supabase } = await import('@/integrations/supabase/client');
+              const { error } = await supabase.auth.setSession({
+                access_token,
+                refresh_token,
+              });
+              if (error) {
+                console.error('Failed to set Supabase session from OAuth callback:', error);
+              } else {
+                navigate('/');
+              }
+            } else if (errorDescription) {
+              console.error('OAuth error from Lovable broker:', errorDescription);
+            }
+            return;
+          }
+
+          // Generic deep link → navigate to the path inside the app
           const path = parsedUrl.pathname + parsedUrl.search + parsedUrl.hash;
           if (path) {
             navigate(path);
