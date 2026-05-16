@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { platform } from "@/lib/platform";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,14 +101,11 @@ export default function AuthPage() {
         await Browser.open({ url, presentationStyle: "popover" });
         // Browser stays open until OS routes the callback deep link back to the app.
       } else {
-        // Web: direct Supabase OAuth → Google → Supabase callback → back to our origin.
-        // This works on ANY host (Vercel, Lovable, custom domain) because it doesn't
-        // rely on the Lovable `/~oauth` edge worker. Just make sure the current origin
-        // is in the Supabase auth redirect allow-list.
+        // Web: direct Supabase OAuth -> Google -> Supabase callback -> current origin.
         const { error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo: `${window.location.origin}/`,
+            redirectTo: oauthRedirectUri,
             queryParams: { prompt: "select_account" },
           },
         });
