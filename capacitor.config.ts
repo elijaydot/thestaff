@@ -31,10 +31,11 @@ const config: CapacitorConfig = {
       resize: 'body',
       resizeOnFullScreen: true,
     },
-    // Google sign-in is handled via the Lovable OAuth broker opened in the
-    // system browser (@capacitor/browser). The broker redirects back to our
-    // verified Android App Link / iOS Universal Link (https://thestaff.lovable.app/~oauth)
-    // which the OS routes back into the app. No native Google SDK plugin needed.
+    GoogleAuth: {
+      scopes: ['profile', 'email'],
+      serverClientId: process.env.VITE_GOOGLE_WEB_CLIENT_ID ?? process.env.GOOGLE_WEB_CLIENT_ID ?? '',
+      forceCodeForRefreshToken: false,
+    },
   },
 };
 

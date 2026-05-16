@@ -18,6 +18,34 @@ const authSchema = z.object({
   displayName: z.string().optional(),
 });
 
+const googleWebClientId = (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? "").trim();
+
+function parseGoogleNativeError(error: unknown) {
+  const fallback = "Something went wrong";
+  if (!error) return fallback;
+
+  if (typeof error === "string") {
+    if (error.includes("10") || error.toUpperCase().includes("DEVELOPER_ERROR")) {
+      return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
+    }
+    return error;
+  }
+
+  if (error instanceof Error) {
+    if (error.message.includes("10") || error.message.toUpperCase().includes("DEVELOPER_ERROR")) {
+      return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
+    }
+    return error.message || fallback;
+  }
+
+  const code = (error as any)?.code;
+  const message = (error as any)?.message;
+  if (code === 10 || `${code}` === "10") {
+    return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
+  }
+  return message || fallback;
+}
+
 export default function AuthPage() {
   const { user, signUp, signIn, loading } = useAuth();
   const navigate = useNavigate();
@@ -78,21 +106,43 @@ export default function AuthPage() {
     setIsGoogleLoading(true);
     try {
       if (platform.isNative) {
-        // Native (Android/iOS): request a direct Supabase OAuth URL, then open it
-        // in the system browser and complete session in appUrlOpen callback handler.
-        const { Browser } = await import("@capacitor/browser");
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: "thestaff://oauth-callback",
-            skipBrowserRedirect: true,
-            queryParams: { prompt: "select_account" },
-          },
-        });
-        if (error || !data?.url) {
-          throw error || new Error("Could not start Google sign-in");
+        if (!googleWebClientId) {
+          throw new Error(
+            "Missing VITE_GOOGLE_WEB_CLIENT_ID. Add it to your environment and rebuild native assets."
+          );
         }
-        await Browser.open({ url: data.url, presentationStyle: "popover" });
+
+        // Native (Android/iOS): use Google SDK directly and exchange ID token with Supabase.
+        const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
+        try {
+          await GoogleAuth.initialize({
+            clientId: googleWebClientId,
+            scopes: ["profile", "email"],
+            grantOfflineAccess: false,
+          });
+        } catch {
+          // initialize can be called multiple times safely
+        }
+
+        const googleUser = await GoogleAuth.signIn();
+        const idToken = googleUser?.authentication?.idToken;
+        if (!idToken) {
+          throw new Error(
+            "Google did not return an ID token. Ensure GoogleAuth serverClientId matches your Web Client ID and re-sync native assets."
+          );
+        }
+
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: "google",
+          token: idToken,
+        });
+        if (error) {
+          toast({
+            title: "Google sign-in failed",
+            description: error.message,
+            variant: "destructive",
+          });
+        }
       } else {
         // Web: direct Supabase OAuth -> Google -> Supabase callback -> current origin.
         const { error } = await supabase.auth.signInWithOAuth({
@@ -114,7 +164,7 @@ export default function AuthPage() {
     } catch (error: any) {
       toast({
         title: "Google sign-in failed",
-        description: error?.message || "Something went wrong",
+        description: platform.isNative ? parseGoogleNativeError(error) : error?.message || "Something went wrong",
         variant: "destructive",
       });
     } finally {
