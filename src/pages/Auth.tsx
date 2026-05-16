@@ -78,28 +78,21 @@ export default function AuthPage() {
     setIsGoogleLoading(true);
     try {
       if (platform.isNative) {
-        // Native (Android/iOS): open the Lovable OAuth broker in the system browser.
-        // The broker handles Google sign-in, then redirects to our verified App Link
-        // (https://thestaff.lovable.app/~oauth#access_token=...&refresh_token=...).
-        // The OS opens our app via deep link; useNativeApp's appUrlOpen handler
-        // extracts the tokens and calls supabase.auth.setSession.
+        // Native (Android/iOS): request a direct Supabase OAuth URL, then open it
+        // in the system browser and complete session in appUrlOpen callback handler.
         const { Browser } = await import("@capacitor/browser");
-        const state =
-          (typeof crypto !== "undefined" && crypto.randomUUID && crypto.randomUUID()) ||
-          Math.random().toString(36).slice(2) + Date.now().toString(36);
-        try {
-          sessionStorage.setItem("lovable_oauth_state", state);
-        } catch {
-          // ignore
-        }
-        const params = new URLSearchParams({
+        const { data, error } = await supabase.auth.signInWithOAuth({
           provider: "google",
-          redirect_uri: "https://thestaff.lovable.app/~oauth",
-          state,
+          options: {
+            redirectTo: "thestaff://oauth-callback",
+            skipBrowserRedirect: true,
+            queryParams: { prompt: "select_account" },
+          },
         });
-        const url = `https://oauth.lovable.app/~oauth/initiate?${params.toString()}`;
-        await Browser.open({ url, presentationStyle: "popover" });
-        // Browser stays open until OS routes the callback deep link back to the app.
+        if (error || !data?.url) {
+          throw error || new Error("Could not start Google sign-in");
+        }
+        await Browser.open({ url: data.url, presentationStyle: "popover" });
       } else {
         // Web: direct Supabase OAuth -> Google -> Supabase callback -> current origin.
         const { error } = await supabase.auth.signInWithOAuth({
