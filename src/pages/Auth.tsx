@@ -102,19 +102,25 @@ export default function AuthPage() {
         await Browser.open({ url, presentationStyle: "popover" });
         // Browser stays open until OS routes the callback deep link back to the app.
       } else {
-        // Web: Lovable-managed OAuth (popup in iframe / top-level redirect otherwise).
-        const result = await lovable.auth.signInWithOAuth("google", {
-          redirect_uri: window.location.origin,
+        // Web: direct Supabase OAuth → Google → Supabase callback → back to our origin.
+        // This works on ANY host (Vercel, Lovable, custom domain) because it doesn't
+        // rely on the Lovable `/~oauth` edge worker. Just make sure the current origin
+        // is in the Supabase auth redirect allow-list.
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: `${window.location.origin}/`,
+            queryParams: { prompt: "select_account" },
+          },
         });
-        if (result.error) {
+        if (error) {
           toast({
             title: "Google sign-in failed",
-            description: result.error.message,
+            description: error.message,
             variant: "destructive",
           });
         }
-        // result.redirected → browser is navigating to Google
-        // tokens present → supabase session is already set inside the lovable wrapper
+        // Browser is now redirecting to Google.
       }
     } catch (error: any) {
       toast({
