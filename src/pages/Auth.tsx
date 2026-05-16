@@ -19,6 +19,19 @@ const authSchema = z.object({
 });
 
 const googleWebClientId = (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? "").trim();
+const nativeGoogleDiagnosticMode =
+  (import.meta.env.VITE_NATIVE_GOOGLE_DIAGNOSTIC_MODE ?? "").trim().toLowerCase() === "true";
+
+function formatDiagnosticError(error: unknown) {
+  if (!error) return "unknown error";
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return String(error);
+  }
+}
 
 function parseGoogleNativeError(error: unknown) {
   const fallback = "Something went wrong";
@@ -138,7 +151,6 @@ export default function AuthPage() {
           try {
             await GoogleAuth.initialize({
               clientId: googleWebClientId,
-              serverClientId: googleWebClientId,
               scopes: ["profile", "email"],
               grantOfflineAccess: false,
             });
@@ -168,6 +180,15 @@ export default function AuthPage() {
         } catch (sdkError) {
           // Fallback keeps auth functional if Google SDK token retrieval fails on specific devices.
           console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
+          if (nativeGoogleDiagnosticMode) {
+            const details = formatDiagnosticError(sdkError);
+            toast({
+              title: "Native Google SDK diagnostic",
+              description: details,
+              variant: "destructive",
+            });
+            throw new Error(`Native SDK diagnostic: ${details}`);
+          }
           await startNativeBrowserOAuth();
         }
       } else {
