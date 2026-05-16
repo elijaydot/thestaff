@@ -39,11 +39,15 @@ function parseGoogleNativeError(error: unknown) {
   }
 
   const code = (error as any)?.code;
-  const message = (error as any)?.message;
+  const message =
+    (error as any)?.message ||
+    (error as any)?.error ||
+    (error as any)?.localizedMessage ||
+    (error as any)?.data?.message;
   if (code === 10 || `${code}` === "10") {
     return "Google configuration mismatch (DEVELOPER_ERROR). Confirm Web Client ID and SHA fingerprints in Google Cloud Console.";
   }
-  return message || fallback;
+  return message ? `${message}${code ? ` (code: ${code})` : ""}` : fallback;
 }
 
 export default function AuthPage() {
@@ -106,42 +110,65 @@ export default function AuthPage() {
     setIsGoogleLoading(true);
     try {
       if (platform.isNative) {
+        const startNativeBrowserOAuth = async () => {
+          const { Browser } = await import("@capacitor/browser");
+          const { data, error } = await supabase.auth.signInWithOAuth({
+            provider: "google",
+            options: {
+              redirectTo: "thestaff://oauth-callback",
+              skipBrowserRedirect: true,
+              queryParams: { prompt: "select_account" },
+            },
+          });
+          if (error || !data?.url) {
+            throw error || new Error("Could not start Google sign-in");
+          }
+          await Browser.open({ url: data.url, presentationStyle: "popover" });
+        };
+
         if (!googleWebClientId) {
           throw new Error(
             "Missing VITE_GOOGLE_WEB_CLIENT_ID. Add it to your environment and rebuild native assets."
           );
         }
 
-        // Native (Android/iOS): use Google SDK directly and exchange ID token with Supabase.
-        const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
         try {
-          await GoogleAuth.initialize({
-            clientId: googleWebClientId,
-            scopes: ["profile", "email"],
-            grantOfflineAccess: false,
-          });
-        } catch {
-          // initialize can be called multiple times safely
-        }
+          // Native (Android/iOS): use Google SDK directly and exchange ID token with Supabase.
+          const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
+          try {
+            await GoogleAuth.initialize({
+              clientId: googleWebClientId,
+              serverClientId: googleWebClientId,
+              scopes: ["profile", "email"],
+              grantOfflineAccess: false,
+            });
+          } catch {
+            // initialize can be called multiple times safely
+          }
 
-        const googleUser = await GoogleAuth.signIn();
-        const idToken = googleUser?.authentication?.idToken;
-        if (!idToken) {
-          throw new Error(
-            "Google did not return an ID token. Ensure GoogleAuth serverClientId matches your Web Client ID and re-sync native assets."
-          );
-        }
+          const googleUser = await GoogleAuth.signIn();
+          const idToken = googleUser?.authentication?.idToken;
+          if (!idToken) {
+            throw new Error(
+              "Google did not return an ID token. Ensure GoogleAuth serverClientId matches your Web Client ID and re-sync native assets."
+            );
+          }
 
-        const { error } = await supabase.auth.signInWithIdToken({
-          provider: "google",
-          token: idToken,
-        });
-        if (error) {
-          toast({
-            title: "Google sign-in failed",
-            description: error.message,
-            variant: "destructive",
+          const { error } = await supabase.auth.signInWithIdToken({
+            provider: "google",
+            token: idToken,
           });
+          if (error) {
+            toast({
+              title: "Google sign-in failed",
+              description: error.message,
+              variant: "destructive",
+            });
+          }
+        } catch (sdkError) {
+          // Fallback keeps auth functional if Google SDK token retrieval fails on specific devices.
+          console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
+          await startNativeBrowserOAuth();
         }
       } else {
         // Web: direct Supabase OAuth -> Google -> Supabase callback -> current origin.
