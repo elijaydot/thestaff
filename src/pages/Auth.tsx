@@ -182,6 +182,7 @@ export default function AuthPage() {
           console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
           if (nativeGoogleDiagnosticMode) {
             const details = formatDiagnosticError(sdkError);
+            console.error("NATIVE_GOOGLE_DIAG SDK_FAIL", details, sdkError);
             toast({
               title: "Native Google SDK diagnostic",
               description: details,
@@ -210,6 +211,9 @@ export default function AuthPage() {
         // Browser is now redirecting to Google.
       }
     } catch (error: any) {
+      if (platform.isNative) {
+        console.error("NATIVE_GOOGLE_DIAG OUTER_FAIL", formatDiagnosticError(error), error);
+      }
       toast({
         title: "Google sign-in failed",
         description: platform.isNative ? parseGoogleNativeError(error) : error?.message || "Something went wrong",
