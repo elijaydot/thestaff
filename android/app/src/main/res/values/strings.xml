@@ -4,4 +4,5 @@
     <string name="title_activity_main">TheStaff</string>
     <string name="package_name">com.thestaffjournal.app</string>
     <string name="custom_url_scheme">com.thestaffjournal.app</string>
+    <string name="server_client_id">197216916299-qpaok6276qgfmrtaph3m2av55n3krr6j.apps.googleusercontent.com</string>
 </resources>
