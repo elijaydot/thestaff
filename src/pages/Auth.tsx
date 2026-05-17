@@ -145,12 +145,25 @@ export default function AuthPage() {
             // initialize can be called multiple times safely
           }
 
-          const googleUser = await GoogleAuth.signIn();
+          let googleUser: Awaited<ReturnType<typeof GoogleAuth.signIn>>;
+          try {
+            googleUser = await GoogleAuth.signIn();
+          } catch (sdkError) {
+            // Fallback only when native SDK sign-in itself cannot complete.
+            console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
+            await startNativeBrowserOAuth();
+            return;
+          }
+
           const idToken = googleUser?.authentication?.idToken;
           if (!idToken) {
-            throw new Error(
-              "Google did not return an ID token. Ensure GoogleAuth serverClientId matches your Web Client ID and re-sync native assets."
-            );
+            toast({
+              title: "Google sign-in failed",
+              description:
+                "Google did not return an ID token. Ensure GoogleAuth serverClientId matches your Web Client ID and re-sync native assets.",
+              variant: "destructive",
+            });
+            return;
           }
 
           const { error } = await supabase.auth.signInWithIdToken({
@@ -160,13 +173,14 @@ export default function AuthPage() {
           if (error) {
             toast({
               title: "Google sign-in failed",
-              description: error.message,
+              description: parseGoogleNativeError(error),
               variant: "destructive",
             });
+            return;
           }
         } catch (sdkError) {
-          // Fallback keeps auth functional if Google SDK token retrieval fails on specific devices.
-          console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
+          // Unexpected native auth setup/runtime errors can still use browser OAuth as backup.
+          console.warn("Native Google flow setup failed; falling back to browser OAuth", sdkError);
           await startNativeBrowserOAuth();
         }
       } else {
