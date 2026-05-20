@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/join/:token",
+      "destination": "https://online.thestaffjournal.app/join/:token",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
   ]
