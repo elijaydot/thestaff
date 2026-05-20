@@ -68,8 +68,8 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  // Web OAuth redirects back to current origin; native uses native Google Sign-In SDK (no redirect).
-  const oauthRedirectUri = `${window.location.origin}/`;
+  // Web OAuth must return to /auth with next preserved so invite join confirmation can run post-login.
+  const oauthRedirectUri = `${window.location.origin}/auth?next=${encodeURIComponent(postAuthPath)}`;
 
   // Redirect if already logged in
   useEffect(() => {
