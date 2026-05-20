@@ -267,6 +267,21 @@ export function useGroups() {
     });
 
     if (error) {
+      const rpcErrorMessage = (error.message || '').toLowerCase();
+      const duplicatePendingConstraint =
+        rpcErrorMessage.includes('group_join_requests_unique_pending') ||
+        (rpcErrorMessage.includes('duplicate key value violates unique constraint') &&
+          rpcErrorMessage.includes('group_join_requests'));
+
+      if (duplicatePendingConstraint) {
+        toast({
+          title: 'Request already pending',
+          description: 'Your request is already pending approval.',
+        });
+        fetchGroups();
+        return true;
+      }
+
       // Backward-compatible join path if approval workflow RPC is not yet deployed.
       const { data: groupData, error: groupError } = await supabase
         .rpc('get_group_by_invite_code', { p_invite_code: inviteCode.trim() })
@@ -360,6 +375,26 @@ export function useGroups() {
     });
 
     if (error) {
+      const rpcErrorMessage = (error.message || '').toLowerCase();
+      const duplicatePendingConstraint =
+        rpcErrorMessage.includes('group_join_requests_unique_pending') ||
+        (rpcErrorMessage.includes('duplicate key value violates unique constraint') &&
+          rpcErrorMessage.includes('group_join_requests'));
+
+      if (duplicatePendingConstraint) {
+        toast({
+          title: 'Request already pending',
+          description: 'Your request is already pending approval.',
+        });
+        fetchGroups();
+        return {
+          ok: true,
+          code: 'REQUEST_PENDING',
+          message: 'Your request is already pending approval.',
+          alreadyPending: true,
+        };
+      }
+
       toast({
         title: 'Could not send request',
         description: error.message,

@@ -66,12 +66,28 @@ export default function FamilyPage() {
   const [joinTokenCandidate, setJoinTokenCandidate] = useState<string | null>(null);
   const [joinPreviewLoading, setJoinPreviewLoading] = useState(false);
   const [joiningByLink, setJoiningByLink] = useState(false);
+  const [showJoinInviteDialog, setShowJoinInviteDialog] = useState(false);
   const [joinPreview, setJoinPreview] = useState<{
     id: string;
     name: string;
     description: string | null;
     ownerName: string | null;
   } | null>(null);
+
+  const clearJoinIntent = useCallback((clearUrl = true) => {
+    if (clearUrl) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('join');
+      setSearchParams(next, { replace: true });
+    }
+
+    setJoinTokenCandidate(null);
+    setJoinPreview(null);
+    setJoinPreviewLoading(false);
+    setJoiningByLink(false);
+    setShowJoinInviteDialog(false);
+    setProcessedJoinToken(null);
+  }, [searchParams, setSearchParams]);
 
   const processDeepLinkJoin = useCallback(async (token: string) => {
     const result = await requestToJoinByToken(token);
@@ -89,6 +105,7 @@ export default function FamilyPage() {
     if (!normalized) return;
 
     setJoinTokenCandidate(normalized);
+    setShowJoinInviteDialog(true);
     setJoinPreviewLoading(true);
     const preview = await getGroupPreviewByInviteToken(normalized);
     setJoinPreview(preview);
@@ -119,11 +136,10 @@ export default function FamilyPage() {
     setJoiningByLink(false);
 
     if (result.ok) {
-      setJoinTokenCandidate(null);
-      setJoinPreview(null);
+      clearJoinIntent(false);
       return;
     }
-  }, [joinTokenCandidate, joiningByLink, processDeepLinkJoin]);
+  }, [clearJoinIntent, joinTokenCandidate, joiningByLink, processDeepLinkJoin]);
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
@@ -316,12 +332,24 @@ export default function FamilyPage() {
       </header>
       
       <div className="max-w-4xl mx-auto px-4 pb-8 space-y-6">
-        {joinTokenCandidate && (
-          <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 space-y-3">
-            <div>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">Invite Link</p>
-              <h2 className="font-display font-semibold text-lg">You are about to request to join this group</h2>
-            </div>
+        <Dialog
+          open={showJoinInviteDialog && Boolean(joinTokenCandidate)}
+          onOpenChange={(open) => {
+            if (joiningByLink) return;
+            if (!open) {
+              clearJoinIntent();
+              return;
+            }
+            setShowJoinInviteDialog(true);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Join Family Group</DialogTitle>
+              <DialogDescription>
+                Review the group details, then choose to request access or cancel.
+              </DialogDescription>
+            </DialogHeader>
 
             {joinPreviewLoading ? (
               <p className="text-sm text-muted-foreground">Loading group details...</p>
@@ -337,25 +365,16 @@ export default function FamilyPage() {
               <p className="text-sm text-muted-foreground">Group details unavailable. You can still continue with your join request.</p>
             )}
 
-            <div className="flex flex-wrap gap-2">
+            <DialogFooter>
+              <Button variant="outline" onClick={() => clearJoinIntent()} disabled={joiningByLink}>
+                Cancel
+              </Button>
               <Button onClick={submitJoinFromLink} disabled={joiningByLink}>
                 {joiningByLink ? 'Sending request...' : 'Request to Join Group'}
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const next = new URLSearchParams(searchParams);
-                  next.delete('join');
-                  setSearchParams(next, { replace: true });
-                  setJoinTokenCandidate(null);
-                  setJoinPreview(null);
-                }}
-              >
-                Dismiss
-              </Button>
-            </div>
-          </div>
-        )}
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
         {/* Action Buttons */}
         <div className="flex gap-3">
