@@ -39,6 +39,7 @@ export default function FamilyPage() {
     removeMember,
     updateMemberRole,
     requestToJoinByToken,
+    getGroupPreviewByInviteToken,
     fetchPendingJoinRequests,
     reviewJoinRequest,
   } = useGroups();
@@ -62,21 +63,43 @@ export default function FamilyPage() {
   const [canApproveRequests, setCanApproveRequests] = useState(false);
   const [processedJoinToken, setProcessedJoinToken] = useState<string | null>(null);
   const [showInviteUnavailableNote, setShowInviteUnavailableNote] = useState(false);
+  const [joinTokenCandidate, setJoinTokenCandidate] = useState<string | null>(null);
+  const [joinPreviewLoading, setJoinPreviewLoading] = useState(false);
+  const [joiningByLink, setJoiningByLink] = useState(false);
+  const [joinPreview, setJoinPreview] = useState<{
+    id: string;
+    name: string;
+    description: string | null;
+    ownerName: string | null;
+  } | null>(null);
 
   const processDeepLinkJoin = useCallback(async (token: string) => {
-    const ok = await requestToJoinByToken(token);
-    if (ok) {
+    const result = await requestToJoinByToken(token);
+    if (result.ok) {
       const next = new URLSearchParams(searchParams);
       next.delete('join');
       setSearchParams(next, { replace: true });
     }
+
+    return result;
   }, [requestToJoinByToken, searchParams, setSearchParams]);
+
+  const stageJoinToken = useCallback(async (token: string) => {
+    const normalized = token.trim();
+    if (!normalized) return;
+
+    setJoinTokenCandidate(normalized);
+    setJoinPreviewLoading(true);
+    const preview = await getGroupPreviewByInviteToken(normalized);
+    setJoinPreview(preview);
+    setJoinPreviewLoading(false);
+  }, [getGroupPreviewByInviteToken]);
 
   useEffect(() => {
     if (joinTokenFromPath) {
       if (processedJoinToken === joinTokenFromPath) return;
       setProcessedJoinToken(joinTokenFromPath);
-      processDeepLinkJoin(joinTokenFromPath);
+      stageJoinToken(joinTokenFromPath);
       return;
     }
 
@@ -84,9 +107,23 @@ export default function FamilyPage() {
     if (token) {
       if (processedJoinToken === token) return;
       setProcessedJoinToken(token);
-      processDeepLinkJoin(token);
+      stageJoinToken(token);
     }
-  }, [joinTokenFromPath, processDeepLinkJoin, processedJoinToken, searchParams]);
+  }, [joinTokenFromPath, processedJoinToken, searchParams, stageJoinToken]);
+
+  const submitJoinFromLink = useCallback(async () => {
+    if (!joinTokenCandidate || joiningByLink) return;
+
+    setJoiningByLink(true);
+    const result = await processDeepLinkJoin(joinTokenCandidate);
+    setJoiningByLink(false);
+
+    if (result.ok) {
+      setJoinTokenCandidate(null);
+      setJoinPreview(null);
+      return;
+    }
+  }, [joinTokenCandidate, joiningByLink, processDeepLinkJoin]);
 
   const handleCreateGroup = async () => {
     if (!newGroupName.trim()) return;
@@ -279,6 +316,47 @@ export default function FamilyPage() {
       </header>
       
       <div className="max-w-4xl mx-auto px-4 pb-8 space-y-6">
+        {joinTokenCandidate && (
+          <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 space-y-3">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">Invite Link</p>
+              <h2 className="font-display font-semibold text-lg">You are about to request to join this group</h2>
+            </div>
+
+            {joinPreviewLoading ? (
+              <p className="text-sm text-muted-foreground">Loading group details...</p>
+            ) : joinPreview ? (
+              <div className="space-y-1.5">
+                <p className="text-sm"><span className="text-muted-foreground">Group:</span> <span className="font-medium">{joinPreview.name}</span></p>
+                <p className="text-sm"><span className="text-muted-foreground">Created by:</span> <span className="font-medium">{joinPreview.ownerName || 'Group owner'}</span></p>
+                {joinPreview.description && (
+                  <p className="text-sm"><span className="text-muted-foreground">Description:</span> {joinPreview.description}</p>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Group details unavailable. You can still continue with your join request.</p>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={submitJoinFromLink} disabled={joiningByLink}>
+                {joiningByLink ? 'Sending request...' : 'Request to Join Group'}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('join');
+                  setSearchParams(next, { replace: true });
+                  setJoinTokenCandidate(null);
+                  setJoinPreview(null);
+                }}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="flex gap-3">
           <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>

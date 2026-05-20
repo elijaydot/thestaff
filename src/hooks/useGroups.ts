@@ -52,6 +52,15 @@ type RpcJoinResult = {
   request_id?: string;
 };
 
+type JoinRequestResult = {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  group_id?: string;
+  request_id?: string;
+  alreadyPending?: boolean;
+};
+
 export function useGroups() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -302,13 +311,28 @@ export function useGroups() {
     }
 
     const result = data as RpcJoinResult;
-    if (!result?.ok) {
+    const code = (result?.code || '').toUpperCase();
+    const message = result?.message || '';
+    const isAlreadyPending =
+      code.includes('ALREADY') && code.includes('PENDING') ||
+      message.toLowerCase().includes('already pending approval');
+
+    if (!result?.ok && !isAlreadyPending) {
       toast({
-        title: result?.code === 'BANNED_USER' ? 'Join blocked' : 'Join request failed',
-        description: result?.message || 'Unable to submit join request.',
+        title: code === 'BANNED_USER' ? 'Join blocked' : 'Join request failed',
+        description: message || 'Unable to submit join request.',
         variant: 'destructive',
       });
       return false;
+    }
+
+    if (isAlreadyPending) {
+      toast({
+        title: 'Request already pending',
+        description: message || 'Your request is already pending approval.',
+      });
+      fetchGroups();
+      return true;
     }
 
     toast({
@@ -320,8 +344,14 @@ export function useGroups() {
     return true;
   }, [user, toast, fetchGroups]);
 
-  const requestToJoinByToken = useCallback(async (inviteToken: string) => {
-    if (!user) return false;
+  const requestToJoinByToken = useCallback(async (inviteToken: string): Promise<JoinRequestResult> => {
+    if (!user) {
+      return {
+        ok: false,
+        code: 'NOT_AUTHENTICATED',
+        message: 'You must be signed in to request joining a group.',
+      };
+    }
 
     const { data, error } = await (supabase.rpc as any)('submit_group_join_request', {
       p_group_invite_token: inviteToken.trim(),
@@ -335,27 +365,96 @@ export function useGroups() {
         description: error.message,
         variant: 'destructive',
       });
-      return false;
+      return {
+        ok: false,
+        code: 'RPC_ERROR',
+        message: error.message,
+      };
     }
 
     const result = data as RpcJoinResult;
-    if (!result?.ok) {
+    const code = (result?.code || '').toUpperCase();
+    const message = result?.message || '';
+    const isAlreadyPending =
+      code.includes('ALREADY') && code.includes('PENDING') ||
+      message.toLowerCase().includes('already pending approval');
+
+    if (!result?.ok && !isAlreadyPending) {
       toast({
-        title: result?.code === 'BANNED_USER' ? 'Join blocked' : 'Join request failed',
-        description: result?.message || 'Unable to submit join request.',
+        title: code === 'BANNED_USER' ? 'Join blocked' : 'Join request failed',
+        description: message || 'Unable to submit join request.',
         variant: 'destructive',
       });
-      return false;
+      return {
+        ok: false,
+        code,
+        message,
+        group_id: result?.group_id,
+        request_id: result?.request_id,
+      };
+    }
+
+    if (isAlreadyPending) {
+      toast({
+        title: 'Request already pending',
+        description: message || 'Your request is already pending approval.',
+      });
+      fetchGroups();
+      return {
+        ok: true,
+        code,
+        message,
+        group_id: result?.group_id,
+        request_id: result?.request_id,
+        alreadyPending: true,
+      };
     }
 
     toast({
       title: 'Request sent',
-      description: result?.message || 'Your request is pending approval.',
+      description: message || 'Your request is pending approval.',
     });
 
     fetchGroups();
-    return true;
+    return {
+      ok: true,
+      code,
+      message,
+      group_id: result?.group_id,
+      request_id: result?.request_id,
+    };
   }, [user, toast, fetchGroups]);
+
+  const getGroupPreviewByInviteToken = useCallback(async (inviteToken: string) => {
+    const token = inviteToken.trim();
+    if (!token) return null;
+
+    const { data: group, error } = await supabase
+      .from('groups')
+      .select('id, name, description, owner_id')
+      .eq('group_invite_token', token)
+      .single();
+
+    if (error || !group) {
+      return null;
+    }
+
+    let ownerName: string | null = null;
+    const { data: ownerProfile } = await supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('id', (group as any).owner_id)
+      .maybeSingle();
+
+    ownerName = ownerProfile?.display_name || null;
+
+    return {
+      id: (group as any).id as string,
+      name: (group as any).name as string,
+      description: ((group as any).description || null) as string | null,
+      ownerName,
+    };
+  }, []);
 
   const leaveGroup = useCallback(async (groupId: string) => {
     if (!user) return false;
@@ -575,10 +674,19 @@ export function useGroups() {
       profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.display_name || 'Unknown']));
     }
 
-    return requests.map((r) => ({
-      ...r,
-      requester_name: profileMap[r.requester_user_id] || 'Unknown',
-    }));
+    return requests.map((r) => {
+      const requestAny = r as any;
+      const fallbackName =
+        requestAny.requester_name ||
+        requestAny.requester_display_name ||
+        requestAny.requester_email ||
+        null;
+
+      return {
+        ...r,
+        requester_name: profileMap[r.requester_user_id] || fallbackName || 'Unknown',
+      };
+    });
   }, []);
 
   const reviewJoinRequest = useCallback(async (requestId: string, action: 'APPROVE' | 'DECLINE', reason?: string) => {
@@ -619,6 +727,7 @@ export function useGroups() {
     updateGroup,
     joinGroup,
     requestToJoinByToken,
+    getGroupPreviewByInviteToken,
     leaveGroup,
     deleteGroup,
     getGroupMembers,
