@@ -64,6 +64,7 @@ export function useCloudSync() {
           verse: scriptureRef.verse || 0,
         } : undefined,
         photo: e.photo_url || undefined,
+        audioUrl: e.audio_url || undefined,
         isPrayerRequest: e.is_prayer_request || false,
         isAnswered: e.is_answered || false,
         createdAt: e.created_at,
@@ -155,7 +156,8 @@ export function useCloudSync() {
     categories: GratitudeCategory[],
     scripture?: { reference: string },
     photo?: string,
-    isPrayerRequest: boolean = false
+    isPrayerRequest: boolean = false,
+    audioUrl?: string
   ) => {
     const now = new Date();
     const newEntry: GratitudeEntry = {
@@ -171,6 +173,7 @@ export function useCloudSync() {
         verse: 0,
       } : undefined,
       photo,
+      audioUrl,
       isPrayerRequest,
       isAnswered: false,
       createdAt: now.toISOString(),
@@ -190,6 +193,7 @@ export function useCloudSync() {
           categories,
           scripture_reference: scripture ? { reference: scripture.reference } : null,
           photo_url: photo,
+          audio_url: audioUrl || null,
           is_prayer_request: isPrayerRequest,
           is_answered: false,
           date: format(now, 'yyyy-MM-dd'),
@@ -231,6 +235,7 @@ export function useCloudSync() {
           categories: updates.categories,
           scripture_reference: updates.scripture ? { reference: updates.scripture.reference } : null,
           photo_url: updates.photo,
+          audio_url: updates.audioUrl,
           is_prayer_request: updates.isPrayerRequest,
           is_answered: updates.isAnswered,
         })

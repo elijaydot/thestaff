@@ -41,7 +41,7 @@ export function useNativeShare() {
     }
 
     // Web Share API fallback
-    if (navigator.share && navigator.canShare) {
+    if (navigator.share) {
       const data: ShareData = {
         title: options.title,
         text: options.text,
@@ -50,7 +50,11 @@ export function useNativeShare() {
       if (options.webFiles?.length) {
         data.files = options.webFiles;
       }
-      if (navigator.canShare(data)) {
+      const canShareData = typeof navigator.canShare === 'function'
+        ? navigator.canShare(data)
+        : !options.webFiles?.length;
+
+      if (canShareData) {
         try {
           await navigator.share(data);
           return true;

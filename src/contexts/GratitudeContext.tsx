@@ -34,7 +34,7 @@ interface GratitudeContextType {
   streak: StreakData;
   loading: boolean;
   syncing: boolean;
-  addEntry: (content: string, categories: GratitudeCategory[], scripture?: { reference: string }, photo?: string, isPrayerRequest?: boolean) => void;
+  addEntry: (content: string, categories: GratitudeCategory[], scripture?: { reference: string }, photo?: string, isPrayerRequest?: boolean, audioUrl?: string) => void;
   updateEntry: (id: string, updates: Partial<GratitudeEntry>) => void;
   deleteEntry: (id: string) => void;
   updateSettings: (updates: Partial<UserSettings>) => void;

@@ -197,10 +197,15 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const recognitionRef = useRef<any>(null);
+  const isListeningRef = useRef(false);
+  const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const isSupported = !!SpeechRecognition;
 
   useEffect(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    
+    isListeningRef.current = isListening;
+  }, [isListening]);
+
+  useEffect(() => {
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
@@ -231,6 +236,14 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
       recognition.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
         setIsListening(false);
+        if (event.error === 'not-allowed') {
+          toast({
+            title: 'Microphone permission blocked',
+            description: 'Allow microphone access to use voice dictation.',
+            variant: 'destructive',
+          });
+          return;
+        }
         if (event.error !== 'no-speech') {
           toast({
             title: "Voice recognition error",
@@ -241,9 +254,13 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
       };
       
       recognition.onend = () => {
-        if (isListening) {
+        if (isListeningRef.current) {
           // Restart if we're still supposed to be listening
-          recognition.start();
+          try {
+            recognition.start();
+          } catch {
+            setIsListening(false);
+          }
         }
       };
       
@@ -255,10 +272,10 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
         recognitionRef.current.stop();
       }
     };
-  }, [toast, isListening]);
+  }, [SpeechRecognition, toast]);
 
   const toggleListening = () => {
-    if (!recognitionRef.current) {
+    if (!recognitionRef.current || !isSupported) {
       toast({
         title: "Voice not supported",
         description: "Your browser doesn't support voice input. Please type your entry.",
@@ -276,8 +293,16 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
       }
     } else {
       setTranscript('');
-      recognitionRef.current.start();
-      setIsListening(true);
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch {
+        toast({
+          title: 'Voice recognition unavailable',
+          description: 'Try the Voice Memo button or type your entry.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -300,6 +325,8 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
           variant={isListening ? "destructive" : "outline"}
           size="icon"
           onClick={toggleListening}
+          disabled={!isSupported}
+          title={!isSupported ? 'Voice dictation is not supported on this device/browser.' : undefined}
           className={cn(
             "w-10 h-10 rounded-full transition-all duration-300",
             isListening && "animate-pulse ring-4 ring-destructive/30"

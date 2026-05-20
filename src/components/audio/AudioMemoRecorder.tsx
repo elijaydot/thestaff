@@ -11,7 +11,7 @@ interface AudioMemoRecorderProps {
 }
 
 export function AudioMemoRecorder({ onAudioSaved, existingUrl, onRemove }: AudioMemoRecorderProps) {
-  const { isRecording, isUploading, duration, startRecording, stopRecording, uploadAudio } = useAudioRecorder();
+  const { isRecording, isUploading, duration, canRecord, startRecording, stopRecording, uploadAudio } = useAudioRecorder();
   const [localBlobUrl, setLocalBlobUrl] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -106,7 +106,9 @@ export function AudioMemoRecorder({ onAudioSaved, existingUrl, onRemove }: Audio
           variant="outline"
           size="sm"
           onClick={startRecording}
+          disabled={!canRecord}
           className="gap-2"
+          title={!canRecord ? 'Voice memo recording is not supported on this device/browser.' : undefined}
         >
           <Mic className="w-4 h-4" />
           Voice Memo

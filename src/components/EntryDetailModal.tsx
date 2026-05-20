@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Calendar, Tag, Pencil, Trash2, Share2, BookOpen, Check, X, HandHeart, Sparkles } from "lucide-react";
+import { Calendar, Tag, Pencil, Trash2, Share2, BookOpen, Check, X, HandHeart, Sparkles, Download, Volume2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,6 +12,8 @@ import { GratitudeEntry, GratitudeCategory } from "@/types/gratitude";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { saveBlobFile } from "@/lib/fileSave";
+import { useNativeShare } from "@/hooks/useNativeShare";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
@@ -35,6 +37,7 @@ interface EntryDetailModalProps {
 export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly, extraActions }: EntryDetailModalProps) {
   const { updateEntry, settings } = useGratitude();
   const { toast } = useToast();
+  const { share } = useNativeShare();
   const preferredVersion = settings.scripture.preferredVersion;
   
   const [isEditing, setIsEditing] = useState(false);
@@ -42,6 +45,7 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
   const [editCategories, setEditCategories] = useState<GratitudeCategory[]>([]);
   const [editScripture, setEditScripture] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [audioActionPending, setAudioActionPending] = useState(false);
 
   // Initialize edit state when switching to edit mode
   const startEditing = () => {
@@ -89,6 +93,69 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
   const handleClose = () => {
     cancelEditing();
     onOpenChange(false);
+  };
+
+  const handleDownloadAudio = async () => {
+    if (!entry?.audioUrl) return;
+    setAudioActionPending(true);
+    try {
+      const response = await fetch(entry.audioUrl);
+      if (!response.ok) {
+        throw new Error('Failed to fetch audio');
+      }
+      const blob = await response.blob();
+      const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('mpeg') ? 'mp3' : 'webm';
+      await saveBlobFile(blob, `voice-memo-${entry.date}.${ext}`, {
+        title: 'Voice Memo',
+        dialogTitle: 'Save or share voice memo',
+        mimeType: blob.type,
+      });
+      toast({ title: 'Voice memo ready' });
+    } catch {
+      toast({
+        title: 'Unable to download audio',
+        description: 'Try again in a moment.',
+        variant: 'destructive',
+      });
+    } finally {
+      setAudioActionPending(false);
+    }
+  };
+
+  const handleShareAudio = async () => {
+    if (!entry?.audioUrl) return;
+    setAudioActionPending(true);
+    try {
+      let shared = false;
+      try {
+        const response = await fetch(entry.audioUrl);
+        if (response.ok) {
+          const blob = await response.blob();
+          const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('mpeg') ? 'mp3' : 'webm';
+          const file = new File([blob], `voice-memo-${entry.date}.${ext}`, { type: blob.type || 'audio/webm' });
+          shared = await share({
+            title: 'Voice Memo',
+            text: `Voice memo from ${format(parseISO(entry.date), 'MMMM d, yyyy')}`,
+            url: entry.audioUrl,
+            webFiles: [file],
+            dialogTitle: 'Share voice memo',
+          });
+        }
+      } catch {
+        // Fall back to URL-only sharing below.
+      }
+
+      if (!shared) {
+        await share({
+          title: 'Voice Memo',
+          text: `Voice memo from ${format(parseISO(entry.date), 'MMMM d, yyyy')}`,
+          url: entry.audioUrl,
+          dialogTitle: 'Share voice memo',
+        });
+      }
+    } finally {
+      setAudioActionPending(false);
+    }
   };
 
   if (!entry) return null;
@@ -181,6 +248,40 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
                       alt="Entry photo" 
                       className="w-full h-auto max-h-64 object-cover"
                     />
+                  </div>
+                )}
+
+                {entry.audioUrl && (
+                  <div className="p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-medium text-accent">
+                      <Volume2 className="w-4 h-4" />
+                      Voice memo
+                    </div>
+                    <audio controls preload="metadata" className="w-full" src={entry.audioUrl} />
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleDownloadAudio}
+                        disabled={audioActionPending}
+                        className="gap-1.5"
+                      >
+                        <Download className="w-4 h-4" />
+                        Download
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleShareAudio}
+                        disabled={audioActionPending}
+                        className="gap-1.5"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        Share Audio
+                      </Button>
+                    </div>
                   </div>
                 )}
               </>

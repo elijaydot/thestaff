@@ -97,13 +97,14 @@ export default function TodayPage() {
   
   // Auto-save draft immediately on every change (debounced to 500ms)
   useEffect(() => {
-    if (content || categories.length > 0 || scripture || photo || isPrayerRequest) {
+    if (content || categories.length > 0 || scripture || photo || audioUrl || isPrayerRequest) {
       draftTimeoutRef.current = setTimeout(() => {
         localStorage.setItem('gratitude_draft', JSON.stringify({
           content,
           categories,
           scripture,
           photo,
+          audioUrl,
           isPrayerRequest,
           savedAt: Date.now()
         }));
@@ -115,17 +116,18 @@ export default function TodayPage() {
         clearTimeout(draftTimeoutRef.current);
       }
     };
-  }, [content, categories, scripture, photo, isPrayerRequest]);
+  }, [content, categories, scripture, photo, audioUrl, isPrayerRequest]);
   
   // Also save immediately when user leaves/closes the page
   useEffect(() => {
     const handleBeforeUnload = () => {
-      if (content || categories.length > 0 || scripture || photo || isPrayerRequest) {
+      if (content || categories.length > 0 || scripture || photo || audioUrl || isPrayerRequest) {
         localStorage.setItem('gratitude_draft', JSON.stringify({
           content,
           categories,
           scripture,
           photo,
+          audioUrl,
           isPrayerRequest,
           savedAt: Date.now()
         }));
@@ -148,7 +150,7 @@ export default function TodayPage() {
       window.removeEventListener('pagehide', handleBeforeUnload);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [content, categories, scripture, photo, isPrayerRequest]);
+  }, [content, categories, scripture, photo, audioUrl, isPrayerRequest]);
   
   // Load draft on mount
   useEffect(() => {
@@ -162,6 +164,7 @@ export default function TodayPage() {
           setCategories(parsed.categories || []);
           setScripture(parsed.scripture || "");
           setPhoto(parsed.photo);
+          setAudioUrl(parsed.audioUrl);
           setIsPrayerRequest(parsed.isPrayerRequest || false);
         }
       } catch {
@@ -249,7 +252,8 @@ export default function TodayPage() {
       categories.length > 0 ? categories : ['Other'],
       scripture.trim() ? { reference: scripture.trim() } : undefined,
       photo,
-      isPrayerRequest
+      isPrayerRequest,
+      audioUrl
     );
     
     // Check for achievements and milestones
@@ -282,6 +286,7 @@ export default function TodayPage() {
         categories: categories.length > 0 ? categories : ['Other'],
         scripture: scripture.trim() ? { reference: scripture.trim(), book: '', chapter: 0, verse: 0 } : undefined,
         photo,
+        audioUrl,
         isPrayerRequest,
         isAnswered: false,
         createdAt: new Date().toISOString(),

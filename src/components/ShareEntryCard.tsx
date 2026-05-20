@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { Share2, Download, Twitter, Facebook, Copy, Check, Sparkles, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { GratitudeEntry, GratitudeCategory } from "@/types/gratitude";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useNativeHaptics } from "@/hooks/useNativeHaptics";
 import { saveBlobFile } from "@/lib/fileSave";
+import { platform } from "@/lib/platform";
 
 interface ShareEntryCardProps {
   entry: GratitudeEntry;
@@ -47,6 +49,8 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
   const [selectedTheme, setSelectedTheme] = useState(CARD_THEMES[0]);
   const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [sharingMedia, setSharingMedia] = useState(false);
+  const [includeMediaInShare, setIncludeMediaInShare] = useState(!!entry.photo || !!entry.audioUrl);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const formatDate = (dateStr: string) => {
@@ -207,7 +211,10 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
   }, [generateCardImage, entry.date, toast, impact]);
 
   const copyToClipboard = async () => {
-    const text = `"${entry.content}"\n\n— ${formatDate(entry.date)}\n\n#Gratitude #TheStaff`;
+    const mediaLines: string[] = [];
+    if (entry.audioUrl) mediaLines.push(`Voice memo: ${entry.audioUrl}`);
+    if (entry.photo && /^https?:\/\//i.test(entry.photo)) mediaLines.push(`Photo: ${entry.photo}`);
+    const text = `"${entry.content}"\n\n— ${formatDate(entry.date)}${mediaLines.length ? `\n\n${mediaLines.join('\n')}` : ''}\n\n#Gratitude #TheStaff`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
     impact('light');
@@ -227,25 +234,161 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     window.open(url, '_blank');
   };
 
+  const getMediaTargets = () => {
+    const targets: Array<{ url: string; fileName: string; fallbackType: string }> = [];
+    if (entry.photo) {
+      const ext = entry.photo.startsWith('data:image/png') ? 'png' : 'jpg';
+      targets.push({
+        url: entry.photo,
+        fileName: `entry-photo-${entry.date}.${ext}`,
+        fallbackType: entry.photo.startsWith('data:image/') ? 'image/jpeg' : 'image/jpeg',
+      });
+    }
+    if (entry.audioUrl) {
+      const ext = entry.audioUrl.includes('.m4a') || entry.audioUrl.includes('.mp4') ? 'm4a' : entry.audioUrl.includes('.mp3') ? 'mp3' : 'webm';
+      const mime = ext === 'm4a' ? 'audio/mp4' : ext === 'mp3' ? 'audio/mpeg' : 'audio/webm';
+      targets.push({
+        url: entry.audioUrl,
+        fileName: `voice-memo-${entry.date}.${ext}`,
+        fallbackType: mime,
+      });
+    }
+    return targets;
+  };
+
+  const toBase64 = async (blob: Blob): Promise<string> => {
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || '');
+        const base64 = result.includes(',') ? result.split(',')[1] : result;
+        if (!base64) {
+          reject(new Error('Failed to encode media')); 
+          return;
+        }
+        resolve(base64);
+      };
+      reader.onerror = () => reject(reader.error || new Error('FileReader failed'));
+      reader.readAsDataURL(blob);
+    });
+  };
+
+  const prepareWebFiles = useCallback(async () => {
+    const mediaTargets = getMediaTargets();
+    const files: File[] = [];
+    let failedCount = 0;
+
+    for (const target of mediaTargets) {
+      try {
+        const response = await fetch(target.url);
+        if (!response.ok) throw new Error('Fetch failed');
+        const blob = await response.blob();
+        files.push(new File([blob], target.fileName, { type: blob.type || target.fallbackType }));
+      } catch {
+        failedCount += 1;
+      }
+    }
+
+    return { files, failedCount };
+  }, [entry.photo, entry.audioUrl, entry.date]);
+
+  const prepareNativeFiles = useCallback(async () => {
+    if (!platform.isNative || !platform.isPluginAvailable('Filesystem')) {
+      return { files: [] as string[], failedCount: 0 };
+    }
+
+    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const mediaTargets = getMediaTargets();
+    const files: string[] = [];
+    let failedCount = 0;
+
+    for (let i = 0; i < mediaTargets.length; i += 1) {
+      const target = mediaTargets[i];
+      try {
+        const response = await fetch(target.url);
+        if (!response.ok) throw new Error('Fetch failed');
+        const blob = await response.blob();
+        const base64 = await toBase64(blob);
+        const safeName = target.fileName.replace(/[^a-zA-Z0-9._-]/g, '-');
+        const path = `share-temp/${Date.now()}-${i}-${safeName}`;
+        const writeResult = await Filesystem.writeFile({
+          path,
+          data: base64,
+          directory: Directory.Cache,
+          recursive: true,
+        });
+        files.push(writeResult.uri);
+      } catch {
+        failedCount += 1;
+      }
+    }
+
+    return { files, failedCount };
+  }, [entry.photo, entry.audioUrl, entry.date]);
+
+  const buildShareText = () => {
+    const mediaLinks: string[] = [];
+    if (entry.photo && /^https?:\/\//i.test(entry.photo)) mediaLinks.push(`Photo: ${entry.photo}`);
+    if (entry.audioUrl) mediaLinks.push(`Voice memo: ${entry.audioUrl}`);
+    const mediaSection = mediaLinks.length ? `\n\n${mediaLinks.join('\n')}` : '';
+    return `"${entry.content}"\n\n— ${formatDate(entry.date)}${mediaSection}`;
+  };
+
   const handleNativeShare = async () => {
     impact('medium');
-    // Try to share image first
-    const blob = await generateCardImage();
-    if (blob && navigator.canShare && navigator.canShare({ files: [new File([blob], 'gratitude.png', { type: 'image/png' })] })) {
-      try {
-        await navigator.share({
-          title: 'My Gratitude',
-          text: `"${entry.content}"\n\n— ${formatDate(entry.date)}`,
-          files: [new File([blob], 'gratitude.png', { type: 'image/png' })]
-        });
-        return;
-      } catch { /* fall through */ }
+    setSharingMedia(true);
+    try {
+      const text = buildShareText();
+      const shouldIncludeMedia = includeMediaInShare && (entry.photo || entry.audioUrl);
+
+      if (shouldIncludeMedia) {
+        if (platform.isNative) {
+          const { files, failedCount } = await prepareNativeFiles();
+          if (files.length > 0) {
+            await share({
+              title: 'My Gratitude',
+              text,
+              files,
+              dialogTitle: 'Share entry with media',
+            });
+            if (failedCount > 0) {
+              toast({
+                title: 'Some media could not be attached',
+                description: 'Entry was shared with available attachments.',
+              });
+            }
+            return;
+          }
+        } else {
+          const { files, failedCount } = await prepareWebFiles();
+          if (files.length > 0) {
+            const sharedWithFiles = await share({
+              title: 'My Gratitude',
+              text,
+              webFiles: files,
+              dialogTitle: 'Share entry with media',
+            });
+            if (sharedWithFiles) {
+              if (failedCount > 0) {
+                toast({
+                  title: 'Some media could not be attached',
+                  description: 'Entry was shared with available attachments.',
+                });
+              }
+              return;
+            }
+          }
+        }
+      }
+
+      await share({
+        title: 'My Gratitude',
+        text,
+        url: entry.audioUrl || (entry.photo && /^https?:\/\//i.test(entry.photo) ? entry.photo : undefined),
+      });
+    } finally {
+      setSharingMedia(false);
     }
-    // Text-only fallback via native share
-    await share({
-      title: 'My Gratitude',
-      text: `"${entry.content}"\n\n— ${formatDate(entry.date)}`,
-    });
   };
 
   return (
@@ -319,6 +462,21 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
           </div>
         </div>
 
+        {(entry.photo || entry.audioUrl) && (
+          <div className="rounded-lg border border-border/60 p-3 space-y-2">
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={includeMediaInShare}
+                onCheckedChange={(checked) => setIncludeMediaInShare(checked === true)}
+              />
+              <span>Include attached media in share</span>
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Includes attached {entry.photo ? 'photo' : ''}{entry.photo && entry.audioUrl ? ' and ' : ''}{entry.audioUrl ? 'voice memo' : ''} when supported by the share target.
+            </p>
+          </div>
+        )}
+
         {/* Share Actions */}
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="gap-2" onClick={downloadAsImage} disabled={generating}>
@@ -340,9 +498,9 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
             <Facebook className="w-4 h-4" />
             Facebook
           </Button>
-          <Button variant="outline" className="flex-1 gap-2" onClick={handleNativeShare}>
+          <Button variant="outline" className="flex-1 gap-2" onClick={handleNativeShare} disabled={sharingMedia}>
             <Share2 className="w-4 h-4" />
-            More
+            {sharingMedia ? 'Sharing...' : 'More'}
           </Button>
         </div>
       </DialogContent>

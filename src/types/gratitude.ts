@@ -40,6 +40,7 @@ export interface GratitudeEntry {
   categories: GratitudeCategory[];
   scripture?: ScriptureReference;
   photo?: string; // base64 or null
+  audioUrl?: string;
   isPrayerRequest: boolean;
   isAnswered: boolean;
   createdAt: string;

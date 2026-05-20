@@ -14,8 +14,21 @@ export function useAudioRecorder() {
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const canRecord = typeof window !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia &&
+    typeof MediaRecorder !== 'undefined';
 
   const startRecording = useCallback(async () => {
+    if (!canRecord) {
+      toast({
+        title: 'Voice memo is not available',
+        description: 'This browser or webview does not support audio recording.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -46,10 +59,21 @@ export function useAudioRecorder() {
       timerRef.current = setInterval(() => {
         setDuration(d => d + 1);
       }, 1000);
-    } catch {
-      toast({ title: "Microphone access denied", variant: "destructive" });
+    } catch (error) {
+      const errorName = (error as DOMException | undefined)?.name;
+      const description = errorName === 'NotAllowedError'
+        ? 'Microphone permission is blocked. Allow microphone access and try again.'
+        : errorName === 'NotFoundError'
+          ? 'No microphone was found on this device.'
+          : 'Unable to start recording on this device.';
+
+      toast({
+        title: 'Microphone unavailable',
+        description,
+        variant: 'destructive',
+      });
     }
-  }, [toast]);
+  }, [canRecord, toast]);
 
   const stopRecording = useCallback((): Promise<Blob | null> => {
     return new Promise((resolve) => {
@@ -57,6 +81,8 @@ export function useAudioRecorder() {
 
       const recorder = mediaRecorderRef.current;
       if (!recorder || recorder.state === 'inactive') {
+        streamRef.current?.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
         setIsRecording(false);
         resolve(null);
         return;
@@ -65,6 +91,7 @@ export function useAudioRecorder() {
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         streamRef.current?.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
         setIsRecording(false);
         resolve(blob);
       };
@@ -114,6 +141,7 @@ export function useAudioRecorder() {
     isUploading,
     audioUrl,
     duration,
+    canRecord,
     startRecording,
     stopRecording,
     uploadAudio,
