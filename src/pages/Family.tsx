@@ -14,6 +14,9 @@ import { GroupLeaderboard } from "@/components/family/GroupLeaderboard";
 import { useAuth } from "@/contexts/AuthContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { QRCodeCanvas } from "qrcode.react";
+import { saveBlobFile } from "@/lib/fileSave";
+
+const publicInviteBaseUrl = (import.meta.env.VITE_PUBLIC_APP_URL || "https://thestaffjournal.app").replace(/\/+$/, "");
 
 function hasColumns<T extends object>(obj: T | null | undefined, columns: string[]) {
   if (!obj) return false;
@@ -185,7 +188,10 @@ export default function FamilyPage() {
   };
 
   const getInviteLink = (group: Group) => {
-    return group.group_metadata?.invite_link || (group.group_invite_token ? `https://thestaffjournal.app/join/${group.group_invite_token}` : '');
+    return (
+      group.group_metadata?.invite_link ||
+      (group.group_invite_token ? `${publicInviteBaseUrl}/join/${group.group_invite_token}` : "")
+    );
   };
 
   useEffect(() => {
@@ -202,18 +208,51 @@ export default function FamilyPage() {
     toast({ title: 'Copied!', description: 'Invite link copied.' });
   };
 
-  const downloadQr = (group: Group) => {
+  const downloadQr = async (group: Group) => {
     const invite = getInviteLink(group);
     if (!invite) return;
 
     const canvas = document.getElementById(`group-qr-${group.id}`) as HTMLCanvasElement | null;
-    if (!canvas) return;
+    if (!canvas) {
+      toast({
+        title: "QR unavailable",
+        description: "Could not generate QR image right now. Please try again.",
+        variant: "destructive",
+      });
+      return;
+    }
 
-    const dataUrl = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `${group.name.replace(/\s+/g, '-').toLowerCase()}-invite-qr.png`;
-    a.click();
+    const fileName = `${group.name.replace(/\s+/g, '-').toLowerCase()}-invite-qr.png`;
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob((result) => resolve(result), "image/png");
+    });
+
+    if (!blob) {
+      toast({
+        title: "QR unavailable",
+        description: "Could not create QR image data.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await saveBlobFile(blob, fileName, {
+        title: "Family Invite QR",
+        dialogTitle: "Save or share invite QR",
+        mimeType: "image/png",
+      });
+      toast({
+        title: "QR ready",
+        description: "Invite QR prepared for download or sharing.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Download failed",
+        description: error?.message || "Could not save the QR image.",
+        variant: "destructive",
+      });
+    }
   };
 
   const copyInviteCode = (code: string) => {

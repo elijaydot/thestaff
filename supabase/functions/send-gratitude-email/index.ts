@@ -160,11 +160,11 @@ serve(async (req) => {
               <p style="margin:0 0 16px;color:#9a8a78;font-size:12px;">
                 This letter was sent with love using The Staff Journal
               </p>
-              <a href="https://thestaffjournal.com" style="display:inline-block;background-color:#8B6914;color:#ffffff;text-decoration:none;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:0.5px;">
+              <a href="https://thestaffjournal.app" style="display:inline-block;background-color:#8B6914;color:#ffffff;text-decoration:none;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:0.5px;">
                 Start Your Gratitude Journey
               </a>
               <p style="margin:16px 0 0;color:#b8a898;font-size:11px;">
-                <a href="https://thestaffjournal.com" style="color:#b8a898;text-decoration:none;">thestaffjournal.com</a>
+                <a href="https://thestaffjournal.app" style="color:#b8a898;text-decoration:none;">thestaffjournal.com</a>
               </p>
             </td>
           </tr>

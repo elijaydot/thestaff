@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +53,11 @@ function parseGoogleNativeError(error: unknown) {
 export default function AuthPage() {
   const { user, signUp, signIn, loading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
+
+  const rawNext = searchParams.get("next") || "/";
+  const postAuthPath = rawNext.startsWith("/") ? rawNext : "/";
   
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
@@ -70,9 +74,9 @@ export default function AuthPage() {
   // Redirect if already logged in
   useEffect(() => {
     if (user && !loading) {
-      navigate("/");
+      navigate(postAuthPath);
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, postAuthPath]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,12 +98,12 @@ export default function AuthPage() {
     if (isSignUp) {
       const { error } = await signUp(email, password, displayName);
       if (!error) {
-        navigate("/");
+        navigate(postAuthPath);
       }
     } else {
       const { error } = await signIn(email, password);
       if (!error) {
-        navigate("/");
+        navigate(postAuthPath);
       }
     }
 

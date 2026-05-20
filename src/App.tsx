@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { YouVersionProvider } from "@youversion/platform-react-ui";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { GratitudeProvider } from "@/contexts/GratitudeContext";
@@ -15,6 +15,7 @@ import { platform } from "@/lib/platform";
 import { SplashScreen } from "@/components/SplashScreen";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import JoinInvitePage from "./pages/JoinInvite";
 
 // Lazy load privacy and terms pages
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -67,13 +68,15 @@ function PageLoadingFallback() {
 // Protected route wrapper
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   
   if (loading) {
     return <PageLoadingFallback />;
   }
   
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    const next = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to={`/auth?next=${encodeURIComponent(next)}`} replace />;
   }
   
   return <>{children}</>;
@@ -93,6 +96,7 @@ function AppRoutesInner() {
   return (
     <Routes>
       <Route path="/auth" element={<AuthPage />} />
+      <Route path="/join/:token" element={<JoinInvitePage />} />
       <Route path="/~oauth" element={<AuthPage />} />
       <Route path="/" element={
         <ProtectedRoute>
@@ -161,17 +165,6 @@ function AppRoutesInner() {
         </ProtectedRoute>
       } />
       <Route path="/family" element={
-        <ProtectedRoute>
-          <GratitudeProvider>
-            <AppLayout>
-              <Suspense fallback={<PageLoadingFallback />}>
-                <FamilyPage />
-              </Suspense>
-            </AppLayout>
-          </GratitudeProvider>
-        </ProtectedRoute>
-      } />
-      <Route path="/join/:token" element={
         <ProtectedRoute>
           <GratitudeProvider>
             <AppLayout>
