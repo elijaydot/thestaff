@@ -188,10 +188,10 @@ export default function FamilyPage() {
   };
 
   const getInviteLink = (group: Group) => {
-    return (
-      group.group_metadata?.invite_link ||
-      (group.group_invite_token ? `${publicInviteBaseUrl}/join/${group.group_invite_token}` : "")
-    );
+    if (group.group_invite_token) {
+      return `${publicInviteBaseUrl}/join/${group.group_invite_token}`;
+    }
+    return group.group_metadata?.invite_link || "";
   };
 
   useEffect(() => {
