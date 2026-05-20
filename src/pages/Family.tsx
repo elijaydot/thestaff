@@ -16,7 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { QRCodeCanvas } from "qrcode.react";
 import { saveBlobFile } from "@/lib/fileSave";
 
-const publicInviteBaseUrl = (import.meta.env.VITE_PUBLIC_APP_URL || "https://thestaffjournal.app").replace(/\/+$/, "");
+const publicInviteBaseUrl = (import.meta.env.VITE_PUBLIC_APP_URL || "https://online.thestaffjournal.app").replace(/\/+$/, "");
 
 function hasColumns<T extends object>(obj: T | null | undefined, columns: string[]) {
   if (!obj) return false;
