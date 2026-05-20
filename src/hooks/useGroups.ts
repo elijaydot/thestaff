@@ -663,6 +663,7 @@ export function useGroups() {
 
     const requests = (data || []) as any[];
     const requesterIds = Array.from(new Set(requests.map((r) => r.requester_user_id).filter(Boolean)));
+    const requestIds = Array.from(new Set(requests.map((r) => r.id).filter(Boolean)));
 
     let profileMap: Record<string, string> = {};
     if (requesterIds.length > 0) {
@@ -674,9 +675,31 @@ export function useGroups() {
       profileMap = Object.fromEntries((profiles || []).map((p: any) => [p.id, p.display_name || 'Unknown']));
     }
 
+    let notificationNameByRequestId: Record<string, string> = {};
+    if (user?.id && requestIds.length > 0) {
+      const { data: notifications } = await supabase
+        .from('notifications' as any)
+        .select('target_id, message, type, target_user_id')
+        .eq('type', 'group_join_request')
+        .eq('target_user_id', user.id)
+        .in('target_id', requestIds as string[]);
+
+      notificationNameByRequestId = Object.fromEntries(
+        (notifications || [])
+          .map((n: any) => {
+            const message = String(n.message || '');
+            const match = message.match(/^(.*?)\s+requested to join\s+/i);
+            const parsedName = match?.[1]?.trim();
+            return parsedName ? [String(n.target_id), parsedName] : null;
+          })
+          .filter(Boolean) as [string, string][]
+      );
+    }
+
     return requests.map((r) => {
       const requestAny = r as any;
       const fallbackName =
+        notificationNameByRequestId[String(requestAny.id)] ||
         requestAny.requester_name ||
         requestAny.requester_display_name ||
         requestAny.requester_email ||
@@ -687,7 +710,7 @@ export function useGroups() {
         requester_name: profileMap[r.requester_user_id] || fallbackName || 'Unknown',
       };
     });
-  }, []);
+  }, [user?.id]);
 
   const reviewJoinRequest = useCallback(async (requestId: string, action: 'APPROVE' | 'DECLINE', reason?: string) => {
     const { data, error } = await (supabase.rpc as any)('review_group_join_request', {
