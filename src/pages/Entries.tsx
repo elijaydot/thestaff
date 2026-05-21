@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine, Quote, CheckCircle2, Circle, Share2 } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine, Quote, CheckCircle2, Circle, Share2, Download, Image as ImageIcon } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useToast } from "@/hooks/use-toast";
+import { saveBlobFile } from "@/lib/fileSave";
 
 function ShareFullStoryButton({ entries }: { entries: GratitudeEntry[] }) {
   const { share } = useNativeShare();
@@ -72,6 +73,8 @@ export default function EntriesPage() {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<GratitudeEntry | null>(null);
   const [showShieldAnimation, setShowShieldAnimation] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [isImageDownloadPending, setIsImageDownloadPending] = useState(false);
   
   const ITEMS_PER_PAGE = 10;
 
@@ -182,6 +185,27 @@ export default function EntriesPage() {
     setShowShieldAnimation(true);
     setTimeout(() => setShowShieldAnimation(false), 2000);
   };
+
+  const downloadPreviewImage = useCallback(async () => {
+    if (!imagePreviewUrl) return;
+    setIsImageDownloadPending(true);
+    try {
+      const response = await fetch(imagePreviewUrl);
+      if (!response.ok) throw new Error('Failed to fetch image');
+      const blob = await response.blob();
+      const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
+      await saveBlobFile(blob, `entry-image-${Date.now()}.${ext}`, {
+        title: 'Entry Image',
+        dialogTitle: 'Save or share entry image',
+        mimeType: blob.type,
+      });
+      toast({ title: 'Image ready' });
+    } catch {
+      toast({ title: 'Unable to download image', variant: 'destructive' });
+    } finally {
+      setIsImageDownloadPending(false);
+    }
+  }, [imagePreviewUrl, toast]);
 
   return (
     <div className="page-shell">
@@ -473,6 +497,19 @@ export default function EntriesPage() {
 
             <p className="text-foreground line-clamp-3 mb-3">{entry.content}</p>
 
+            {entry.photo && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setImagePreviewUrl(entry.photo || null);
+                }}
+                className="mb-3 rounded-lg overflow-hidden border border-border/40 group"
+              >
+                <img src={entry.photo} alt="Entry attachment" className="h-24 w-24 object-cover transition-transform duration-200 group-hover:scale-105" />
+              </button>
+            )}
+
             <div className="flex items-center justify-between gap-3">
               <div className="flex gap-1 flex-wrap">
                 {entry.categories.map((cat) => (
@@ -561,6 +598,16 @@ export default function EntriesPage() {
       <p className="font-serif text-lg leading-relaxed text-foreground/90">
         {entry.content}
       </p>
+
+      {entry.photo && (
+        <button
+          type="button"
+          onClick={() => setImagePreviewUrl(entry.photo || null)}
+          className="rounded-lg overflow-hidden border border-border/40 group"
+        >
+          <img src={entry.photo} alt="Entry attachment" className="max-h-52 w-auto object-cover transition-transform duration-200 group-hover:scale-[1.02]" />
+        </button>
+      )}
 
       {entry.scripture && (
         <div className="mt-4 pt-4 border-t border-border/20">
@@ -668,6 +715,28 @@ export default function EntriesPage() {
             </Button>
             <Button variant="destructive" onClick={handleDelete}>
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!imagePreviewUrl} onOpenChange={(open) => !open && setImagePreviewUrl(null)}>
+        <DialogContent className="max-w-3xl p-3">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="w-4 h-4" />
+              Entry Image
+            </DialogTitle>
+          </DialogHeader>
+          {imagePreviewUrl && (
+            <div className="rounded-lg overflow-hidden border border-border/40">
+              <img src={imagePreviewUrl} alt="Entry preview" className="w-full h-auto max-h-[75vh] object-contain bg-black/5" />
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={downloadPreviewImage} disabled={isImageDownloadPending} className="gap-1.5">
+              <Download className="w-4 h-4" />
+              Download Image
             </Button>
           </DialogFooter>
         </DialogContent>

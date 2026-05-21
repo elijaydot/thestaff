@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Calendar, Tag, Pencil, Trash2, Share2, BookOpen, Check, X, HandHeart, Sparkles, Download, Volume2 } from "lucide-react";
+import { Calendar, Tag, Pencil, Trash2, Share2, BookOpen, Check, X, HandHeart, Sparkles, Download, Volume2, ZoomIn } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,6 +46,8 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
   const [editScripture, setEditScripture] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [audioActionPending, setAudioActionPending] = useState(false);
+  const [imageActionPending, setImageActionPending] = useState(false);
+  const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
 
   // Initialize edit state when switching to edit mode
   const startEditing = () => {
@@ -158,6 +160,33 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
     }
   };
 
+  const handleDownloadImage = async () => {
+    if (!entry?.photo) return;
+    setImageActionPending(true);
+    try {
+      const response = await fetch(entry.photo);
+      if (!response.ok) {
+        throw new Error('Failed to fetch image');
+      }
+      const blob = await response.blob();
+      const ext = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
+      await saveBlobFile(blob, `entry-image-${entry.date}.${ext}`, {
+        title: 'Entry Image',
+        dialogTitle: 'Save or share entry image',
+        mimeType: blob.type,
+      });
+      toast({ title: 'Image ready' });
+    } catch {
+      toast({
+        title: 'Unable to download image',
+        description: 'Try again in a moment.',
+        variant: 'destructive',
+      });
+    } finally {
+      setImageActionPending(false);
+    }
+  };
+
   if (!entry) return null;
 
   return (
@@ -242,12 +271,41 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
 
                 {/* Photo */}
                 {entry.photo && (
-                  <div className="rounded-xl overflow-hidden border border-border/30">
-                    <img 
-                      src={entry.photo} 
-                      alt="Entry photo" 
-                      className="w-full h-auto max-h-64 object-cover"
-                    />
+                  <div className="rounded-xl overflow-hidden border border-border/30 space-y-2 p-2">
+                    <button
+                      type="button"
+                      onClick={() => setImagePreviewOpen(true)}
+                      className="w-full rounded-lg overflow-hidden border border-border/40 group"
+                    >
+                      <img 
+                        src={entry.photo} 
+                        alt="Entry photo" 
+                        className="w-full h-auto max-h-64 object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                      />
+                    </button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setImagePreviewOpen(true)}
+                        className="gap-1.5"
+                      >
+                        <ZoomIn className="w-4 h-4" />
+                        View
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleDownloadImage}
+                        disabled={imageActionPending}
+                        className="gap-1.5"
+                      >
+                        <Download className="w-4 h-4" />
+                        Download
+                      </Button>
+                    </div>
                   </div>
                 )}
 
@@ -339,6 +397,22 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
           )}
         </DialogFooter>
       </DialogContent>
+
+      {entry.photo && (
+        <Dialog open={imagePreviewOpen} onOpenChange={setImagePreviewOpen}>
+          <DialogContent className="max-w-3xl p-3">
+            <div className="rounded-lg overflow-hidden border border-border/40">
+              <img src={entry.photo} alt="Entry attachment" className="w-full h-auto max-h-[75vh] object-contain bg-black/5" />
+            </div>
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" size="sm" onClick={handleDownloadImage} disabled={imageActionPending} className="gap-1.5">
+                <Download className="w-4 h-4" />
+                Download Image
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }
