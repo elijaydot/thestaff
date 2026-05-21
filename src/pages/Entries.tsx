@@ -59,6 +59,7 @@ const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
 
 export default function EntriesPage() {
   const { entries, deleteEntry } = useGratitude();
+  const { toast } = useToast();
   
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<GratitudeCategory | null>(null);
