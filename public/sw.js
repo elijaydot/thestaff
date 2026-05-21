@@ -1,5 +1,5 @@
 // Service Worker for Push Notifications and Offline Support
-const CACHE_NAME = 'the-staff-v3';
+const CACHE_NAME = 'the-staff-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

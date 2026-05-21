@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { format, parseISO } from "date-fns";
-import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine, Quote, CheckCircle2, Circle, Share2, Download, Image as ImageIcon } from "lucide-react";
+import { Search, Filter, Calendar as CalendarIcon, List, X, BookOpen, ChevronLeft, ChevronRight, Shield, Scroll, Wine, Quote, CheckCircle2, Circle, Share2, Download, Image as ImageIcon, Volume2 } from "lucide-react";
 import { useGratitude } from "@/contexts/GratitudeContext";
 import { GratitudeCategory, GratitudeEntry } from "@/types/gratitude";
 import { Input } from "@/components/ui/input";
@@ -490,9 +490,27 @@ export default function EntriesPage() {
               <p className="text-sm font-medium text-accent">
                 {format(parseISO(entry.date), "EEEE, MMMM d, yyyy")}
               </p>
-              <p className="text-xs text-muted-foreground">
-                {format(new Date(entry.timestamp), "h:mm a")}
-              </p>
+              <div className="flex flex-col items-end gap-1">
+                <p className="text-xs text-muted-foreground">
+                  {format(new Date(entry.timestamp), "h:mm a")}
+                </p>
+                {(entry.photo || entry.audioUrl) && (
+                  <div className="flex items-center gap-1">
+                    {entry.photo && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent" title="Has image attachment">
+                        <ImageIcon className="h-3 w-3" />
+                        Image
+                      </span>
+                    )}
+                    {entry.audioUrl && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300" title="Has audio attachment">
+                        <Volume2 className="h-3 w-3" />
+                        Audio
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             <p className="text-foreground line-clamp-3 mb-3">{entry.content}</p>
@@ -592,6 +610,22 @@ export default function EntriesPage() {
           <span className="text-[10px] bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-2 py-0.5 rounded-full font-medium">
             Victory
           </span>
+        )}
+        {(entry.photo || entry.audioUrl) && (
+          <div className="flex items-center gap-1">
+            {entry.photo && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-1.5 py-0.5 text-[10px] font-medium text-accent" title="Has image attachment">
+                <ImageIcon className="h-3 w-3" />
+                Image
+              </span>
+            )}
+            {entry.audioUrl && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300" title="Has audio attachment">
+                <Volume2 className="h-3 w-3" />
+                Audio
+              </span>
+            )}
+          </div>
         )}
       </div>
 

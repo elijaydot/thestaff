@@ -380,6 +380,19 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
               {readOnly && <div />}
               <div className="flex gap-2">
                 {extraActions}
+                {entry.photo && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDownloadImage}
+                    disabled={imageActionPending}
+                    className="gap-1"
+                  >
+                    <Download className="w-4 h-4" />
+                    Download Image
+                  </Button>
+                )}
                 {!readOnly && (
                   <Button variant="outline" size="sm" onClick={startEditing} className="gap-1">
                     <Pencil className="w-4 h-4" />
