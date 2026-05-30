@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useNativeShare } from "@/hooks/useNativeShare";
 import { useToast } from "@/hooks/use-toast";
 import { saveBlobFile } from "@/lib/fileSave";
+import { platform } from "@/lib/platform";
 
 function ShareFullStoryButton({ entries }: { entries: GratitudeEntry[] }) {
   const { share } = useNativeShare();
@@ -200,7 +201,9 @@ export default function EntriesPage() {
         dialogTitle: 'Save or share entry image',
         mimeType: blob.type,
       });
-      toast({ title: 'Image ready' });
+      toast({
+        title: platform.isNative ? 'Image saved to device documents' : 'Image ready',
+      });
     } catch {
       toast({ title: 'Unable to download image', variant: 'destructive' });
     } finally {

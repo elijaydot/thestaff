@@ -20,22 +20,21 @@ function blobToBase64(blob: Blob): Promise<string> {
 export async function saveBlobFile(
   blob: Blob,
   fileName: string,
-  options?: { dialogTitle?: string; title?: string; mimeType?: string },
+  options?: { dialogTitle?: string; title?: string; mimeType?: string; preferShare?: boolean },
 ): Promise<void> {
   if (platform.isNative && platform.isPluginAvailable("Filesystem")) {
     const { Filesystem, Directory } = await import("@capacitor/filesystem");
 
-    const extension = fileName.includes(".") ? fileName.split(".").pop() : "bin";
     const safeFileName = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
     const base64 = await blobToBase64(blob);
     const writeResult = await Filesystem.writeFile({
       path: `exports/${safeFileName}`,
       data: base64,
-      directory: Directory.Cache,
+      directory: Directory.Documents,
       recursive: true,
     });
 
-    if (platform.isPluginAvailable("Share")) {
+    if (options?.preferShare && platform.isPluginAvailable("Share")) {
       const { Share } = await import("@capacitor/share");
       await Share.share({
         title: options?.title || "Export",
@@ -43,10 +42,9 @@ export async function saveBlobFile(
         files: [writeResult.uri],
         dialogTitle: options?.dialogTitle || "Save or share",
       });
-      return;
     }
 
-    throw new Error(`File saved but no share plugin available (.${extension})`);
+    return;
   }
 
   const url = URL.createObjectURL(blob);

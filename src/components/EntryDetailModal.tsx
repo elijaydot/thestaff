@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { saveBlobFile } from "@/lib/fileSave";
 import { useNativeShare } from "@/hooks/useNativeShare";
+import { platform } from "@/lib/platform";
 
 const CATEGORY_COLORS: Record<GratitudeCategory, string> = {
   'Provision': 'bg-amber-500/20 text-amber-700 dark:text-amber-400',
@@ -112,7 +113,9 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
         dialogTitle: 'Save or share voice memo',
         mimeType: blob.type,
       });
-      toast({ title: 'Voice memo ready' });
+      toast({
+        title: platform.isNative ? 'Voice memo saved to device documents' : 'Voice memo ready',
+      });
     } catch {
       toast({
         title: 'Unable to download audio',
@@ -175,7 +178,9 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
         dialogTitle: 'Save or share entry image',
         mimeType: blob.type,
       });
-      toast({ title: 'Image ready' });
+      toast({
+        title: platform.isNative ? 'Image saved to device documents' : 'Image ready',
+      });
     } catch {
       toast({
         title: 'Unable to download image',
