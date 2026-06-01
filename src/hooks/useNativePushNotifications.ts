@@ -182,16 +182,16 @@ export function useNativePushNotifications() {
       });
 
       const payload =
-        (notification?.data as Record<string, unknown> | undefined) ||
-        (notification?.extra as Record<string, unknown> | undefined) ||
+        ((notification?.data as Record<string, unknown> | undefined) ||
+          ((notification as any)?.extra as Record<string, unknown> | undefined)) ||
         null;
       void trackPushEvent('native_received', payload);
     });
 
     PushNotifications.addListener('pushNotificationActionPerformed', (notificationAction) => {
       const payload =
-        (notificationAction?.notification?.data as Record<string, unknown> | undefined) ||
-        (notificationAction?.notification?.extra as Record<string, unknown> | undefined) ||
+        ((notificationAction?.notification?.data as Record<string, unknown> | undefined) ||
+          ((notificationAction?.notification as any)?.extra as Record<string, unknown> | undefined)) ||
         null;
       void trackPushEvent('native_tap', payload);
       navigate(resolvePushTargetRoute(payload));
