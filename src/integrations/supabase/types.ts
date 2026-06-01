@@ -549,6 +549,51 @@ export type Database = {
           },
         ]
       }
+      push_notification_events: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          installation_id: string
+          notification_id: string | null
+          notification_type: string | null
+          platform: string
+          raw_payload: Json | null
+          target_id: string | null
+          target_route: string | null
+          user_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          installation_id: string
+          notification_id?: string | null
+          notification_type?: string | null
+          platform: string
+          raw_payload?: Json | null
+          target_id?: string | null
+          target_route?: string | null
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          installation_id?: string
+          notification_id?: string | null
+          notification_type?: string | null
+          platform?: string
+          raw_payload?: Json | null
+          target_id?: string | null
+          target_route?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_tokens: {
         Row: {
           app_version: string | null
