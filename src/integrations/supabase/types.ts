@@ -465,51 +465,6 @@ export type Database = {
         }
         Relationships: []
       }
-      push_notification_events: {
-        Row: {
-          campaign_id: string | null
-          created_at: string
-          event_type: string
-          id: string
-          installation_id: string
-          notification_id: string | null
-          notification_type: string | null
-          platform: string
-          raw_payload: Json | null
-          target_id: string | null
-          target_route: string | null
-          user_id: string
-        }
-        Insert: {
-          campaign_id?: string | null
-          created_at?: string
-          event_type: string
-          id?: string
-          installation_id: string
-          notification_id?: string | null
-          notification_type?: string | null
-          platform: string
-          raw_payload?: Json | null
-          target_id?: string | null
-          target_route?: string | null
-          user_id: string
-        }
-        Update: {
-          campaign_id?: string | null
-          created_at?: string
-          event_type?: string
-          id?: string
-          installation_id?: string
-          notification_id?: string | null
-          notification_type?: string | null
-          platform?: string
-          raw_payload?: Json | null
-          target_id?: string | null
-          target_route?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -536,6 +491,63 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      push_delivery_attempts: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          notification_id: string | null
+          payload: Json | null
+          platform: string
+          provider: string
+          push_token_id: string | null
+          response_code: number | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          notification_id?: string | null
+          payload?: Json | null
+          platform: string
+          provider: string
+          push_token_id?: string | null
+          response_code?: number | null
+          status: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          notification_id?: string | null
+          payload?: Json | null
+          platform?: string
+          provider?: string
+          push_token_id?: string | null
+          response_code?: number | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_delivery_attempts_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_delivery_attempts_push_token_id_fkey"
+            columns: ["push_token_id"]
+            isOneToOne: false
+            referencedRelation: "push_tokens"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       push_tokens: {
         Row: {
