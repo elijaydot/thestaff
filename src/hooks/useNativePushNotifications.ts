@@ -86,12 +86,12 @@ export function useNativePushNotifications() {
         installation_id: installationId,
         platform: platform.os,
         event_type: eventType,
-        notification_id: parsed.notificationId,
-        campaign_id: parsed.campaignId,
-        notification_type: parsed.type,
-        target_route: targetRoute,
-        target_id: parsed.targetId,
-        raw_payload: payload,
+        notification_id: parsed.notificationId ?? undefined,
+        campaign_id: parsed.campaignId ?? undefined,
+        notification_type: parsed.type ?? undefined,
+        target_route: targetRoute ?? undefined,
+        target_id: parsed.targetId ?? undefined,
+        raw_payload: (payload as any) ?? undefined,
       });
 
       if (error) {
