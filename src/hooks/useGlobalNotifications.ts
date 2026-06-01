@@ -61,6 +61,34 @@ function getNotificationTarget(item: Pick<GlobalNotification, 'source' | 'type' 
   }
 
   if (item.source === 'broadcast') {
+    if (item.type === 'challenge' || item.type === 'day_completed' || item.type === 'member_joined') {
+      return {
+        route: '/challenges',
+        id: item.meta?.roomId as string | undefined,
+      };
+    }
+
+    if (item.type === 'prayer' || item.type === 'prayer_followup') {
+      return {
+        route: '/prayers',
+        id: item.meta?.prayerId as string | undefined,
+      };
+    }
+
+    if (item.type === 'entry' || item.type === 'daily_reminder' || item.type === 'entry_update') {
+      return {
+        route: '/entries',
+        id: item.meta?.entryId as string | undefined,
+      };
+    }
+
+    if (item.type === 'achievement') {
+      return {
+        route: '/achievements',
+        id: item.meta?.achievementId as string | undefined,
+      };
+    }
+
     if (item.type === 'group_update') {
       return {
         route: '/family',
@@ -72,13 +100,6 @@ function getNotificationTarget(item: Pick<GlobalNotification, 'source' | 'type' 
       return {
         route: '/family',
         id: item.meta?.groupId as string | undefined,
-      };
-    }
-
-    if (item.type === 'entry_update') {
-      return {
-        route: '/entries',
-        id: item.meta?.entryId as string | undefined,
       };
     }
   }

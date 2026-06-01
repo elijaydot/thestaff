@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { platform } from '@/lib/platform';
 
@@ -13,6 +13,11 @@ import { platform } from '@/lib/platform';
  */
 export function useNativeApp() {
   const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+
+  useEffect(() => {
+    navigateRef.current = navigate;
+  }, [navigate]);
 
   useEffect(() => {
     if (!platform.isNative) return;
@@ -150,7 +155,7 @@ export function useNativeApp() {
               if (error) {
                 console.error('Failed to exchange OAuth code for session:', error);
               } else {
-                navigate('/');
+                navigateRef.current('/');
               }
             } else if (access_token && refresh_token) {
               const { supabase } = await import('@/integrations/supabase/client');
@@ -161,7 +166,7 @@ export function useNativeApp() {
               if (error) {
                 console.error('Failed to set Supabase session from OAuth callback:', error);
               } else {
-                navigate('/');
+                navigateRef.current('/');
               }
             } else if (errorDescription) {
               console.error('OAuth error from callback:', errorDescription);
@@ -172,7 +177,7 @@ export function useNativeApp() {
           // Generic deep link → navigate to the path inside the app
           const path = parsedUrl.pathname + parsedUrl.search + parsedUrl.hash;
           if (path) {
-            navigate(path);
+            navigateRef.current(path);
           }
         } catch {
           console.warn('Could not parse deep link URL:', url);
@@ -191,5 +196,5 @@ export function useNativeApp() {
     return () => {
       cleanups.forEach((fn) => fn());
     };
-  }, [navigate]);
+  }, []);
 }

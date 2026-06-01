@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { 
   Settings as SettingsIcon, 
   Bell, 
@@ -119,6 +119,7 @@ export default function SettingsPage() {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
   const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = useNativePushNotifications();
+  const [searchParams] = useSearchParams();
   
   const [activeSection, setActiveSection] = useState<SettingsSection>('main');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -137,6 +138,16 @@ export default function SettingsPage() {
     document.documentElement.style.setProperty('--gold-glow', accentColor);
     document.documentElement.style.setProperty('--staff-mark', accentColor);
   }, [settings.appearance.accentColor]);
+
+  useEffect(() => {
+    const section = searchParams.get('section');
+    if (!section) return;
+
+    const isValidSection = section === 'main' || SETTINGS_CATEGORIES.some((category) => category.id === section);
+    if (!isValidSection) return;
+
+    setActiveSection(section as SettingsSection);
+  }, [searchParams]);
 
   useEffect(() => {
     if (settings.notifications.enabled && permission === 'granted') {
@@ -711,7 +722,7 @@ export default function SettingsPage() {
 
         <div className="space-y-1">
           <Link 
-            to="/terms"
+            to="/terms?from=settings-about"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">
@@ -721,7 +732,7 @@ export default function SettingsPage() {
             <ChevronRight className="w-4 h-4 text-muted-foreground" />
           </Link>
           <Link 
-            to="/privacy"
+            to="/privacy?from=settings-about"
             className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors"
           >
             <span className="text-sm flex items-center gap-2">

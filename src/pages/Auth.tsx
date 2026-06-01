@@ -19,6 +19,7 @@ const authSchema = z.object({
 });
 
 const googleWebClientId = (import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID ?? "").trim();
+const googleIosClientId = (import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID ?? "").trim();
 
 function parseGoogleNativeError(error: unknown) {
   const fallback = "Something went wrong";
@@ -136,12 +137,19 @@ export default function AuthPage() {
           );
         }
 
+        const nativeClientId = platform.isIOS && googleIosClientId ? googleIosClientId : googleWebClientId;
+
+        if (!platform.isPluginAvailable("GoogleAuth")) {
+          await startNativeBrowserOAuth();
+          return;
+        }
+
         try {
           // Native (Android/iOS): use Google SDK directly and exchange ID token with Supabase.
           const { GoogleAuth } = await import("@codetrix-studio/capacitor-google-auth");
           try {
             await GoogleAuth.initialize({
-              clientId: googleWebClientId,
+              clientId: nativeClientId,
               scopes: ["profile", "email"],
               grantOfflineAccess: false,
             });
@@ -153,8 +161,11 @@ export default function AuthPage() {
           try {
             googleUser = await GoogleAuth.signIn();
           } catch (sdkError) {
+            const message = parseGoogleNativeError(sdkError).toUpperCase();
             // Fallback only when native SDK sign-in itself cannot complete.
-            console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
+            if (!message.includes("UNIMPLEMENTED")) {
+              console.warn("Native Google SDK sign-in failed; falling back to browser OAuth", sdkError);
+            }
             await startNativeBrowserOAuth();
             return;
           }

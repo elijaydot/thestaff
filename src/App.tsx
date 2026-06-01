@@ -11,6 +11,7 @@ import { SmartFeaturesConsent } from "@/components/SmartFeaturesConsent";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import { useNativeApp } from "@/hooks/useNativeApp";
+import { useNativePushNotifications } from "@/hooks/useNativePushNotifications";
 import { platform } from "@/lib/platform";
 import { SplashScreen } from "@/components/SplashScreen";
 import AuthPage from "./pages/Auth";
@@ -85,6 +86,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 // Inner component that uses router hooks
 function AppRoutesInner() {
   useNativeApp();
+  useNativePushNotifications();
 
   useEffect(() => {
     document.title = "THE SHEPHERD's STAFF - Gratitude Journal";

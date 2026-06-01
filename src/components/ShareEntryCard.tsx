@@ -200,6 +200,7 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
         title: 'Gratitude Entry',
         dialogTitle: 'Save gratitude image',
         mimeType: 'image/png',
+        preferShare: platform.isNative,
       });
       toast({ title: "Image saved! 📸" });
     } catch (error) {

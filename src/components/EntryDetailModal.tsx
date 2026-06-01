@@ -50,6 +50,23 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
   const [imageActionPending, setImageActionPending] = useState(false);
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
 
+  const toBase64 = async (blob: Blob): Promise<string> => {
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || '');
+        const base64 = result.includes(',') ? result.split(',')[1] : result;
+        if (!base64) {
+          reject(new Error('Failed to encode file'));
+          return;
+        }
+        resolve(base64);
+      };
+      reader.onerror = () => reject(reader.error || new Error('FileReader failed'));
+      reader.readAsDataURL(blob);
+    });
+  };
+
   // Initialize edit state when switching to edit mode
   const startEditing = () => {
     if (!entry) return;
@@ -112,6 +129,7 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
         title: 'Voice Memo',
         dialogTitle: 'Save or share voice memo',
         mimeType: blob.type,
+        preferShare: platform.isNative,
       });
       toast({
         title: platform.isNative ? 'Voice memo saved to device documents' : 'Voice memo ready',
@@ -131,6 +149,38 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
     if (!entry?.audioUrl) return;
     setAudioActionPending(true);
     try {
+      if (platform.isNative && platform.isPluginAvailable('Filesystem')) {
+        try {
+          const response = await fetch(entry.audioUrl);
+          if (response.ok) {
+            const blob = await response.blob();
+            const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('mpeg') ? 'mp3' : 'webm';
+            const base64 = await toBase64(blob);
+            const { Filesystem, Directory } = await import('@capacitor/filesystem');
+            const safeName = `voice-memo-${entry.date}.${ext}`.replace(/[^a-zA-Z0-9._-]/g, '-');
+            const writeResult = await Filesystem.writeFile({
+              path: `share-temp/${Date.now()}-${safeName}`,
+              data: base64,
+              directory: Directory.Cache,
+              recursive: true,
+            });
+
+            const sharedWithFile = await share({
+              title: 'Voice Memo',
+              text: `Voice memo from ${format(parseISO(entry.date), 'MMMM d, yyyy')}`,
+              files: [writeResult.uri],
+              dialogTitle: 'Share voice memo',
+            });
+
+            if (sharedWithFile) {
+              return;
+            }
+          }
+        } catch {
+          // Fall through to URL/text share fallback.
+        }
+      }
+
       let shared = false;
       try {
         const response = await fetch(entry.audioUrl);
@@ -177,6 +227,7 @@ export function EntryDetailModal({ entry, open, onOpenChange, onDelete, readOnly
         title: 'Entry Image',
         dialogTitle: 'Save or share entry image',
         mimeType: blob.type,
+        preferShare: platform.isNative,
       });
       toast({
         title: platform.isNative ? 'Image saved to device documents' : 'Image ready',

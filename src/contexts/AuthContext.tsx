@@ -3,6 +3,8 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
+const PUSH_INSTALLATION_ID_KEY = 'push_installation_id';
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -95,6 +97,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    const installationId = localStorage.getItem(PUSH_INSTALLATION_ID_KEY);
+    if (user?.id && installationId) {
+      const { error } = await supabase
+        .from('push_tokens')
+        .update({
+          is_active: false,
+          last_seen_at: new Date().toISOString(),
+        })
+        .eq('user_id', user.id)
+        .eq('installation_id', installationId);
+
+      if (error) {
+        console.error('Failed to deactivate push token on sign out:', error);
+      }
+    }
+
     await supabase.auth.signOut();
     toast({
       title: "Signed out",

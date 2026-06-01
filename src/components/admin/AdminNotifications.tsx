@@ -22,6 +22,8 @@ export function AdminNotifications() {
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [type, setType] = useState('broadcast');
+  const [targetRoute, setTargetRoute] = useState('');
+  const [targetId, setTargetId] = useState('');
   const [sending, setSending] = useState(false);
   const [history, setHistory] = useState<Notification[]>([]);
   const { toast } = useToast();
@@ -46,19 +48,42 @@ export function AdminNotifications() {
     }
 
     setSending(true);
-    const { error } = await supabase.from('notifications').insert({
-      title: title.trim(),
-      message: message.trim(),
-      type,
-      target_user_id: null, // broadcast to all
-    });
+    const { data: createdNotification, error } = await supabase
+      .from('notifications')
+      .insert({
+        title: title.trim(),
+        message: message.trim(),
+        type,
+        target_user_id: null, // broadcast to all
+        target_route: targetRoute.trim() || null,
+        target_id: targetId.trim() || null,
+      })
+      .select('id')
+      .single();
 
-    if (error) {
+    if (error || !createdNotification?.id) {
       toast({ title: 'Failed to send', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Notification sent! 🔔', description: `Broadcast "${title}" sent to all users.` });
+      let deliverySummary = 'Push dispatch queued.';
+
+      const { data: dispatchResult, error: dispatchError } = await supabase.functions.invoke('push-dispatch', {
+        body: { notificationId: createdNotification.id },
+      });
+
+      if (dispatchError) {
+        deliverySummary = 'Notification saved, but push dispatch failed.';
+      } else if (dispatchResult?.ok) {
+        deliverySummary = `Push: ${dispatchResult.sent} sent, ${dispatchResult.failed} failed, ${dispatchResult.skipped} skipped.`;
+      }
+
+      toast({
+        title: 'Notification sent! 🔔',
+        description: `Broadcast "${title}" sent to all users. ${deliverySummary}`,
+      });
       setTitle('');
       setMessage('');
+      setTargetRoute('');
+      setTargetId('');
       fetchHistory();
     }
     setSending(false);
@@ -85,6 +110,10 @@ export function AdminNotifications() {
                 <SelectItem value="announcement">📣 Announcement</SelectItem>
                 <SelectItem value="update">🔄 App Update</SelectItem>
                 <SelectItem value="encouragement">💪 Encouragement</SelectItem>
+                <SelectItem value="challenge">🔥 Challenge</SelectItem>
+                <SelectItem value="prayer">🙏 Prayer</SelectItem>
+                <SelectItem value="entry">📝 Entry</SelectItem>
+                <SelectItem value="achievement">🏆 Achievement</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -105,6 +134,24 @@ export function AdminNotifications() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={4}
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">Target Route (optional)</label>
+            <Input
+              placeholder="/entries or /challenges/room-id"
+              value={targetRoute}
+              onChange={(e) => setTargetRoute(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-1 block">Target ID (optional)</label>
+            <Input
+              placeholder="entry/challenge/prayer identifier"
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
             />
           </div>
 

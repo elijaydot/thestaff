@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.challenge-notification-email]
 verify_jwt = false
+
+[functions.push-dispatch]
+verify_jwt = false

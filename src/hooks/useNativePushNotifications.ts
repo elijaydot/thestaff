@@ -1,6 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { platform } from '@/lib/platform';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { parsePushPayload, resolvePushTargetRoute } from '@/lib/notifications/pushPayload';
 
 interface PushNotificationState {
   isSupported: boolean;
@@ -9,6 +13,21 @@ interface PushNotificationState {
 }
 
 const DAILY_REMINDER_NOTIFICATION_ID = 41001;
+const PUSH_INSTALLATION_ID_KEY = 'push_installation_id';
+
+let nativePushListenersRegistered = false;
+
+function getOrCreatePushInstallationId() {
+  const existing = localStorage.getItem(PUSH_INSTALLATION_ID_KEY);
+  if (existing) return existing;
+
+  const generated =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `push-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  localStorage.setItem(PUSH_INSTALLATION_ID_KEY, generated);
+  return generated;
+}
 
 export function getStoredReminderSettings() {
   return {
@@ -38,16 +57,163 @@ async function getLocalNotificationsModule(): Promise<any | null> {
  */
 export function useNativePushNotifications() {
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const installationId = useMemo(getOrCreatePushInstallationId, []);
+  const previousUserIdRef = useRef<string | null>(null);
+  const trackedOpenKeysRef = useRef<Set<string>>(new Set());
   const [state, setState] = useState<PushNotificationState>({
     isSupported: false,
     permission: 'default',
     token: null,
   });
 
+  const trackPushEvent = useCallback(
+    async (
+      eventType: 'native_received' | 'native_tap' | 'deep_link_open',
+      payload: Record<string, unknown> | null,
+      routeOverride?: string
+    ) => {
+      if (!user?.id) return;
+
+      const parsed = parsePushPayload(payload);
+      const fallbackRoute = routeOverride || resolvePushTargetRoute(payload);
+      const targetRoute = parsed.targetRoute || fallbackRoute;
+
+      const { error } = await supabase.from('push_notification_events').insert({
+        user_id: user.id,
+        installation_id: installationId,
+        platform: platform.os,
+        event_type: eventType,
+        notification_id: parsed.notificationId,
+        campaign_id: parsed.campaignId,
+        notification_type: parsed.type,
+        target_route: targetRoute,
+        target_id: parsed.targetId,
+        raw_payload: payload,
+      });
+
+      if (error) {
+        console.error('Failed to track push notification event:', error);
+      }
+    },
+    [installationId, user?.id]
+  );
+
+  const upsertPushToken = useCallback(
+    async (tokenValue: string) => {
+      if (!user?.id || !tokenValue) return;
+
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+      const locale = typeof navigator !== 'undefined' ? navigator.language || null : null;
+
+      const payload = {
+        user_id: user.id,
+        token: tokenValue,
+        platform: platform.os,
+        installation_id: installationId,
+        timezone,
+        locale,
+        app_version: null,
+        device_name: null,
+        device_model: null,
+        os_version: null,
+        is_active: true,
+        last_seen_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase
+        .from('push_tokens')
+        .upsert(payload, { onConflict: 'user_id,token' });
+
+      if (error) {
+        console.error('Failed to upsert push token:', error);
+      }
+    },
+    [installationId, user?.id]
+  );
+
+  const deactivateInstallationTokens = useCallback(
+    async (userId: string) => {
+      if (!userId) return;
+
+      const { error } = await supabase
+        .from('push_tokens')
+        .update({
+          is_active: false,
+          last_seen_at: new Date().toISOString(),
+        })
+        .eq('user_id', userId)
+        .eq('installation_id', installationId)
+        .eq('platform', platform.os);
+
+      if (error) {
+        console.error('Failed to deactivate push token installation:', error);
+      }
+    },
+    [installationId]
+  );
+
+  const registerNativeListeners = useCallback(async () => {
+    if (nativePushListenersRegistered) return;
+    if (!platform.isNative || !platform.isPluginAvailable('PushNotifications')) return;
+
+    const { PushNotifications } = await import('@capacitor/push-notifications');
+
+    PushNotifications.addListener('registration', (token) => {
+      setState((s) => ({
+        ...s,
+        permission: 'granted',
+        token: token.value,
+      }));
+
+      void upsertPushToken(token.value);
+    });
+
+    PushNotifications.addListener('registrationError', (error) => {
+      console.error('Push registration error:', error);
+    });
+
+    PushNotifications.addListener('pushNotificationReceived', (notification) => {
+      toast({
+        title: notification.title || 'THE STAFF',
+        description: notification.body || '',
+      });
+
+      const payload =
+        (notification?.data as Record<string, unknown> | undefined) ||
+        (notification?.extra as Record<string, unknown> | undefined) ||
+        null;
+      void trackPushEvent('native_received', payload);
+    });
+
+    PushNotifications.addListener('pushNotificationActionPerformed', (notificationAction) => {
+      const payload =
+        (notificationAction?.notification?.data as Record<string, unknown> | undefined) ||
+        (notificationAction?.notification?.extra as Record<string, unknown> | undefined) ||
+        null;
+      void trackPushEvent('native_tap', payload);
+      navigate(resolvePushTargetRoute(payload));
+    });
+
+    nativePushListenersRegistered = true;
+  }, [navigate, toast, trackPushEvent, upsertPushToken]);
+
   useEffect(() => {
     if (platform.isNative && platform.isPluginAvailable('PushNotifications')) {
       setState((s) => ({ ...s, isSupported: true }));
-      checkNativePermission();
+      void (async () => {
+        await checkNativePermission();
+        try {
+          const { PushNotifications } = await import('@capacitor/push-notifications');
+          const permission = await PushNotifications.checkPermissions();
+          if (permission.receive === 'granted') {
+            await registerNativeListeners();
+            await PushNotifications.register();
+          }
+        } catch {}
+      })();
     } else if ('Notification' in window) {
       setState((s) => ({
         ...s,
@@ -55,7 +221,41 @@ export function useNativePushNotifications() {
         permission: Notification.permission as any,
       }));
     }
-  }, []);
+  }, [registerNativeListeners]);
+
+  useEffect(() => {
+    if (state.token && user?.id) {
+      void upsertPushToken(state.token);
+    }
+  }, [state.token, upsertPushToken, user?.id]);
+
+  useEffect(() => {
+    const previousUserId = previousUserIdRef.current;
+    if (previousUserId && !user?.id) {
+      void deactivateInstallationTokens(previousUserId);
+    }
+    previousUserIdRef.current = user?.id || null;
+  }, [deactivateInstallationTokens, user?.id]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const search = new URLSearchParams(location.search);
+    if (search.get('source') !== 'push') return;
+
+    const key = `${location.pathname}?${location.search}`;
+    if (trackedOpenKeysRef.current.has(key)) return;
+    trackedOpenKeysRef.current.add(key);
+
+    const payload = {
+      type: search.get('pushType') || null,
+      targetId: search.get('targetId') || null,
+      notificationId: search.get('notificationId') || null,
+      route: `${location.pathname}${location.search}`,
+    } as Record<string, unknown>;
+
+    void trackPushEvent('deep_link_open', payload, `${location.pathname}${location.search}`);
+  }, [location.pathname, location.search, trackPushEvent, user?.id]);
 
   const checkNativePermission = async () => {
     try {
@@ -85,41 +285,8 @@ export function useNativePushNotifications() {
           return false;
         }
 
-        // Register for push
+        await registerNativeListeners();
         await PushNotifications.register();
-
-        // Listen for registration token
-        PushNotifications.addListener('registration', (token) => {
-          // Push registration token received
-          setState((s) => ({
-            ...s,
-            permission: 'granted',
-            token: token.value,
-          }));
-
-          // TODO: Store token in database for server-side push
-          // await supabase.from('push_tokens').upsert({ user_id, token: token.value, platform: platform.os });
-        });
-
-        PushNotifications.addListener('registrationError', (error) => {
-          console.error('Push registration error:', error);
-        });
-
-        // Listen for incoming notifications
-        PushNotifications.addListener('pushNotificationReceived', (notification) => {
-          // Push notification received
-          toast({
-            title: notification.title || 'THE STAFF',
-            description: notification.body || '',
-          });
-        });
-
-        // Listen for notification taps
-        PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-          // Push notification action performed
-          // Navigate to relevant page based on notification data
-          window.location.href = '/';
-        });
 
         toast({
           title: 'Notifications enabled! 🔔',
@@ -175,7 +342,7 @@ export function useNativePushNotifications() {
     } catch {
       return false;
     }
-  }, [toast]);
+  }, [registerNativeListeners, toast]);
 
   const sendTestNotification = useCallback(() => {
     const messages = [

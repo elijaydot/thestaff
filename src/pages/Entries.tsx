@@ -200,6 +200,7 @@ export default function EntriesPage() {
         title: 'Entry Image',
         dialogTitle: 'Save or share entry image',
         mimeType: blob.type,
+        preferShare: platform.isNative,
       });
       toast({
         title: platform.isNative ? 'Image saved to device documents' : 'Image ready',

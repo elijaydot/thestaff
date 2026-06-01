@@ -465,6 +465,51 @@ export type Database = {
         }
         Relationships: []
       }
+      push_notification_events: {
+        Row: {
+          campaign_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          installation_id: string
+          notification_id: string | null
+          notification_type: string | null
+          platform: string
+          raw_payload: Json | null
+          target_id: string | null
+          target_route: string | null
+          user_id: string
+        }
+        Insert: {
+          campaign_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          installation_id: string
+          notification_id?: string | null
+          notification_type?: string | null
+          platform: string
+          raw_payload?: Json | null
+          target_id?: string | null
+          target_route?: string | null
+          user_id: string
+        }
+        Update: {
+          campaign_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          installation_id?: string
+          notification_id?: string | null
+          notification_type?: string | null
+          platform?: string
+          raw_payload?: Json | null
+          target_id?: string | null
+          target_route?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -489,6 +534,60 @@ export type Database = {
           id?: string
           staff_design?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          device_model: string | null
+          device_name: string | null
+          id: string
+          installation_id: string
+          is_active: boolean
+          last_seen_at: string
+          locale: string | null
+          os_version: string | null
+          platform: string
+          timezone: string | null
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          device_model?: string | null
+          device_name?: string | null
+          id?: string
+          installation_id: string
+          is_active?: boolean
+          last_seen_at?: string
+          locale?: string | null
+          os_version?: string | null
+          platform: string
+          timezone?: string | null
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          device_model?: string | null
+          device_name?: string | null
+          id?: string
+          installation_id?: string
+          is_active?: boolean
+          last_seen_at?: string
+          locale?: string | null
+          os_version?: string | null
+          platform?: string
+          timezone?: string | null
+          token?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
