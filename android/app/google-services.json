@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "197216916299",
+    "project_id": "thestaffjournalapp",
+    "storage_bucket": "thestaffjournalapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:197216916299:android:25e16c02807e20621f0ece",
+        "android_client_info": {
+          "package_name": "com.thestaffjournal.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "197216916299-fsu9sfsqeg8q7v1bq92qgq38r77gs065.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thestaffjournal.app",
+            "certificate_hash": "e88788f82b6394d554259d8790b3b89a512178da"
+          }
+        },
+        {
+          "client_id": "197216916299-qpaok6276qgfmrtaph3m2av55n3krr6j.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCP5YHu1Jl_YkvrC0tF1q-RLzAnZWd7YfE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "197216916299-qpaok6276qgfmrtaph3m2av55n3krr6j.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
