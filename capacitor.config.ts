@@ -27,6 +27,10 @@ const config: CapacitorConfig = {
     PushNotifications: {
       presentationOptions: ['badge', 'sound', 'alert'],
     },
+    LocalNotifications: {
+      smallIcon: 'ic_launcher_round',
+      iconColor: '#488AFF',
+    },
     Keyboard: {
       resize: 'body',
       resizeOnFullScreen: true,

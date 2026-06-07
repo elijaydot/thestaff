@@ -4,15 +4,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { GratitudeEntry, GratitudeCategory, UserSettings } from '@/types/gratitude';
 import { format } from 'date-fns';
 import { DEFAULT_BIBLE_VERSION, normalizePreferredBibleVersion } from '@/lib/bibleVersions';
+import { DEFAULT_NOTIFICATION_SETTINGS, normalizeNotificationSettings } from '@/lib/reminderPreferences';
 
 // Default settings matching local storage defaults
 const DEFAULT_SETTINGS: UserSettings = {
-  notifications: {
-    enabled: false,
-    reminderTime: '09:00',
-    sabbathMode: false,
-    sabbathDays: [0],
-  },
+  notifications: DEFAULT_NOTIFICATION_SETTINGS,
   appearance: {
     theme: 'auto',
     fontSize: 'medium',
@@ -102,7 +98,9 @@ export function useCloudSync() {
     if (data) {
       const storedScripture = localSettings.scripture || DEFAULT_SETTINGS.scripture;
       const mergedSettings: UserSettings = {
-        notifications: data.notifications as UserSettings['notifications'] || DEFAULT_SETTINGS.notifications,
+        notifications: normalizeNotificationSettings(
+          (data.notifications as UserSettings['notifications']) || DEFAULT_SETTINGS.notifications
+        ),
         appearance: data.appearance as UserSettings['appearance'] || DEFAULT_SETTINGS.appearance,
         // Prefer local scripture settings since they're not in DB
         scripture: {
@@ -120,6 +118,7 @@ export function useCloudSync() {
     } else if (localSettings.scripture || localSettings.appearance) {
       // No cloud data, use local
       const merged = { ...DEFAULT_SETTINGS, ...localSettings } as UserSettings;
+      merged.notifications = normalizeNotificationSettings(localSettings.notifications);
       merged.scripture = {
         ...DEFAULT_SETTINGS.scripture,
         ...(localSettings.scripture || {}),
@@ -142,7 +141,14 @@ export function useCloudSync() {
         const localEntries = localStorage.getItem('gratitude_entries');
         const localSettings = localStorage.getItem('user_settings');
         if (localEntries) setEntries(JSON.parse(localEntries));
-        if (localSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(localSettings) });
+        if (localSettings) {
+          const parsed = JSON.parse(localSettings);
+          setSettings({
+            ...DEFAULT_SETTINGS,
+            ...parsed,
+            notifications: normalizeNotificationSettings(parsed.notifications),
+          });
+        }
       } catch (e) {
         console.error('Error loading local data:', e);
       }
@@ -289,8 +295,12 @@ export function useCloudSync() {
 
   // Update settings
   const updateSettings = useCallback(async (updates: Partial<UserSettings>) => {
+    const mergedNotifications = normalizeNotificationSettings({
+      ...settings.notifications,
+      ...updates.notifications,
+    });
     const newSettings = {
-      notifications: { ...settings.notifications, ...updates.notifications },
+      notifications: mergedNotifications,
       appearance: { ...settings.appearance, ...updates.appearance },
       scripture: { ...settings.scripture, ...updates.scripture },
       privacy: { ...settings.privacy, ...updates.privacy },

@@ -51,12 +51,36 @@ export type StaffDesign = 'classic' | 'minimalist' | 'ornate';
 
 export type BibleVersion = "ESV" | "NIV" | "KJV" | "NKJV" | "NLT" | "NASB" | "MSG" | "AMP" | "AMPC" | "TPT" | "BSB" | "ASV" | "GNT" | "NRSV" | "CSB";
 
+export type ReminderCategory =
+  | 'daily_entry'
+  | 'streaks'
+  | 'verse_of_day'
+  | 'prayer_checkin'
+  | 'challenge_community'
+  | 'weekly_insights'
+  | 'weekly_letter'
+  | 'family_milestones'
+  | 'category_deep_dive'
+  | 'monthly_reflection'
+  | 'achievement_progress'
+  | 'on_this_day'
+  | 'scripture_depth'
+  | 'group_invite';
+
+export type NotificationFrequency = 'daily' | 'every_6_hours';
+
 export interface UserSettings {
   notifications: {
     enabled: boolean;
     reminderTime: string; // HH:mm format
+    frequency: NotificationFrequency;
     sabbathMode: boolean;
     sabbathDays: number[]; // 0-6 (Sunday-Saturday)
+    quietHoursEnabled: boolean;
+    quietHoursStart: string; // HH:mm format
+    quietHoursEnd: string; // HH:mm format
+    dailyCap: number;
+    categories: Record<ReminderCategory, boolean>;
   };
   appearance: {
     theme: 'light' | 'dark' | 'auto';

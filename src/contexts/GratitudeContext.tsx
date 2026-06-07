@@ -4,15 +4,11 @@ import { parseISO, differenceInCalendarDays, startOfDay, format } from 'date-fns
 import { useCloudSync } from '@/hooks/useCloudSync';
 import { PRESET_CATEGORIES } from '@/lib/categories';
 import { DEFAULT_BIBLE_VERSION } from '@/lib/bibleVersions';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '@/lib/reminderPreferences';
 
 // Default settings
 const DEFAULT_SETTINGS: UserSettings = {
-  notifications: {
-    enabled: false,
-    reminderTime: '09:00',
-    sabbathMode: false,
-    sabbathDays: [0], // Sunday
-  },
+  notifications: DEFAULT_NOTIFICATION_SETTINGS,
   appearance: {
     theme: 'auto',
     fontSize: 'medium',

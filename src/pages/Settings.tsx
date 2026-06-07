@@ -118,7 +118,13 @@ export default function SettingsPage() {
   const { settings, updateSettings, entries, syncing } = useGratitude();
   const { user, signOut } = useAuth();
   const { toast } = useToast();
-  const { isSupported, permission, requestPermission, scheduleReminder, sendTestNotification } = useNativePushNotifications();
+  const {
+    isSupported,
+    permission,
+    scheduleReminder,
+    sendTestNotification,
+    getNotificationDiagnostics,
+  } = useNativePushNotifications();
   const [searchParams] = useSearchParams();
   
   const [activeSection, setActiveSection] = useState<SettingsSection>('main');
@@ -130,6 +136,8 @@ export default function SettingsPage() {
   const [goalAnimation, setGoalAnimation] = useState<CelebrationType>(
     (localStorage.getItem('gratitudeGoalAnimation') as CelebrationType) || 'confetti'
   );
+  const showNotificationDebugActions =
+    import.meta.env.DEV || import.meta.env.VITE_ENABLE_NOTIFICATION_DEBUG === 'true';
 
   useEffect(() => {
     const accentColor = settings.appearance.accentColor || '38 70% 50%';
@@ -150,10 +158,10 @@ export default function SettingsPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (settings.notifications.enabled && permission === 'granted') {
-      scheduleReminder(settings.notifications.reminderTime, true);
+    if (settings.notifications.enabled) {
+      scheduleReminder(settings.notifications.reminderTime, true, settings.notifications);
     }
-  }, [settings.notifications.enabled, settings.notifications.reminderTime, permission, scheduleReminder]);
+  }, [settings.notifications, scheduleReminder]);
   
   const handleExportCsv = async () => {
     setExportingCsv(true);
@@ -171,6 +179,56 @@ export default function SettingsPage() {
     } finally {
       setExportingCsv(false);
     }
+  };
+
+  const runNotificationDiagnostics = async () => {
+    const diagnostics = await getNotificationDiagnostics();
+    console.log('Notification diagnostics:', diagnostics);
+
+    const pendingText =
+      typeof diagnostics.pendingCount === 'number'
+        ? `pending: ${diagnostics.pendingCount}`
+        : 'pending: n/a';
+
+    toast({
+      title: 'Notification Diagnostics',
+      description: `${diagnostics.platform.os} | native: ${String(diagnostics.platform.isNative)} | push: ${diagnostics.permissions.pushPermission} | local: ${diagnostics.permissions.localDisplayPermission || 'n/a'} | ${pendingText}`,
+    });
+  };
+
+  const normalizeTimeValue = (rawValue: string, rawValueAsNumber?: number): string | null => {
+    if (typeof rawValueAsNumber === 'number' && Number.isFinite(rawValueAsNumber) && rawValueAsNumber >= 0) {
+      const totalMinutes = Math.floor(rawValueAsNumber / 60000);
+      const hour = Math.floor(totalMinutes / 60) % 24;
+      const minute = totalMinutes % 60;
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
+
+    if (!/^\d{2}:\d{2}$/.test(rawValue)) return null;
+    return rawValue;
+  };
+
+  const applyReminderTime = (rawValue: string, rawValueAsNumber?: number) => {
+    const nextTime = normalizeTimeValue(rawValue, rawValueAsNumber);
+    if (!nextTime) return;
+
+    const nextNotifications = {
+      ...settings.notifications,
+      reminderTime: nextTime,
+    };
+
+    updateSettings({
+      notifications: nextNotifications,
+    });
+
+    if (nextNotifications.enabled) {
+      void scheduleReminder(nextTime, true, nextNotifications);
+    }
+
+    toast({
+      title: 'Reminder time updated',
+      description: `Daily reminder set to ${nextTime}.`,
+    });
   };
   
   const handleClearData = () => {
@@ -351,16 +409,15 @@ export default function SettingsPage() {
             id="notifications"
             checked={settings.notifications.enabled}
             onCheckedChange={async (checked) => {
-              if (checked && permission !== 'granted') {
-                const granted = await requestPermission();
-                if (!granted) return;
-              }
               updateSettings({ 
                 notifications: { ...settings.notifications, enabled: checked } 
               });
 
               // Trigger immediate scheduling update so native reminders stay in sync.
-              void scheduleReminder(settings.notifications.reminderTime, checked);
+              void scheduleReminder(settings.notifications.reminderTime, checked, {
+                ...settings.notifications,
+                enabled: checked,
+              });
             }}
           />
         </div>
@@ -371,17 +428,63 @@ export default function SettingsPage() {
               <div>
                 <Label className="font-medium">Reminder Time</Label>
                 <p className="text-sm text-muted-foreground">When to send the reminder</p>
+                <p className="text-xs text-muted-foreground">Use 24-hour format (for example 21:30).</p>
               </div>
               <input
                 type="time"
                 value={settings.notifications.reminderTime}
-                onChange={(e) => 
-                  updateSettings({ 
-                    notifications: { ...settings.notifications, reminderTime: e.target.value } 
-                  })
+                onInput={(e) =>
+                  applyReminderTime(
+                    (e.target as HTMLInputElement).value,
+                    (e.target as HTMLInputElement).valueAsNumber
+                  )
+                }
+                onChange={(e) =>
+                  applyReminderTime(
+                    e.target.value,
+                    (e.target as HTMLInputElement).valueAsNumber
+                  )
+                }
+                onBlur={(e) =>
+                  applyReminderTime(
+                    e.target.value,
+                    (e.target as HTMLInputElement).valueAsNumber
+                  )
                 }
                 className="px-3 py-1.5 rounded-md border border-input bg-background text-sm"
               />
+            </div>
+
+            <div className="flex items-center justify-between pt-4 border-t border-border/30">
+              <div>
+                <Label className="font-medium">Reminder Frequency</Label>
+                <p className="text-sm text-muted-foreground">How often reminders should repeat from your set time</p>
+              </div>
+              <Select
+                value={settings.notifications.frequency}
+                onValueChange={(value: 'daily' | 'every_6_hours') => {
+                  const nextNotifications = {
+                    ...settings.notifications,
+                    frequency: value,
+                  };
+
+                  updateSettings({
+                    notifications: nextNotifications,
+                  });
+
+                  if (nextNotifications.enabled) {
+                    void scheduleReminder(nextNotifications.reminderTime, true, nextNotifications);
+                  }
+                }}
+              >
+                <SelectTrigger className="w-[190px]">
+                  <SelectValue placeholder="Select frequency" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="every_6_hours">Every 6 Hours</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             
             <div className="pt-4 border-t border-border/30 space-y-3">
@@ -424,15 +527,29 @@ export default function SettingsPage() {
               )}
             </div>
             
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={sendTestNotification}
-            >
-              <BellRing className="w-4 h-4" />
-              Send Test Notification
-            </Button>
+            {showNotificationDebugActions && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={sendTestNotification}
+                >
+                  <BellRing className="w-4 h-4" />
+                  Send Test Notification
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={runNotificationDiagnostics}
+                >
+                  <Info className="w-4 h-4" />
+                  Run Notification Diagnostics
+                </Button>
+              </>
+            )}
           </>
         )}
         
