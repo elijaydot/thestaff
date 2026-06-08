@@ -3,28 +3,44 @@
  * Safely handles environments where @capacitor/core may not initialize properly.
  */
 
-let isNative = false;
-let currentPlatform: 'ios' | 'android' | 'web' = 'web';
-let checkPlugin: (name: string) => boolean = () => false;
-
-try {
-  // Dynamic require avoided — use the global Capacitor object if available
-  // @capacitor/core sets window.Capacitor in native shells
-  if (typeof window !== 'undefined' && (window as any).Capacitor) {
-    const cap = (window as any).Capacitor;
-    isNative = cap.isNativePlatform?.() ?? false;
-    currentPlatform = (cap.getPlatform?.() ?? 'web') as 'ios' | 'android' | 'web';
-    checkPlugin = (name: string) => cap.isPluginAvailable?.(name) ?? false;
+function getCapacitor() {
+  try {
+    if (typeof window === 'undefined') return null;
+    return (window as any).Capacitor || null;
+  } catch {
+    return null;
   }
-} catch {
-  // Fallback to web defaults
+}
+
+function getPlatformName(): 'ios' | 'android' | 'web' {
+  const cap = getCapacitor();
+  if (!cap?.getPlatform) return 'web';
+  return (cap.getPlatform() || 'web') as 'ios' | 'android' | 'web';
+}
+
+function isNativePlatform(): boolean {
+  const cap = getCapacitor();
+  return Boolean(cap?.isNativePlatform?.());
 }
 
 export const platform = {
-  isNative,
-  isWeb: !isNative,
-  os: currentPlatform,
-  isIOS: currentPlatform === 'ios',
-  isAndroid: currentPlatform === 'android',
-  isPluginAvailable: checkPlugin,
+  get isNative() {
+    return isNativePlatform();
+  },
+  get isWeb() {
+    return !isNativePlatform();
+  },
+  get os() {
+    return getPlatformName();
+  },
+  get isIOS() {
+    return getPlatformName() === 'ios';
+  },
+  get isAndroid() {
+    return getPlatformName() === 'android';
+  },
+  isPluginAvailable(name: string) {
+    const cap = getCapacitor();
+    return Boolean(cap?.isPluginAvailable?.(name));
+  },
 };

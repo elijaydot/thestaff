@@ -8,7 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { useGratitude } from '@/contexts/GratitudeContext';
+import { useNativePushNotifications } from '@/hooks/useNativePushNotifications';
 import { cn } from '@/lib/utils';
+import { REMINDER_CATEGORY_LABELS, REMINDER_CATEGORY_ORDER } from '@/lib/reminderPreferences';
 
 interface SmartRemindersData {
   suggestedTime: string;
@@ -25,9 +27,22 @@ interface SmartRemindersProps {
 export function SmartReminders({ className }: SmartRemindersProps) {
   const { toast } = useToast();
   const { settings, updateSettings } = useGratitude();
+  const { scheduleReminder } = useNativePushNotifications();
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<SmartRemindersData | null>(null);
   const [customTime, setCustomTime] = useState(settings.notifications.reminderTime);
+
+  const normalizeTimeValue = (rawValue: string, rawValueAsNumber?: number): string | null => {
+    if (typeof rawValueAsNumber === 'number' && Number.isFinite(rawValueAsNumber) && rawValueAsNumber >= 0) {
+      const totalMinutes = Math.floor(rawValueAsNumber / 60000);
+      const hour = Math.floor(totalMinutes / 60) % 24;
+      const minute = totalMinutes % 60;
+      return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    }
+
+    if (!/^\d{2}:\d{2}$/.test(rawValue)) return null;
+    return rawValue;
+  };
 
   const fetchSmartSuggestion = useCallback(async () => {
     setLoading(true);
@@ -58,13 +73,18 @@ export function SmartReminders({ className }: SmartRemindersProps) {
 
   const handleApplySuggestion = () => {
     if (data?.suggestedTime) {
+      const nextNotifications = {
+        ...settings.notifications,
+        reminderTime: data.suggestedTime,
+        enabled: true,
+      };
+
       updateSettings({
-        notifications: {
-          ...settings.notifications,
-          reminderTime: data.suggestedTime,
-          enabled: true,
-        },
+        notifications: nextNotifications,
       });
+
+      void scheduleReminder(data.suggestedTime, true, nextNotifications);
+
       toast({
         title: "Reminder Updated ✨",
         description: `You'll be reminded at ${data.suggestedTime} daily.`,
@@ -73,12 +93,19 @@ export function SmartReminders({ className }: SmartRemindersProps) {
   };
 
   const handleSaveCustomTime = () => {
+    const nextNotifications = {
+      ...settings.notifications,
+      reminderTime: customTime,
+    };
+
     updateSettings({
-      notifications: {
-        ...settings.notifications,
-        reminderTime: customTime,
-      },
+      notifications: nextNotifications,
     });
+
+    if (nextNotifications.enabled) {
+      void scheduleReminder(customTime, true, nextNotifications);
+    }
+
     toast({
       title: "Reminder Time Saved",
       description: `Reminder set for ${customTime}`,
@@ -183,17 +210,146 @@ export function SmartReminders({ className }: SmartRemindersProps) {
       {/* Manual time picker */}
       <div className="space-y-3">
         <Label htmlFor="reminderTime">Or set a custom time</Label>
+        <p className="text-xs text-muted-foreground">Use 24-hour format (for example 21:30).</p>
         <div className="flex gap-2">
           <Input
             id="reminderTime"
             type="time"
             value={customTime}
-            onChange={(e) => setCustomTime(e.target.value)}
+            onInput={(e) => {
+              const normalized = normalizeTimeValue(
+                (e.target as HTMLInputElement).value,
+                (e.target as HTMLInputElement).valueAsNumber
+              );
+              if (normalized) setCustomTime(normalized);
+            }}
+            onChange={(e) => {
+              const normalized = normalizeTimeValue(
+                e.target.value,
+                (e.target as HTMLInputElement).valueAsNumber
+              );
+              if (normalized) setCustomTime(normalized);
+            }}
             className="flex-1"
           />
           <Button variant="outline" onClick={handleSaveCustomTime}>
             Save
           </Button>
+        </div>
+      </div>
+
+      <div className="space-y-3 p-4 rounded-lg bg-muted/30 border border-border/30">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-medium">Daily Reminder Cap</p>
+            <p className="text-xs text-muted-foreground">Limit how many daily nudges you receive</p>
+          </div>
+          <select
+            value={settings.notifications.dailyCap}
+            onChange={(e) => {
+              updateSettings({
+                notifications: {
+                  ...settings.notifications,
+                  dailyCap: Number(e.target.value),
+                },
+              });
+            }}
+            className="px-2 py-1 rounded-md border border-input bg-background text-sm"
+          >
+            <option value={1}>1 / day</option>
+            <option value={2}>2 / day</option>
+            <option value={3}>3 / day</option>
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-border/30">
+          <div>
+            <p className="font-medium">Quiet Hours</p>
+            <p className="text-xs text-muted-foreground">Pause reminders overnight</p>
+          </div>
+          <Switch
+            checked={settings.notifications.quietHoursEnabled}
+            onCheckedChange={(quietHoursEnabled) => {
+              updateSettings({
+                notifications: {
+                  ...settings.notifications,
+                  quietHoursEnabled,
+                },
+              });
+            }}
+          />
+        </div>
+
+        {settings.notifications.quietHoursEnabled && (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="quietStart" className="text-xs">Start</Label>
+              <Input
+                id="quietStart"
+                type="time"
+                value={settings.notifications.quietHoursStart}
+                onChange={(e) =>
+                  updateSettings({
+                    notifications: {
+                      ...settings.notifications,
+                      quietHoursStart: e.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="quietEnd" className="text-xs">End</Label>
+              <Input
+                id="quietEnd"
+                type="time"
+                value={settings.notifications.quietHoursEnd}
+                onChange={(e) =>
+                  updateSettings({
+                    notifications: {
+                      ...settings.notifications,
+                      quietHoursEnd: e.target.value,
+                    },
+                  })
+                }
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3 p-4 rounded-lg bg-muted/20 border border-border/30">
+        <div>
+          <p className="font-medium">Feature Reminder Categories</p>
+          <p className="text-xs text-muted-foreground">Choose which reminders keep you engaged through the week</p>
+        </div>
+
+        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+          {REMINDER_CATEGORY_ORDER.map((category) => {
+            const label = REMINDER_CATEGORY_LABELS[category];
+            return (
+              <div key={category} className="flex items-center justify-between gap-3 p-2 rounded-md bg-background/60 border border-border/20">
+                <div>
+                  <p className="text-sm font-medium">{label.title}</p>
+                  <p className="text-xs text-muted-foreground">{label.description}</p>
+                </div>
+                <Switch
+                  checked={settings.notifications.categories[category]}
+                  onCheckedChange={(checked) => {
+                    updateSettings({
+                      notifications: {
+                        ...settings.notifications,
+                        categories: {
+                          ...settings.notifications.categories,
+                          [category]: checked,
+                        },
+                      },
+                    });
+                  }}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
 
