@@ -2,6 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useNativePushNotifications } from "@/hooks/useNativePushNotifications";
 
+function getHourMinuteFromSchedule(schedule: any): { hour: number; minute: number } {
+  if (schedule?.on && typeof schedule.on.hour === "number" && typeof schedule.on.minute === "number") {
+    return { hour: schedule.on.hour, minute: schedule.on.minute };
+  }
+
+  const at = schedule?.at;
+  const atDate = at instanceof Date ? at : new Date(at);
+  return {
+    hour: atDate.getHours(),
+    minute: atDate.getMinutes(),
+  };
+}
+
 const {
   toastSpy,
   localCancelSpy,
@@ -115,8 +128,8 @@ describe("useNativePushNotifications", () => {
           title: "THE STAFF",
           channelId: "staff-reminders-daily",
           schedule: expect.objectContaining({
-            on: expect.any(Object),
-            repeats: true,
+            at: expect.any(Date),
+            every: "day",
           }),
         }),
       ]),
@@ -230,8 +243,7 @@ describe("useNativePushNotifications", () => {
     const dailyEntry = notifications.find((notification: { id: number }) => notification.id === 41001);
 
     expect(dailyEntry).toBeTruthy();
-    expect(dailyEntry.schedule?.on?.hour).toBe(14);
-    expect(dailyEntry.schedule?.on?.minute).toBe(45);
+    expect(getHourMinuteFromSchedule(dailyEntry.schedule)).toEqual({ hour: 14, minute: 45 });
   });
 
   it("keeps daily entry at custom time even when quiet hours are enabled", async () => {
@@ -271,8 +283,7 @@ describe("useNativePushNotifications", () => {
     const dailyEntry = notifications.find((notification: { id: number }) => notification.id === 41001);
 
     expect(dailyEntry).toBeTruthy();
-    expect(dailyEntry.schedule?.on?.hour).toBe(21);
-    expect(dailyEntry.schedule?.on?.minute).toBe(49);
+    expect(getHourMinuteFromSchedule(dailyEntry.schedule)).toEqual({ hour: 21, minute: 49 });
   });
 
   it("accepts legacy exact alarm check shape for plugin compatibility", async () => {
@@ -328,10 +339,8 @@ describe("useNativePushNotifications", () => {
 
     const slotById = new Map<number, { hour?: number; minute?: number }>();
     for (const notification of notifications) {
-      slotById.set(notification.id, {
-        hour: notification.schedule?.on?.hour,
-        minute: notification.schedule?.on?.minute,
-      });
+      const time = getHourMinuteFromSchedule(notification.schedule);
+      slotById.set(notification.id, time);
     }
 
     expect(slotById.get(41001)).toEqual({ hour: 8, minute: 30 });

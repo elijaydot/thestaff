@@ -194,6 +194,20 @@ function minutesToTime(totalMinutes: number): { hour: number; minute: number } {
   };
 }
 
+function nextDateForMinutes(totalMinutes: number): Date {
+  const { hour, minute } = minutesToTime(totalMinutes);
+  const now = new Date();
+  const next = new Date(now);
+  next.setHours(hour, minute, 0, 0);
+
+  // Guard against race at the minute boundary so the first reminder is not missed.
+  if (next.getTime() <= now.getTime() + 5000) {
+    next.setDate(next.getDate() + 1);
+  }
+
+  return next;
+}
+
 function isInQuietHours(minutesOfDay: number, start: number, end: number): boolean {
   if (start === end) return false;
   if (start < end) {
@@ -279,15 +293,14 @@ function buildReminderPlan(time: string, preferences: ReminderPreferences): Plan
     if (item.category === 'daily_entry' && preferences.frequency === 'every_6_hours') {
       DAILY_ENTRY_FREQUENCY_NOTIFICATION_IDS.forEach((notificationId, index) => {
         const slotMinutes = candidateMinutes + index * 360;
-        const { hour, minute } = minutesToTime(slotMinutes);
         reminders.push({
           id: notificationId,
           category: item.category,
           title: 'THE STAFF',
           body: chooseBody(item.category),
           schedule: {
-            on: { hour, minute },
-            repeats: true,
+            at: nextDateForMinutes(slotMinutes),
+            every: 'day',
             allowWhileIdle: true,
           },
           channelId: CHANNELS.daily,
@@ -300,15 +313,14 @@ function buildReminderPlan(time: string, preferences: ReminderPreferences): Plan
       item.category === 'daily_entry'
         ? candidateMinutes
         : adjustForQuietHours(candidateMinutes, preferences);
-    const { hour, minute } = minutesToTime(adjustedMinutes);
     reminders.push({
       id: REMINDER_NOTIFICATION_IDS[item.category],
       category: item.category,
       title: 'THE STAFF',
       body: chooseBody(item.category),
       schedule: {
-        on: { hour, minute },
-        repeats: true,
+        at: nextDateForMinutes(adjustedMinutes),
+        every: 'day',
         allowWhileIdle: true,
       },
       channelId: CHANNELS.daily,
@@ -983,6 +995,7 @@ export function useNativePushNotifications() {
       if (platform.isWeb) {
         const now = new Date();
         const reminderTime = new Date(now);
+        const [hours, minutes] = time.split(':').map(Number);
         const adjustedMinutes = adjustForQuietHours(hours * 60 + minutes, normalizedPreferences);
         const adjustedTime = minutesToTime(adjustedMinutes);
         reminderTime.setHours(adjustedTime.hour, adjustedTime.minute, 0, 0);
