@@ -7,9 +7,9 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
-import { GRATITUDE_CHALLENGES } from '@/data/challenges';
 import { useChallenges } from '@/hooks/useChallenges';
 import { useChallengeRooms, ChallengeRoom, RoomLeaderboardEntry } from '@/hooks/useChallengeRooms';
+import { useChallengeCatalog } from '@/hooks/useChallengeCatalog';
 import { CreateRoomDialog } from '@/components/challenges/CreateRoomDialog';
 import { useNativeShare } from '@/hooks/useNativeShare';
 import { ChallengeNotificationBell } from '@/components/challenges/ChallengeNotificationBell';
@@ -23,6 +23,7 @@ export default function ChallengeDetailPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { share: nativeShare } = useNativeShare();
+  const { challengeMap } = useChallengeCatalog();
   const { activeChallenges, startChallenge, completeDay } = useChallenges();
   const { myRooms, exploreRooms, createRoom, joinRoom, getLeaderboard } = useChallengeRooms();
 
@@ -30,7 +31,7 @@ export default function ChallengeDetailPage() {
   const [roomLeaderboards, setRoomLeaderboards] = useState<Record<string, RoomLeaderboardEntry[]>>({});
   const [loadingLb, setLoadingLb] = useState<string | null>(null);
 
-  const challenge = GRATITUDE_CHALLENGES.find(c => c.id === id);
+  const challenge = id ? challengeMap.get(id) : undefined;
   const userChallenge = activeChallenges.find(c => c.challengeId === id && !c.isCompleted);
   const completedInstances = activeChallenges.filter(c => c.challengeId === id && c.isCompleted);
   const isActive = !!userChallenge;

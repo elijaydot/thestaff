@@ -37,6 +37,8 @@ const FamilyPage = lazy(() => import("./pages/Family"));
 const AchievementsPage = lazy(() => import("./pages/Achievements"));
 const InsightsPage = lazy(() => import("./pages/Insights"));
 const LettersPage = lazy(() => import("./pages/Letters"));
+const BlogPage = lazy(() => import("./pages/Blog"));
+const BlogPostPage = lazy(() => import("./pages/BlogPost"));
 const ChallengesPage = lazy(() => import("./pages/Challenges"));
 const ChallengeDetailPage = lazy(() => import("./pages/ChallengeDetail"));
 const AdminPage = lazy(() => import("./pages/Admin"));
@@ -216,6 +218,28 @@ function AppRoutesInner() {
             <AppLayout>
               <Suspense fallback={<PageLoadingFallback />}>
                 <LettersPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/blog" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <BlogPage />
+              </Suspense>
+            </AppLayout>
+          </GratitudeProvider>
+        </ProtectedRoute>
+      } />
+      <Route path="/blog/:slug" element={
+        <ProtectedRoute>
+          <GratitudeProvider>
+            <AppLayout>
+              <Suspense fallback={<PageLoadingFallback />}>
+                <BlogPostPage />
               </Suspense>
             </AppLayout>
           </GratitudeProvider>

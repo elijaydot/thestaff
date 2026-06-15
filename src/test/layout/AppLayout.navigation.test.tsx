@@ -45,4 +45,17 @@ describe("AppLayout navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: /more/i }));
     expect(screen.getAllByRole("link", { name: /entries/i }).length).toBeGreaterThan(0);
   });
+
+  it("keeps Blog accessible from More menu", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <AppLayout>
+          <div>content</div>
+        </AppLayout>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /more/i }));
+    expect(screen.getAllByRole("link", { name: /blog/i }).length).toBeGreaterThan(0);
+  });
 });

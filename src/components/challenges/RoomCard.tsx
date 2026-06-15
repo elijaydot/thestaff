@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Users, Crown, Copy, Share2, LogOut, Trash2, Trophy, Globe, Lock } from 'lucide-react';
-import { GRATITUDE_CHALLENGES } from '@/data/challenges';
+import { GRATITUDE_CHALLENGES, GratitudeChallenge } from '@/data/challenges';
 import { ChallengeRoom, RoomLeaderboardEntry } from '@/hooks/useChallengeRooms';
 import { useWebShare } from '@/hooks/useWebShare';
 import { useToast } from '@/hooks/use-toast';
@@ -23,14 +23,15 @@ import {
 
 interface Props {
   room: ChallengeRoom;
+  challenge?: GratitudeChallenge;
   onJoin?: () => void;
   onLeave?: () => void;
   onDelete?: () => void;
   getLeaderboard?: (roomId: string) => Promise<RoomLeaderboardEntry[]>;
 }
 
-export function RoomCard({ room, onJoin, onLeave, onDelete, getLeaderboard }: Props) {
-  const challenge = GRATITUDE_CHALLENGES.find(c => c.id === room.challengeId);
+export function RoomCard({ room, challenge: challengeFromProps, onJoin, onLeave, onDelete, getLeaderboard }: Props) {
+  const challenge = challengeFromProps ?? GRATITUDE_CHALLENGES.find(c => c.id === room.challengeId);
   const { share } = useWebShare();
   const { toast } = useToast();
   const [leaderboard, setLeaderboard] = useState<RoomLeaderboardEntry[] | null>(null);
@@ -67,7 +68,16 @@ export function RoomCard({ room, onJoin, onLeave, onDelete, getLeaderboard }: Pr
     setShowLb(true);
   };
 
-  if (!challenge) return null;
+  if (!challenge) {
+    return (
+      <Card>
+        <CardContent className="p-4">
+          <p className="text-sm font-medium">{room.name}</p>
+          <p className="text-xs text-muted-foreground">Challenge metadata is unavailable.</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className={cn(

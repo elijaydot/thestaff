@@ -1,12 +1,13 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Trophy, Play, Flame, Calendar, Search, ChevronLeft, ChevronRight, Users, Link2, LayoutGrid, List, AlignJustify } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { GRATITUDE_CHALLENGES, GratitudeChallenge } from '@/data/challenges';
+import { GratitudeChallenge } from '@/data/challenges';
 import { useChallenges } from '@/hooks/useChallenges';
 import { useChallengeRooms } from '@/hooks/useChallengeRooms';
+import { useChallengeCatalog } from '@/hooks/useChallengeCatalog';
 import { ChallengeCard } from '@/components/challenges/ChallengeCard';
 import { CreateRoomDialog } from '@/components/challenges/CreateRoomDialog';
 import { JoinByCodeDialog } from '@/components/challenges/JoinByCodeDialog';
@@ -67,6 +68,7 @@ function Pagination({ currentPage, totalItems, onPageChange }: { currentPage: nu
 
 export default function ChallengesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { challenges: challengeCatalog, challengeMap, loading: catalogLoading } = useChallengeCatalog();
   const { activeChallenges, loading, startChallenge, completeDay } = useChallenges();
   const {
     myRooms, exploreRooms, loading: roomsLoading,
@@ -99,33 +101,35 @@ export default function ChallengesPage() {
   const activeOnes = activeChallenges.filter(c => !c.isCompleted);
   const completedOnes = activeChallenges.filter(c => c.isCompleted);
 
-  const matchesSearch = (text: string) => text.toLowerCase().includes(searchQuery.toLowerCase());
+  const matchesSearch = useCallback((text: string) => {
+    return text.toLowerCase().includes(searchQuery.toLowerCase());
+  }, [searchQuery]);
 
   const filteredActive = useMemo(() => {
     return activeOnes.filter(uc => {
-      const c = GRATITUDE_CHALLENGES.find(ch => ch.id === uc.challengeId);
+      const c = challengeMap.get(uc.challengeId);
       return c && (matchesSearch(c.title) || matchesSearch(c.description));
     });
-  }, [activeOnes, searchQuery]);
+  }, [activeOnes, challengeMap, matchesSearch]);
 
   const filteredBrowse = useMemo(() => {
-    return GRATITUDE_CHALLENGES.filter(c => matchesSearch(c.title) || matchesSearch(c.description) || matchesSearch(c.theme));
-  }, [searchQuery]);
+    return challengeCatalog.filter(c => matchesSearch(c.title) || matchesSearch(c.description) || matchesSearch(c.theme));
+  }, [challengeCatalog, matchesSearch]);
 
   const filteredCompleted = useMemo(() => {
     return completedOnes.filter(uc => {
-      const c = GRATITUDE_CHALLENGES.find(ch => ch.id === uc.challengeId);
+      const c = challengeMap.get(uc.challengeId);
       return c && (matchesSearch(c.title) || matchesSearch(c.description));
     });
-  }, [completedOnes, searchQuery]);
+  }, [completedOnes, challengeMap, matchesSearch]);
 
   const filteredMyRooms = useMemo(() => {
-    return myRooms.filter(r => matchesSearch(r.name) || matchesSearch(GRATITUDE_CHALLENGES.find(c => c.id === r.challengeId)?.title || ''));
-  }, [myRooms, searchQuery]);
+    return myRooms.filter(r => matchesSearch(r.name) || matchesSearch(challengeMap.get(r.challengeId)?.title || ''));
+  }, [challengeMap, matchesSearch, myRooms]);
 
   const filteredExploreRooms = useMemo(() => {
-    return exploreRooms.filter(r => matchesSearch(r.name) || matchesSearch(GRATITUDE_CHALLENGES.find(c => c.id === r.challengeId)?.title || ''));
-  }, [exploreRooms, searchQuery]);
+    return exploreRooms.filter(r => matchesSearch(r.name) || matchesSearch(challengeMap.get(r.challengeId)?.title || ''));
+  }, [challengeMap, exploreRooms, matchesSearch]);
 
   const paginate = <T,>(data: T[]) => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -194,7 +198,11 @@ export default function ChallengesPage() {
 
           {/* Active Solo Challenges */}
           <TabsContent value="active">
-            {filteredActive.length === 0 ? (
+            {catalogLoading ? (
+              <div className="text-center py-12 space-y-3">
+                <p className="text-muted-foreground">Loading challenges...</p>
+              </div>
+            ) : filteredActive.length === 0 ? (
               <div className="text-center py-12 space-y-3">
                 <Flame className="w-12 h-12 mx-auto text-muted-foreground/40" />
                 <p className="text-muted-foreground">{searchQuery ? "No matching active challenges." : "No active challenges. Browse and start one!"}</p>
@@ -202,7 +210,7 @@ export default function ChallengesPage() {
             ) : (
               <div className={containerClass}>
                 {paginate(filteredActive).map(uc => {
-                  const challenge = GRATITUDE_CHALLENGES.find(c => c.id === uc.challengeId);
+                  const challenge = challengeMap.get(uc.challengeId);
                   if (!challenge) return null;
                   return (
                     <ChallengeCard
@@ -257,6 +265,7 @@ export default function ChallengesPage() {
                   <RoomCard
                     key={room.id}
                     room={room}
+                    challenge={challengeMap.get(room.challengeId)}
                     onLeave={() => leaveRoom(room.id)}
                     onDelete={() => deleteRoom(room.id)}
                     getLeaderboard={getLeaderboard}
@@ -277,7 +286,12 @@ export default function ChallengesPage() {
             ) : (
               <div className="space-y-4">
                 {paginate(filteredExploreRooms).map(room => (
-                  <RoomCard key={room.id} room={room} onJoin={() => joinRoom(room.id, room.challengeId)} />
+                  <RoomCard
+                    key={room.id}
+                    room={room}
+                    challenge={challengeMap.get(room.challengeId)}
+                    onJoin={() => joinRoom(room.id, room.challengeId)}
+                  />
                 ))}
               </div>
             )}
@@ -294,7 +308,7 @@ export default function ChallengesPage() {
             ) : (
               <div className={containerClass}>
                 {paginate(filteredCompleted).map(uc => {
-                  const challenge = GRATITUDE_CHALLENGES.find(c => c.id === uc.challengeId);
+                  const challenge = challengeMap.get(uc.challengeId);
                   if (!challenge) return null;
                   return (
                     <ChallengeCard

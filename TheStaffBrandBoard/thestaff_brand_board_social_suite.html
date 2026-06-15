@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TheStaff - Brand Manager & Social Media Suite</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- html2canvas for High Quality Exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- JSZip for campaign pack exports -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            walnut: '#3B2F2F',
+                            gold: '#C8A96A',
+                            cream: '#F7F3ED',
+                            forest: '#2F5D50',
+                            charcoal: '#1E1E1E',
+                            beige: '#E8DED2',
+                            heartGold: '#E6C15C'
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        baskerville: ['"Libre Baskerville"', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --logo-main: '../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png';
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c8c8c8;
+            border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+        /* Grid background pattern for work board */
+        .work-grid {
+            background-color: #fcfbf9;
+            background-image: radial-gradient(#e5e2db 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .device-shell {
+            transition: transform 260ms ease, box-shadow 260ms ease;
+            transform-origin: center center;
+            transform-style: preserve-3d;
+            --frame-raise: 0px;
+            --frame-roll: 0deg;
+            --frame-pitch: 0deg;
+            --frame-yaw: 0deg;
+            transform: translateY(var(--frame-raise)) rotateX(var(--frame-pitch)) rotateY(var(--frame-yaw)) rotateZ(var(--frame-roll));
+        }
+        .device-shell.layout-full {
+            width: 260px;
+            height: 470px;
+            --frame-raise: 0px;
+        }
+        .device-shell.layout-hero {
+            width: 404px;
+            height: 740px;
+            --frame-raise: 42%;
+        }
+        .device-shell.device-ios {
+            border-color: #121b2f;
+            border-radius: 38px;
+        }
+        .device-shell.device-android-punch,
+        .device-shell.device-android-dual {
+            border-color: #1e1e1f;
+            border-radius: 32px;
+        }
+        .device-shell.layout-full.device-android-punch,
+        .device-shell.layout-full.device-android-dual {
+            width: 272px;
+            height: 470px;
+        }
+        .device-shell.layout-hero.device-android-punch,
+        .device-shell.layout-hero.device-android-dual {
+            width: 420px;
+            height: 740px;
+        }
+        #device-container {
+            min-height: 288px;
+        }
+        .logo-ring {
+            background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.62), rgba(247, 243, 237, 0.12));
+            box-shadow: 0 8px 24px rgba(61, 43, 34, 0.18);
+        }
+        .screen-image-fit-cover {
+            object-fit: cover;
+        }
+        .screen-image-fit-contain {
+            object-fit: contain;
+            background: linear-gradient(135deg, #f8f5ef, #efe8da);
+        }
+        .safe-zone {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+        }
+        .safe-zone .line {
+            position: absolute;
+            border: 1px dashed rgba(59, 47, 47, 0.38);
+            border-radius: 8px;
+        }
+        .safe-zone .label {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            font-size: 9px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: rgba(59, 47, 47, 0.85);
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(200, 169, 106, 0.35);
+            border-radius: 999px;
+            padding: 3px 8px;
+        }
+        .motion-preview {
+            animation: phoneFloat 2800ms ease-in-out infinite;
+        }
+        .feature-strip-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-weight: 700;
+            color: rgba(59, 47, 47, 0.72);
+            margin-top: 10px;
+            margin-bottom: 6px;
+        }
+        .feature-strip-basic {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+        .feature-strip-rich {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            max-width: 370px;
+            margin: 0 auto;
+        }
+        .feature-chip-basic {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid #D9D2C3;
+            background: rgba(255, 255, 255, 0.82);
+            color: #3B2F2F;
+            box-shadow: 0 4px 10px rgba(31, 25, 21, 0.05);
+        }
+        .feature-chip-rich {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 700;
+            line-height: 1.2;
+            padding: 6px 8px;
+            border-radius: 11px;
+            border: 1px solid rgba(200, 169, 106, 0.45);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(248, 242, 230, 0.92));
+            color: #3B2F2F;
+            box-shadow: 0 8px 18px rgba(31, 25, 21, 0.10);
+        }
+        #canvas-layout.unveiling-layout {
+            display: grid;
+            grid-template-columns: 0.95fr 1.05fr;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+            margin-bottom: 10px;
+        }
+        #heading-group.unveiling-heading {
+            text-align: left;
+            margin-bottom: 0;
+        }
+        #heading-group.unveiling-heading #canvas-subtitle {
+            margin-left: 0;
+            margin-right: 0;
+            max-width: 100%;
+        }
+        #device-container.unveiling-device {
+            justify-content: flex-end;
+        }
+        #post-logo-spotlight {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(200, 169, 106, 0.35);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(247, 243, 237, 0.72));
+            box-shadow: 0 8px 16px rgba(31, 25, 21, 0.08);
+        }
+        #post-logo-spotlight img {
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+        }
+        .feature-strip-unveiling {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            max-width: 250px;
+            margin-left: 0;
+            margin-right: auto;
+        }
+        .feature-chip-unveiling {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+            line-height: 1.2;
+            padding: 6px 8px;
+            border-radius: 10px;
+            border: 1px solid rgba(200, 169, 106, 0.45);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.90), rgba(248, 242, 230, 0.92));
+            color: #3B2F2F;
+            box-shadow: 0 8px 14px rgba(31, 25, 21, 0.08);
+        }
+        .panel-tab.active {
+            background: #3B2F2F;
+            color: #F7F3ED;
+            border-color: #3B2F2F;
+        }
+        @keyframes phoneFloat {
+            0% { transform: translateY(var(--frame-raise)) rotateX(var(--frame-pitch)) rotateY(var(--frame-yaw)) rotateZ(var(--frame-roll)); }
+            50% { transform: translateY(calc(var(--frame-raise) - 8px)) rotateX(calc(var(--frame-pitch) + 2deg)) rotateY(calc(var(--frame-yaw) + 1deg)) rotateZ(var(--frame-roll)); }
+            100% { transform: translateY(var(--frame-raise)) rotateX(var(--frame-pitch)) rotateY(var(--frame-yaw)) rotateZ(var(--frame-roll)); }
+        }
+    </style>
+</head>
+<body class="bg-[#FAF9F5] text-brand-charcoal font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Premium Navigation Bar -->
+    <header class="bg-white border-b border-[#EAE6DD] px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 bg-brand-walnut rounded-xl flex items-center justify-center p-0.5 shadow-md overflow-hidden relative border border-[#EAE6DD]">
+                <!-- Primary Uploaded Brand Logo Icon -->
+                <img src="../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" alt="TheStaff logo" 
+                     onerror="this.style.display='none'; document.getElementById('header-fallback-svg').classList.remove('hidden')" 
+                     class="w-full h-full object-cover rounded-lg">
+                <!-- Inline Fallback SVG in case path resolver is sandbox isolated -->
+                <svg id="header-fallback-svg" class="hidden w-6 h-6 text-brand-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6a4 4 0 0 0-8 0v14M10 9h3M10 13h4M10 17h2" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-brand-walnut tracking-tight flex items-center">
+                    TheStaff <span class="ml-2 text-xs bg-[#EFECE6] text-brand-forest px-2 py-0.5 rounded-full uppercase font-semibold">Brand Suite</span>
+                </h1>
+                <p class="text-xs text-gray-500">Senior Creative & Brand Design Manager Control Center</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span class="text-xs text-gray-400 font-medium">Identity Status: <span class="text-green-600 font-semibold">Consistent</span></span>
+            <div class="h-4 w-px bg-gray-200"></div>
+            <button onclick="resetDefault()" class="text-xs text-brand-walnut hover:underline font-medium flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Workspace
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Left Side: Interactive Controls / Customizers -->
+        <section class="w-full lg:w-96 bg-white border-r border-[#EAE6DD] flex flex-col overflow-y-auto custom-scrollbar p-3 space-y-3">
+            <div class="flex items-center justify-between border border-[#EAE6DD] rounded-xl bg-[#FAF9F5] px-3 py-2">
+                <span class="text-[10px] uppercase tracking-widest font-bold text-[#9A9080]">Section View</span>
+                <div class="flex items-center gap-2">
+                    <button id="left-expand-all" onclick="setLeftPanelSections(true)" class="text-[11px] px-2 py-1 rounded border border-[#D9D2C3] hover:bg-white font-semibold text-brand-walnut">Expand All</button>
+                    <button id="left-collapse-all" onclick="setLeftPanelSections(false)" class="text-[11px] px-2 py-1 rounded border border-[#D9D2C3] hover:bg-white font-semibold text-brand-walnut">Collapse All</button>
+                </div>
+            </div>
+
+            <!-- Brand Icon Inspector & Palette -->
+            <details class="left-panel-group border border-[#EAE6DD] rounded-xl overflow-hidden bg-[#FDFDFB]" open>
+                <summary class="px-4 py-3 text-xs uppercase font-bold tracking-wider text-[#A19A8D] cursor-pointer select-none">Brand Identity & Palette</summary>
+                <div class="px-4 pb-4 pt-1">
+                    <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D] mb-3">Official App Icon & Extraction</h2>
+                    <div class="flex items-center space-x-4 mb-4">
+                        <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-md border border-[#EAE6DD] bg-[#FAF9F5] p-0.5">
+                            <img src="../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" alt="TheStaff Icon" class="w-full h-full object-cover rounded-xl">
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-xs font-bold text-brand-walnut">Shepherd's Staff & Golden Heart</h3>
+                            <p class="text-[10px] text-gray-500">Premium Woodcut Symbolism</p>
+                            <span class="inline-block mt-1 text-[9px] bg-amber-50 text-amber-800 border border-amber-200 font-semibold px-1.5 py-0.5 rounded">Core Asset Loaded</span>
+                        </div>
+                    </div>
+
+                    <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D] mb-2.5">Extracted Brand Palette</h2>
+                    <div class="grid grid-cols-5 gap-2">
+                        <div class="group relative flex flex-col items-center">
+                            <button onclick="copyToClipboard('#F7F3ED')" class="w-8 h-8 bg-brand-cream rounded-lg border border-gray-200 shadow-sm transition hover:scale-105 active:scale-95" title="Cream"></button>
+                            <span class="text-[8px] text-gray-500 mt-1 font-mono">#F7F3ED</span>
+                        </div>
+                        <div class="group relative flex flex-col items-center">
+                            <button onclick="copyToClipboard('#3B2F2F')" class="w-8 h-8 bg-brand-walnut rounded-lg shadow-sm transition hover:scale-105 active:scale-95" title="Walnut Wood"></button>
+                            <span class="text-[8px] text-gray-500 mt-1 font-mono">#3B2F2F</span>
+                        </div>
+                        <div class="group relative flex flex-col items-center">
+                            <button onclick="copyToClipboard('#C8A96A')" class="w-8 h-8 bg-brand-gold rounded-lg shadow-sm transition hover:scale-105 active:scale-95" title="Soft Gold"></button>
+                            <span class="text-[8px] text-gray-500 mt-1 font-mono">#C8A96A</span>
+                        </div>
+                        <div class="group relative flex flex-col items-center">
+                            <button onclick="copyToClipboard('#E6C15C')" class="w-8 h-8 bg-brand-heartGold rounded-lg shadow-sm transition hover:scale-105 active:scale-95" title="Heart Gold"></button>
+                            <span class="text-[8px] text-gray-500 mt-1 font-mono">#E6C15C</span>
+                        </div>
+                        <div class="group relative flex flex-col items-center">
+                            <button onclick="copyToClipboard('#2F5D50')" class="w-8 h-8 bg-brand-forest rounded-lg shadow-sm transition hover:scale-105 active:scale-95" title="Forest Green"></button>
+                            <span class="text-[8px] text-gray-500 mt-1 font-mono">#2F5D50</span>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Post Selector Cards -->
+            <details class="left-panel-group border border-[#EAE6DD] rounded-xl overflow-hidden bg-white" open>
+                <summary class="px-4 py-3 text-xs uppercase font-bold tracking-wider text-[#A19A8D] cursor-pointer select-none">Campaign Library</summary>
+                <div class="px-4 pb-4 pt-1 min-h-0">
+                    <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D] mb-3">Social Media Campaign Posts</h2>
+                    <div class="mb-2">
+                        <input
+                            id="post-search-input"
+                            type="text"
+                            oninput="handlePostSearchInput()"
+                            placeholder="Search by post #, hook, feature, theme..."
+                            class="w-full p-2 text-xs border border-[#EAE6DD] rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none"
+                        >
+                    </div>
+                    <div class="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1" id="post-list-container">
+                        <!-- Javascript renders selection state here -->
+                    </div>
+                </div>
+            </details>
+
+            <!-- Content Live Customizer Panel -->
+            <details class="left-panel-group border border-[#EAE6DD] rounded-xl overflow-hidden bg-white" open>
+                <summary class="px-4 py-3 text-xs uppercase font-bold tracking-wider text-[#A19A8D] cursor-pointer select-none">Creative Customization</summary>
+                <div class="px-4 pb-4 pt-1 space-y-4">
+                    <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D]">Creative Customization</h2>
+                
+                <!-- Hook input -->
+                <div>
+                    <label class="block text-xs font-semibold text-brand-walnut mb-1">On-Image Hook (Heading)</label>
+                    <textarea id="edit-hook" oninput="updateActivePost()" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none font-serif" rows="2"></textarea>
+                    <p class="text-[10px] text-gray-400 mt-0.5">Use 3–8 words. Italicize in canvas using *text* triggers.</p>
+                </div>
+
+                <!-- Secondary text -->
+                <div>
+                    <label class="block text-xs font-semibold text-brand-walnut mb-1">Supporting Text (Under Headline)</label>
+                    <input id="edit-sub" type="text" oninput="updateActivePost()" class="w-full p-2.5 text-sm border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                </div>
+
+                <!-- Interactive Elements Styling -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-walnut mb-1">Canvas Theme</label>
+                        <select id="edit-theme" onchange="updatePostTheme()" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="cream">Pure Cream (#F7F3ED)</option>
+                            <option value="walnut">Deep Walnut (#3B2F2F)</option>
+                            <option value="forest">Forest Green (#2F5D50)</option>
+                            <option value="beige">Soft Beige (#E8DED2)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-walnut mb-1">Device Content Preset</label>
+                        <select id="edit-screen-preset" onchange="updateScreenPreset()" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="welcome">Welcome Grid / Journal</option>
+                            <option value="communion">Communion Mode</option>
+                            <option value="giant">Face Your Giant Room</option>
+                            <option value="insights">Weekly Streak Insights</option>
+                            <option value="groups">Family Devotional Circles</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Custom Graphic Upload Simulation -->
+                <div>
+                    <label class="block text-xs font-semibold text-brand-walnut mb-1">Drop Custom App Screenshot</label>
+                    <div class="relative border-2 border-dashed border-[#EAE6DD] hover:border-brand-gold rounded-lg p-4 transition text-center cursor-pointer">
+                        <input id="image-upload" type="file" accept="image/*" onchange="handleImageUpload(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                        <div class="flex flex-col items-center justify-center space-y-1">
+                            <i data-lucide="image" class="w-6 h-6 text-gray-400"></i>
+                            <span class="text-xs font-medium text-gray-500">Click to upload .PNG or .JPG</span>
+                            <span class="text-[9px] text-gray-400">Replaces current mockup screen</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-walnut mb-1">Phone Frame Mode</label>
+                        <select id="edit-frame-mode" onchange="updateFrameMode()" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="straight">Straight Frame</option>
+                            <option value="tilted">Tilted Frame</option>
+                            <option value="three-d">3D Frame</option>
+                        </select>
+                        <p class="text-[10px] text-gray-400 mt-1">Choose 3D Frame to reveal Roll, Pitch, and Yaw controls.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-walnut mb-1">Phone Layout</label>
+                        <select id="edit-frame-layout" onchange="updateFrameLayout()" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="hero">Hero Bottom Crop</option>
+                            <option value="full">Full Device</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-walnut mb-1">Device Frame Type</label>
+                        <select id="edit-frame-device" onchange="updateFrameDevice()" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="ios">iOS (Dynamic Notch)</option>
+                            <option value="android-punch">Android (Punch-Hole)</option>
+                            <option value="android-dual">Android (Dual Camera Bar)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-semibold text-brand-walnut">Roll / Tilt (Z)</label>
+                            <span id="roll-angle-value" class="text-[10px] font-semibold text-brand-forest">0deg</span>
+                        </div>
+                        <div class="grid grid-cols-[1fr_72px] gap-2 items-center">
+                            <input id="edit-roll-angle" type="range" min="-180" max="180" step="1" value="0" oninput="updateAxisControl('roll', 'slider')" class="w-full accent-[#3B2F2F]">
+                            <input id="edit-roll-input" type="number" min="-180" max="180" step="1" value="0" oninput="updateAxisControl('roll', 'input')" class="w-full p-1.5 text-xs border border-gray-300 rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div id="three-d-controls" class="hidden space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-brand-walnut">Pitch (X)</label>
+                                <span id="pitch-angle-value" class="text-[10px] font-semibold text-brand-forest">0deg</span>
+                            </div>
+                            <div class="grid grid-cols-[1fr_72px] gap-2 items-center">
+                                <input id="edit-pitch-angle" type="range" min="-180" max="180" step="1" value="0" oninput="updateAxisControl('pitch', 'slider')" class="w-full accent-[#2F5D50]">
+                                <input id="edit-pitch-input" type="number" min="-180" max="180" step="1" value="0" oninput="updateAxisControl('pitch', 'input')" class="w-full p-1.5 text-xs border border-gray-300 rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-brand-walnut">Yaw (Y)</label>
+                                <span id="yaw-angle-value" class="text-[10px] font-semibold text-brand-forest">0deg</span>
+                            </div>
+                            <div class="grid grid-cols-[1fr_72px] gap-2 items-center">
+                                <input id="edit-yaw-angle" type="range" min="-180" max="180" step="1" value="0" oninput="updateAxisControl('yaw', 'slider')" class="w-full accent-[#C8A96A]">
+                                <input id="edit-yaw-input" type="number" min="-180" max="180" step="1" value="0" oninput="updateAxisControl('yaw', 'input')" class="w-full p-1.5 text-xs border border-gray-300 rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-walnut mb-1">Screenshot Fit</label>
+                        <select id="edit-image-fit" onchange="updateImageFit()" class="w-full p-2.5 text-xs bg-white border border-gray-300 rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="cover">Fill Screen</option>
+                            <option value="contain">Fit Entire Screenshot</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Custom Notification Center inside panel -->
+            <div id="toast-notif" class="hidden p-3 bg-brand-forest text-white rounded-lg text-xs font-medium flex items-center justify-between shadow-sm">
+                <span id="toast-message">Value copied!</span>
+                <i data-lucide="check" class="w-4 h-4"></i>
+            </div>
+        </section>
+
+        <!-- Center: Core Live Work Board -->
+        <section class="flex-1 work-grid flex flex-col items-center justify-center p-4 lg:p-8 relative overflow-y-auto">
+            <!-- Active Canvas Board (Instagram 1080x1080 Aspect Ratio Container) -->
+            <div class="relative shadow-2xl rounded-2xl overflow-hidden aspect-square w-full max-w-[500px] transition-all duration-300 transform" id="export-root">
+                
+                <!-- Inner design canvas wrapper with brand spacing constraints -->
+                <div id="canvas-inner" class="w-full h-full p-8 flex flex-col justify-between relative transition-colors duration-300 bg-brand-cream text-brand-walnut">
+                    
+                    <!-- Top Minimal Accent: Logo & Name -->
+                    <div class="flex items-center justify-between w-full relative z-10">
+                        <div class="flex items-center space-x-2">
+                            <!-- Logo representation using ACTUAL uploaded icon asset -->
+                            <div id="brand-mini-logo" class="w-8 h-8 logo-ring bg-brand-walnut text-brand-gold rounded-xl flex items-center justify-center shadow-sm overflow-hidden p-0.5 border border-[#EAE6DD]/20">
+                                <img src="../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" alt="TheStaff logo" 
+                                     onerror="this.style.display='none'; document.getElementById('canvas-fallback-svg').classList.remove('hidden')" 
+                                     class="w-full h-full object-cover rounded-lg">
+                                <svg id="canvas-fallback-svg" class="hidden w-4 h-4 text-brand-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 6a4 4 0 0 0-8 0v14" />
+                                </svg>
+                            </div>
+                            <span id="brand-mini-text" class="text-xs font-bold tracking-wider uppercase text-brand-walnut/80">TheStaff</span>
+                        </div>
+                        <div class="text-[9px] uppercase tracking-widest font-bold text-[#9A9080]" id="canvas-badge">Gratitude Tracker</div>
+                    </div>
+
+                    <!-- Ambient Glow Effect inside design canvas -->
+                    <div id="canvas-glow" class="absolute inset-0 bg-radial-glow opacity-30 pointer-events-none transition-all duration-500" style="background: radial-gradient(circle, rgba(200,169,106,0.18) 0%, rgba(247,243,237,0) 70%);"></div>
+
+                    <div id="safe-zone-overlay" class="safe-zone hidden">
+                        <div id="safe-zone-main" class="line"></div>
+                        <div id="safe-zone-secondary" class="line"></div>
+                        <div id="safe-zone-label" class="label">Safe Zone</div>
+                    </div>
+
+                    <!-- Layout Structure Container -->
+                    <div class="flex-1 flex flex-col justify-center my-6 relative z-10" id="canvas-layout">
+                        <!-- Headings Block -->
+                        <div class="text-center mb-6" id="heading-group">
+                            <h3 id="canvas-hook" class="font-serif text-2xl lg:text-3xl font-medium tracking-tight leading-snug">
+                                Remember His <span class="italic text-brand-gold font-normal">Faithfulness</span> Daily.
+                            </h3>
+                            <p id="canvas-subtitle" class="text-xs mt-1.5 text-gray-500 max-w-sm mx-auto font-sans">
+                                A premium space for gratitude journaling + prayer tracking.
+                            </p>
+                            <div id="post-feature-strip-title" class="feature-strip-title hidden">Core Features</div>
+                            <div id="post-feature-strip" class="hidden mt-1"></div>
+                            <div id="post-logo-spotlight" class="hidden">
+                                <img src="../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png" alt="TheStaff Logo Spotlight">
+                                <div class="text-[10px] font-semibold tracking-wide uppercase text-brand-walnut">The Staff Mark</div>
+                            </div>
+                        </div>
+
+                        <!-- Device Frame Representation (Highly realistic, pure HTML/CSS mockup) -->
+                        <div class="flex-1 flex items-center justify-center relative overflow-hidden" id="device-container">
+                            <div id="phone-frame" class="device-shell layout-hero straight device-ios relative mx-auto bg-black rounded-[38px] p-2.5 border-4 border-[#121b2f] flex flex-col overflow-hidden">
+                                <div id="frame-top-ios" class="absolute top-2.5 left-1/2 transform -translate-x-1/2 w-24 h-5 bg-black rounded-full z-20 flex items-center justify-center">
+                                    <div class="w-1.5 h-1.5 bg-gray-900 rounded-full mr-4"></div>
+                                    <div class="w-8 h-1 bg-gray-900 rounded-full"></div>
+                                </div>
+                                <div id="frame-top-android-punch" class="hidden absolute top-3.5 right-8 z-20 w-3.5 h-3.5 rounded-full bg-[#0f0f10] border border-[#262626]"></div>
+                                <div id="frame-top-android-dual" class="hidden absolute top-2.5 left-1/2 transform -translate-x-1/2 z-20 w-16 h-3.5 rounded-full bg-[#0f0f10] border border-[#262626] flex items-center justify-center gap-1.5">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-[#232323]"></div>
+                                    <div class="w-1.5 h-1.5 rounded-full bg-[#232323]"></div>
+                                </div>
+                                <!-- Mock Screen Content Container -->
+                                <div id="device-screen" class="w-full h-full bg-[#FAF9F5] rounded-[30px] relative overflow-hidden flex flex-col select-none text-[#1E1E1E] text-left p-3 pt-6 border border-white/10">
+                                    
+                                    <!-- Dynamic inner Screen State -->
+                                    <div id="screen-welcome" class="space-y-2 h-full flex flex-col justify-between">
+                                        <div class="flex items-center justify-between border-b border-[#EFECE6] pb-1">
+                                            <span class="text-[8px] font-bold text-brand-walnut tracking-wide">THE STAFF</span>
+                                            <i data-lucide="bell" class="w-2.5 h-2.5 text-gray-400"></i>
+                                        </div>
+                                        <div class="bg-white p-2 rounded-lg border border-gray-100 shadow-sm flex-1 flex flex-col justify-between">
+                                            <div class="space-y-1">
+                                                <div class="text-[7px] text-gray-400 font-semibold uppercase">Today's Reflection</div>
+                                                <div class="text-[9px] font-bold leading-tight">"Where did you notice God's provision today?"</div>
+                                            </div>
+                                            <div class="bg-[#F7F3ED] p-1.5 rounded text-[8px] text-gray-500 italic">
+                                                "His mercies are new every morning."
+                                            </div>
+                                            <div class="space-y-1">
+                                                <div class="h-1 w-full bg-gray-100 rounded-full overflow-hidden">
+                                                    <div class="h-full w-2/3 bg-brand-forest rounded-full"></div>
+                                                </div>
+                                                <div class="flex justify-between text-[6px] text-gray-400 font-medium">
+                                                    <span>Streak Progress</span>
+                                                    <span>5 Marks</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="text-center pb-1">
+                                            <span class="text-[6px] text-[#C8A96A] font-bold tracking-widest uppercase">Tap to record</span>
+                                        </div>
+                                    </div>
+
+                                    <div id="screen-communion" class="hidden space-y-2 h-full flex flex-col justify-between text-center bg-brand-walnut text-brand-cream p-1.5 rounded-[18px]">
+                                        <div class="flex justify-between items-center px-1 border-b border-white/10 pb-1">
+                                            <span class="text-[7px] text-brand-gold tracking-widest uppercase font-medium">Communion Mode</span>
+                                            <i data-lucide="shield-alert" class="w-2.5 h-2.5 text-brand-gold"></i>
+                                        </div>
+                                        <div class="flex-1 flex flex-col justify-center items-center space-y-1">
+                                            <div class="w-6 h-6 rounded-full bg-brand-gold/10 flex items-center justify-center">
+                                                <i data-lucide="eye-off" class="w-3.5 h-3.5 text-brand-gold"></i>
+                                            </div>
+                                            <span class="text-[8px] text-brand-cream tracking-tight font-medium">Silence Mode Activated</span>
+                                            <p class="text-[6px] text-brand-cream/60 max-w-[120px] mx-auto font-serif italic">"Be still, and know that I am God."</p>
+                                        </div>
+                                        <div class="bg-white/5 p-1.5 rounded-lg text-left">
+                                            <div class="h-1.5 w-12 bg-brand-gold/30 rounded mb-1"></div>
+                                            <div class="h-1 w-20 bg-white/20 rounded"></div>
+                                        </div>
+                                    </div>
+
+                                    <div id="screen-giant" class="hidden space-y-1.5 h-full flex flex-col justify-between">
+                                        <div class="flex justify-between items-center border-b border-gray-200 pb-1">
+                                            <span class="text-[8px] font-bold text-red-700 tracking-wide">FACE YOUR GIANT</span>
+                                            <span class="text-[6px] bg-red-100 text-red-800 px-1 py-0.5 rounded font-bold">Active</span>
+                                        </div>
+                                        <div class="space-y-1 overflow-y-auto flex-1">
+                                            <div class="bg-white p-1.5 rounded border border-gray-100 shadow-sm flex items-center justify-between">
+                                                <div>
+                                                    <p class="text-[8px] font-bold text-gray-800">Giant of Anxiety</p>
+                                                    <span class="text-[6px] text-gray-400">Anchored in Phil 4:6</span>
+                                                </div>
+                                                <i data-lucide="swords" class="w-3.5 h-3.5 text-brand-forest"></i>
+                                            </div>
+                                            <div class="bg-white p-1.5 rounded border border-gray-100 shadow-sm flex items-center justify-between">
+                                                <div>
+                                                    <p class="text-[8px] font-bold text-gray-800">Financial Trust</p>
+                                                    <span class="text-[6px] text-gray-400">Anchored in Matt 6:26</span>
+                                                </div>
+                                                <i data-lucide="shield" class="w-3.5 h-3.5 text-brand-gold"></i>
+                                            </div>
+                                        </div>
+                                        <div class="bg-[#2F5D50] text-white p-1.5 rounded text-center text-[7px] font-bold">
+                                            Declare Over Your Life
+                                        </div>
+                                    </div>
+
+                                    <div id="screen-insights" class="hidden space-y-1.5 h-full flex flex-col justify-between">
+                                        <div class="flex justify-between items-center border-b border-gray-200 pb-1">
+                                            <span class="text-[8px] font-bold text-brand-walnut">STREAK & MARKS</span>
+                                            <span class="text-[6px] text-brand-forest font-bold">7-Day Mark</span>
+                                        </div>
+                                        <div class="flex-1 flex flex-col items-center justify-center py-2 relative">
+                                            <!-- SVG shepherd staff with gold notched/carved marks -->
+                                            <svg class="w-20 h-20 text-brand-walnut" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
+                                                <path d="M70 20 A15 15 0 1 0 40 20 V85" />
+                                                <!-- Gold notched Marks representing user streaks -->
+                                                <path d="M40 35 H48" stroke="#C8A96A" stroke-width="4" />
+                                                <path d="M40 45 H48" stroke="#C8A96A" stroke-width="4" />
+                                                <path d="M40 55 H48" stroke="#C8A96A" stroke-width="4" />
+                                                <path d="M40 65 H48" stroke="#C8A96A" stroke-width="4" />
+                                                <path d="M40 75 H48" stroke="#C8A96A" stroke-width="4" />
+                                            </svg>
+                                            <span class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[10px] font-serif text-brand-gold font-bold">V</span>
+                                        </div>
+                                        <div class="bg-[#F7F3ED] p-1 rounded border border-[#EAE6DD] text-center">
+                                            <span class="text-[6px] text-gray-400 block font-bold">AI Weekly Growth Trend</span>
+                                            <span class="text-[8px] text-brand-walnut font-bold font-serif">"Deepened spiritual consistency"</span>
+                                        </div>
+                                    </div>
+
+                                    <div id="screen-groups" class="hidden space-y-1.5 h-full flex flex-col justify-between">
+                                        <div class="flex justify-between items-center border-b border-gray-200 pb-1">
+                                            <span class="text-[8px] font-bold text-brand-walnut">FAMILY SHARING</span>
+                                            <i data-lucide="users" class="w-2.5 h-2.5 text-brand-forest"></i>
+                                        </div>
+                                        <div class="space-y-1 flex-1">
+                                            <div class="flex items-center space-x-1.5 bg-white p-1 rounded border border-gray-50 shadow-sm">
+                                                <div class="w-4 h-4 rounded-full bg-brand-gold text-white text-[7px] font-bold flex items-center justify-center">D</div>
+                                                <div class="flex-1">
+                                                    <p class="text-[7px] font-semibold">David M. answered:</p>
+                                                    <p class="text-[6px] text-gray-500">"Thankful for recovery from illness."</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center space-x-1.5 bg-white p-1 rounded border border-gray-50 shadow-sm">
+                                                <div class="w-4 h-4 rounded-full bg-brand-forest text-white text-[7px] font-bold flex items-center justify-center">S</div>
+                                                <div class="flex-1">
+                                                    <p class="text-[7px] font-semibold">Sarah K. answered:</p>
+                                                    <p class="text-[6px] text-gray-500">"New home escrow cleared!"</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button class="bg-[#EFECE6] py-1 text-center text-[7px] font-bold text-brand-walnut rounded">
+                                            Send Group Encouragement
+                                        </button>
+                                    </div>
+
+                                    <!-- Mock screen image layer override -->
+                                    <img id="uploaded-screen-overlay" class="hidden absolute inset-0 w-full h-full rounded-[30px] z-10 screen-image-fit-cover">
+
+                                </div>
+
+                                <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-20 h-1 bg-[#444] rounded-full opacity-65"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Minimal Brand System Accent -->
+                    <div class="flex items-center justify-between w-full relative z-10 text-[9px] uppercase tracking-wider font-semibold text-brand-walnut/60" id="canvas-footer">
+                        <span>TheStaff: Gratitude Journal</span>
+                        <span class="text-brand-gold">Download App</span>
+                    </div>
+
+                    <div id="social-proof-badge" class="hidden absolute bottom-10 left-8 z-20 bg-white/90 border border-[#EAE6DD] rounded-full px-3 py-1.5 text-[10px] font-semibold text-brand-walnut shadow-sm">
+                        12,400 prayers logged
+                    </div>
+
+                </div>
+            </div>
+            
+            <p class="text-xs text-gray-400 mt-4 flex items-center gap-1">
+                <i data-lucide="shield" class="w-3.5 h-3.5 text-brand-gold"></i> Live-rendered SVG device mockups ensure pixel-perfect, crisp social exports.
+            </p>
+        </section>
+
+        <!-- Right Side: Copy Caption & Action Panel -->
+        <section class="w-full lg:w-96 bg-white border-l border-[#EAE6DD] flex flex-col overflow-y-auto custom-scrollbar p-6 space-y-4">
+            <div class="grid grid-cols-3 gap-2">
+                <button id="tab-export" onclick="switchRightPanel('export')" class="panel-tab active border border-[#EAE6DD] text-brand-walnut text-[11px] font-semibold py-2 px-2 rounded-lg">Export</button>
+                <button id="tab-growth" onclick="switchRightPanel('growth')" class="panel-tab border border-[#EAE6DD] text-brand-walnut text-[11px] font-semibold py-2 px-2 rounded-lg">Growth Lab</button>
+                <button id="tab-caption" onclick="switchRightPanel('caption')" class="panel-tab border border-[#EAE6DD] text-brand-walnut text-[11px] font-semibold py-2 px-2 rounded-lg">Caption</button>
+            </div>
+
+            <div id="right-panel-export" class="space-y-2">
+                <button onclick="exportToImage()" class="w-full bg-brand-walnut hover:bg-brand-walnut/90 text-[#FAF9F5] font-semibold py-3 px-4 rounded-xl shadow-lg hover:shadow-xl transition-all duration-150 flex items-center justify-center space-x-2">
+                    <i data-lucide="download" class="w-4.5 h-4.5 text-brand-gold"></i>
+                    <span>Export Square Design (PNG)</span>
+                </button>
+                <button onclick="exportAllSocialSizes()" class="w-full border border-brand-walnut text-brand-walnut hover:bg-[#F9F6EF] font-semibold py-2.5 px-4 rounded-xl transition-all duration-150 flex items-center justify-center space-x-2">
+                    <i data-lucide="layers" class="w-4.5 h-4.5"></i>
+                    <span>Export All Social PNG Sizes</span>
+                </button>
+                <button onclick="exportMotionSequence()" class="w-full border border-brand-forest text-brand-forest hover:bg-[#F3FBF8] font-semibold py-2.5 px-4 rounded-xl transition-all duration-150 flex items-center justify-center space-x-2">
+                    <i data-lucide="film" class="w-4.5 h-4.5"></i>
+                    <span>Export Motion PNG Sequence (ZIP)</span>
+                </button>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-[#A19A8D] mb-1">Single Export Ratio</label>
+                    <select id="single-export-size" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                        <option value="square">Square 1:1 (1080x1080)</option>
+                        <option value="portrait">Portrait 4:5 (1080x1350)</option>
+                        <option value="story">Story/Reels 9:16 (1080x1920)</option>
+                        <option value="xpost">X Landscape (1200x675)</option>
+                        <option value="linkedin">LinkedIn Landscape (1200x627)</option>
+                        <option value="pinterest">Pinterest Pin (1000x1500)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-[#A19A8D] mb-1">Platform Presets</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="applyPlatformPreset('ig-feed')" class="border border-[#EAE6DD] hover:bg-gray-50 text-[11px] font-semibold py-1.5 px-2 rounded-lg">Instagram Feed</button>
+                        <button onclick="applyPlatformPreset('ig-portrait')" class="border border-[#EAE6DD] hover:bg-gray-50 text-[11px] font-semibold py-1.5 px-2 rounded-lg">IG Portrait</button>
+                        <button onclick="applyPlatformPreset('story-reels')" class="border border-[#EAE6DD] hover:bg-gray-50 text-[11px] font-semibold py-1.5 px-2 rounded-lg">Stories/Reels</button>
+                        <button onclick="applyPlatformPreset('x-post')" class="border border-[#EAE6DD] hover:bg-gray-50 text-[11px] font-semibold py-1.5 px-2 rounded-lg">X Post</button>
+                        <button onclick="applyPlatformPreset('linkedin')" class="border border-[#EAE6DD] hover:bg-gray-50 text-[11px] font-semibold py-1.5 px-2 rounded-lg">LinkedIn</button>
+                        <button onclick="applyPlatformPreset('pinterest')" class="border border-[#EAE6DD] hover:bg-gray-50 text-[11px] font-semibold py-1.5 px-2 rounded-lg">Pinterest Pin</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="quickCanvasSetup('light')" class="border border-[#EAE6DD] hover:bg-gray-50 text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center space-x-1.5">
+                        <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+                        <span>Apply Light Theme</span>
+                    </button>
+                    <button onclick="quickCanvasSetup('dark')" class="border border-[#EAE6DD] hover:bg-gray-50 text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center space-x-1.5">
+                        <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                        <span>Apply Dark Theme</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="right-panel-growth" class="hidden space-y-3">
+                <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D]">Growth Lab</h2>
+
+                <div class="bg-[#FAF9F5] border border-[#EAE6DD] rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-brand-walnut">Viral Hook Score</span>
+                        <span id="hook-score-total" class="text-[11px] font-bold text-brand-forest">0/100</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[10px] text-gray-600">
+                        <div>Curiosity: <span id="hook-score-curiosity" class="font-semibold">0</span></div>
+                        <div>Emotion: <span id="hook-score-emotion" class="font-semibold">0</span></div>
+                        <div>Clarity: <span id="hook-score-clarity" class="font-semibold">0</span></div>
+                        <div>CTA: <span id="hook-score-cta" class="font-semibold">0</span></div>
+                    </div>
+                    <button onclick="scoreCurrentHook()" class="w-full text-[11px] py-1.5 rounded-md border border-[#D9D2C3] hover:bg-white font-semibold">Re-score Hook</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-[#A19A8D] mb-1">Persona Preset</label>
+                        <select id="persona-preset" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="new-believers">New Believers</option>
+                            <option value="mens-group">Men's Group</option>
+                            <option value="moms">Moms</option>
+                            <option value="youth">Youth</option>
+                            <option value="leaders">Church Leaders</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-[#A19A8D] mb-1">CTA Mode</label>
+                        <select id="cta-mode" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="soft">Soft Devotional CTA</option>
+                            <option value="challenge">Challenge CTA</option>
+                            <option value="testimony">Testimony CTA</option>
+                            <option value="community">Community CTA</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="applyPersonaPreset()" class="text-[11px] py-1.5 rounded-md border border-[#D9D2C3] hover:bg-gray-50 font-semibold">Apply Persona</button>
+                    <button onclick="applyCTAMode()" class="text-[11px] py-1.5 rounded-md border border-[#D9D2C3] hover:bg-gray-50 font-semibold">Apply CTA Mode</button>
+                </div>
+
+                <div class="bg-[#FAF9F5] border border-[#EAE6DD] rounded-xl p-3 space-y-2">
+                    <div class="text-[11px] font-semibold text-brand-walnut">Audience Goal Mode</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="audience-goal" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="reach">Reach</option>
+                            <option value="saves">Saves</option>
+                            <option value="shares">Shares</option>
+                            <option value="clicks">Clicks</option>
+                            <option value="installs">App Installs</option>
+                        </select>
+                        <button onclick="applyAudienceGoal()" class="text-[11px] py-1.5 rounded-md border border-[#D9D2C3] hover:bg-white font-semibold">Apply Goal</button>
+                    </div>
+                    <p class="text-[10px] text-gray-500">Auto-tunes hook voice, subtitle emphasis, and CTA direction for the selected objective.</p>
+                </div>
+
+                <div class="bg-[#FAF9F5] border border-[#EAE6DD] rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-brand-walnut">A/B Variants</span>
+                        <button onclick="generateABVariants()" class="text-[11px] py-1 px-2 rounded border border-[#D9D2C3] hover:bg-white font-semibold">Generate 3</button>
+                    </div>
+                    <div id="ab-variants" class="space-y-2"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-[#A19A8D] mb-1">Safe Zone Overlay</label>
+                        <select id="safe-zone-type" onchange="updateSafeZoneOverlay()" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="off">Off</option>
+                            <option value="ig-feed">Instagram Feed</option>
+                            <option value="story">Story/Reels</option>
+                            <option value="xpost">X Post</option>
+                            <option value="linkedin">LinkedIn</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-[#A19A8D] mb-1">Social Proof Badge</label>
+                        <select id="social-proof-template" onchange="updateSocialProofTemplate()" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-lg focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="off">Off</option>
+                            <option value="prayers">12,400 prayers logged</option>
+                            <option value="streaks">8,900 weekly streaks active</option>
+                            <option value="families">2,100 family circles growing</option>
+                            <option value="testimonies">4,300 answered testimonies</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-[#FAF9F5] border border-[#EAE6DD] rounded-xl p-2.5">
+                    <div>
+                        <div class="text-[11px] font-semibold text-brand-walnut">Motion Preview</div>
+                        <div class="text-[10px] text-gray-500">Standard export is static PNG. Use Motion Sequence ZIP for frame-by-frame animation assets.</div>
+                    </div>
+                    <button id="motion-preview-toggle" onclick="toggleMotionPreview()" class="text-[11px] py-1 px-2 rounded border border-[#D9D2C3] hover:bg-white font-semibold">Enable</button>
+                </div>
+
+                <div class="bg-[#FAF9F5] border border-[#EAE6DD] rounded-xl p-3 space-y-2">
+                    <div class="text-[11px] font-semibold text-brand-walnut">Performance Tagging</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="tag-campaign" type="text" placeholder="Campaign code" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                        <input id="tag-goal" type="text" placeholder="Goal (CTR, Saves)" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-gray-700">
+                        <input id="tag-enable" type="checkbox" class="accent-brand-walnut">
+                        Include tags in exported filenames
+                    </label>
+                </div>
+
+                <div class="bg-[#FAF9F5] border border-[#EAE6DD] rounded-xl p-3 space-y-2">
+                    <div class="text-[11px] font-semibold text-brand-walnut">Conversion Caption Builder</div>
+                    <div class="grid grid-cols-1 gap-2">
+                        <input id="builder-hook" type="text" placeholder="Hook line" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                        <textarea id="builder-story" rows="2" placeholder="Story / tension" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none"></textarea>
+                        <input id="builder-value" type="text" placeholder="Value promise" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                        <input id="builder-cta" type="text" placeholder="Call to action" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                        <input id="builder-hashtags" type="text" placeholder="#tags #go #here" class="w-full p-2 text-xs border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="builder-rewrite-level" class="w-full p-2 text-xs bg-white border border-[#EAE6DD] rounded-md focus:ring-1 focus:ring-brand-gold focus:outline-none">
+                            <option value="minimal">Minimal polish</option>
+                            <option value="balanced">Balanced conversion</option>
+                            <option value="bold">Bold conversion</option>
+                        </select>
+                        <button onclick="buildConversionCaption()" class="text-[11px] py-1.5 rounded-md border border-[#D9D2C3] hover:bg-white font-semibold">Build Caption</button>
+                    </div>
+                </div>
+
+                <button onclick="exportCampaignPack()" class="w-full bg-brand-forest hover:bg-brand-forest/90 text-white font-semibold py-2.5 px-4 rounded-xl transition-all duration-150">
+                    Export Campaign Pack (ZIP)
+                </button>
+            </div>
+
+            <!-- Scroll-stopping Instagram Caption Block -->
+            <div id="right-panel-caption" class="hidden space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D]">Curated Social Caption</h2>
+                    <button onclick="copyCaption()" class="text-xs text-brand-forest hover:underline font-semibold flex items-center space-x-1">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copy Caption</span>
+                    </button>
+                </div>
+                <div class="bg-[#FAF9F5] rounded-xl border border-[#EAE6DD] p-4 relative overflow-hidden">
+                    <pre id="caption-body" class="whitespace-pre-wrap font-sans text-xs text-gray-700 leading-relaxed max-h-[300px] overflow-y-auto custom-scrollbar select-all">
+<!-- Javascript handles injection -->
+                    </pre>
+                </div>
+            </div>
+
+            <!-- Campaign Quick Tips and Checklist -->
+            <div class="hidden" id="caption-checklist-anchor"></div>
+            <div class="space-y-3" id="caption-checklist-panel">
+                <h2 class="text-xs uppercase font-bold tracking-wider text-[#A19A8D]">Senior Brand Manager Checklist</h2>
+                <div class="space-y-2 text-xs text-gray-600">
+                    <div class="flex items-start space-x-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-gold shrink-0 mt-0.5"></i>
+                        <span><strong>Brand Integrity Check:</strong> Balanced spacing of 15% padding preserved on exported graphic.</span>
+                    </div>
+                    <div class="flex items-start space-x-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-gold shrink-0 mt-0.5"></i>
+                        <span><strong>No Stock Elements:</strong> Clean lines, soft lighting glow, and high-fidelity devices.</span>
+                    </div>
+                    <div class="flex items-start space-x-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-gold shrink-0 mt-0.5"></i>
+                        <span><strong>Color Verification:</strong> Deep Walnut (#3B2F2F) and warm gold accents align with "Staff" and "Scroll" motifs.</span>
+                    </div>
+                    <div class="flex items-start space-x-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-gold shrink-0 mt-0.5"></i>
+                        <span><strong>One-Click Export Verification:</strong> Validate campaign outputs fast with "Export All Social PNG Sizes".</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- App State Controller JavaScript -->
+    <script>
+        // Source of truth posts list based on derived Campaign
+        const defaultPostsData = [
+            {
+                id: 1,
+                hook: "Remember His *Faithfulness* Daily.",
+                subtitle: "A premium space for gratitude journaling + prayer tracking.",
+                theme: "cream",
+                screenPreset: "welcome",
+                caption: `It’s easy to let God’s goodness fade into the background of a busy week. \n\nTheStaff is a premium gratitude journaling and prayer tracking ecosystem built to help you slow down, ground your heart, and visually document every answered prayer. \n\nTurn moments into milestones. \n\n👇 Download TheStaff via the link in our bio and start your intentional walk today.\n\n#TheStaffApp #GratitudeJournal #FaithDaily #SpiritualConsistency`
+            },
+            {
+                id: 2,
+                hook: "Silence the noise. Enter *Communion*.",
+                subtitle: "Strip away digital clutter. Focus entirely on God.",
+                theme: "walnut",
+                screenPreset: "communion",
+                caption: `True spiritual depth isn't cultivated in a rush. \n\nWhen you open Communion Mode within TheStaff, the distractions of the world recede. It’s just you, scripture hints, and an elegant, intentional space to process your thoughts, lay down your burdens, and focus your heart on what matters.\n\nHave you taken a quiet moment yet today?\n\nCultivate deep stillness. Link in bio.\n\n#CommunionMode #QuietTime #BeStill #FaithReflections #ChristianDevotional`
+            },
+            {
+                id: 3,
+                hook: "Face your *giant* with an anchor.",
+                subtitle: "Categorize entries, stand on scripture, and track breakthroughs.",
+                theme: "beige",
+                screenPreset: "giant",
+                caption: `Giants look smaller when you have a written record of every time God has already delivered you. \n\nThe "Face Your Giant" space inside TheStaff isn't just about documenting struggles—it's about mapping your spiritual warfare strategy. Categorize your entries, anchor them with specific scriptures, and track your breakthrough step by step.\n\nWhat giant are you standing against this week? Frame it with truth.\n\nEquip your faith today. Tap the link in bio to begin.\n\n#FaceYourGiant #WarRoom #FaithOverFear #AnsweredPrayers #TheStaff`
+            },
+            {
+                id: 4,
+                hook: "Watch your *consistency* grow.",
+                subtitle: "Weekly reflection summaries and visual tracking metaphors.",
+                theme: "forest",
+                screenPreset: "insights",
+                caption: `Spiritual growth is a long walk in the same direction. \n\nWith TheStaff’s custom Insights & Reports, you don't just write entries—you visualize your habit loop. Watch your streak marks build on your digital shepherd's staff, review your weekly AI insights summary, and look back at a beautiful visual representation of your consistency.\n\nSee your progress look back at you. \n\nStart mapping your devotion. Download now via the link in our bio.\n\n#ConsistencyLoop #SpiritualHabits #AIInsights #GraceUponGrace #TheStaffJournal`
+            },
+            {
+                id: 5,
+                hook: "Faith was meant to be *shared*.",
+                subtitle: "Shared gratitude logs, answered prayers, and family accountability.",
+                theme: "cream",
+                screenPreset: "groups",
+                caption: `The most powerful thing a family or community can do is celebrate God's faithfulness together.\n\nWith Family Groups inside TheStaff, you can seamlessly share answered prayers, keep group gratitude logs, and lift each other up through accountability circles. No clutter, no social media noise—just pure, intentional encouragement.\n\nWho are you building your faith circle with? Tag them below.\n\nGather your circle. Link in bio.\n\n#FamilyDevotion #FaithCommunity #SharedGratitude #IntentionalLiving #TheStaffCircle`
+            },
+            {
+                id: 6,
+                hook: "Anchored in *His Word* always.",
+                subtitle: "Connect scripture passages to daily reflections.",
+                theme: "forest",
+                screenPreset: "welcome",
+                caption: `Scripture is meant to be lived, not just read. With TheStaff, write out verses that jump out at you and connect them directly to your personal reflections. See how the living Word shapes your daily victories.\n\n#DailyScripture #BibleConnection #FaithFormation #TheStaffApp`
+            },
+            {
+                id: 7,
+                hook: "Turn prayers into *answered* monuments.",
+                subtitle: "Build memorial stones from every answered prayer.",
+                theme: "walnut",
+                screenPreset: "giant",
+                caption: `When God answers a prayer, we often move on to the next worry. Build Memorial Stones in TheStaff-a personal bank of answered prayers to look back on when the next storm approaches.\n\n#AnsweredPrayers #MemorialStones #FaithRemembrance #TheStaffJournal`
+            },
+            {
+                id: 8,
+                hook: "Shift your *mindset* in 7 days.",
+                subtitle: "Start a gratitude challenge and rewire your focus.",
+                theme: "cream",
+                screenPreset: "welcome",
+                caption: `Joy is not random; it's a spiritual discipline. Start your first 7-day gratitude challenge in TheStaff and experience how intentional appreciation opens your eyes to the miracles you've been missing.\n\n#GratitudeChallenge #MindsetShift #JoyDiscipline #TheStaffApp`
+            },
+            {
+                id: 9,
+                hook: "Begin before the *noise* begins.",
+                subtitle: "Anchor your mornings with 5 minutes of gratitude.",
+                theme: "beige",
+                screenPreset: "communion",
+                caption: `Give God your first thoughts. Before social media, emails, and alerts grab your mind, step into TheStaff for five quiet minutes of thankfulness. Watch how it anchors your entire day.\n\n#MorningDevotion #QuietTime #SpiritualRhythm #TheStaffJournal`
+            },
+            {
+                id: 10,
+                hook: "Find your *sabbath* rest here.",
+                subtitle: "Quiet devotions for your day of restoration.",
+                theme: "walnut",
+                screenPreset: "communion",
+                caption: `The world demands your constant output. The Shepherd asks for your quiet presence. Activate quiet devotions on the Sabbath, disconnect from the clutter, and restore your soul.\n\n#SabbathRest #SanctuaryMode #SoulCare #TheStaffApp`
+            },
+            {
+                id: 11,
+                hook: "Every step *closer* matters.",
+                subtitle: "Track carved marks of consistent spiritual growth.",
+                theme: "cream",
+                screenPreset: "insights",
+                caption: `Faith is not built in a day-it is forged through daily consistency. Track your habits on your virtual shepherd's staff. Each carved mark represents another day of seeking His heart.\n\n#ConsistencyTracker #FaithGrowth #DailyDiscipline #TheStaffJournal`
+            },
+            {
+                id: 12,
+                hook: "Sleep with a *grateful* heart.",
+                subtitle: "Close each day with three thankful reflections.",
+                theme: "walnut",
+                screenPreset: "welcome",
+                caption: `Do not take today's anxieties into tomorrow's rest. Close your evening by journaling three small things you are thankful for inside TheStaff. Fall asleep under the peace of His protection.\n\n#EveningReflection #NightPrayer #GratefulHeart #TheStaffApp`
+            },
+            {
+                id: 13,
+                hook: "Build a legacy of *faithfulness*.",
+                subtitle: "Use Family Groups to preserve testimonies across generations.",
+                theme: "beige",
+                screenPreset: "groups",
+                caption: `What if your children could read the exact prayers you fought for them on your knees? Use Family Groups on TheStaff to write a living history of God's goodness for future generations.\n\n#FamilyLegacy #GenerationalFaith #FaithfulHomes #TheStaffJournal`
+            },
+            {
+                id: 14,
+                hook: "Stand firm against your *fears*.",
+                subtitle: "Pin scripture anchors and confront fear with truth.",
+                theme: "forest",
+                screenPreset: "giant",
+                caption: `Your anxieties have no authority over God's promises. When worry speaks, open the Face Your Giant tab, locate the scriptural anchor you pinned, and command your heart to stand on truth.\n\n#WarRoomMode #FearToFaith #ScriptureAnchor #TheStaffApp`
+            },
+            {
+                id: 15,
+                hook: "Lean on *His Staff* for comfort.",
+                subtitle: "The shepherd metaphor at the center of your faith journey.",
+                theme: "cream",
+                screenPreset: "insights",
+                caption: `Thy rod and thy staff they comfort me. The Staff app is modeled after the shepherd's primary tool-designed to guide you, protect your thoughts, and track your steady growth.\n\n#ShepherdStory #BrandMeaning #FaithJourney #TheStaffJournal`
+            },
+            {
+                id: 16,
+                hook: "Discover *TheStaff* Journal.",
+                subtitle: "All-in-one faith growth tools in one intentional space.",
+                theme: "cream",
+                screenPreset: "welcome",
+                caption: `Meet TheStaff Journal: your premium spiritual companion for daily gratitude, focused prayer, and measurable growth.\n\nInside one app, you can enter Communion Mode when you need stillness, face real struggles with Face Your Giant scripture anchors, and review your weekly pattern through AI Insights.\n\nIf you are ready to build consistency with intention, download TheStaff today from the link in bio.\n\n#TheStaffJournal #ChristianApp #CommunionMode #FaceYourGiant #AIInsights`
+            },
+            {
+                id: 17,
+                hook: "Built on *Your* Faithfulness.",
+                subtitle: "A grateful thank-you to this growing prayer community.",
+                theme: "walnut",
+                screenPreset: "insights",
+                caption: `Thank you for letting TheStaff walk with you each day. Every reflection written, every prayer recorded, and every notch carved into your streak has become a testimony of God's steady goodness.\n\nThis community keeps showing up with faith, gratitude, and compassion for one another-and we are deeply grateful to build this journey with you.\n\nFrom our team to yours, thank you for trusting TheStaff. Keep going; your faithfulness is bearing fruit.\n\n#ThankYouCommunity #FaithfulJourney #AnsweredPrayer #GratitudeTogether #TheStaffJournal`
+            },
+            {
+                id: 18,
+                hook: "Your *Today* Dashboard Anchor.",
+                subtitle: "Open each morning to a calm command center for gratitude and focus.",
+                theme: "cream",
+                screenPreset: "welcome",
+                caption: `Your day does not need to begin in noise. Start in the Today dashboard and anchor your attention on what matters most: prayer, gratitude, and one intentional next step.\n\nInside your Today view, you can:\n- Review your current spiritual streak\n- See your focus prompt for the day\n- Track answered prayer momentum\n- Jump directly into your reflection flow\n\nOpen TheStaff first. Build a peaceful rhythm before the world gets loud.\n\n#TodayDashboard #FaithRoutine #MorningAnchor #TheStaffJournal`
+            },
+            {
+                id: 19,
+                hook: "Traced by *The Staff* metaphor.",
+                subtitle: "Watch your consistency carve visible marks of faith over time.",
+                theme: "walnut",
+                screenPreset: "insights",
+                caption: `The Staff tracker turns daily faithfulness into something you can see. Every check-in carves another mark into your journey, reminding you that growth is built one faithful day at a time.\n\nSmall obedience. Repeated daily. Visible progress.\n\n#StaffTracker #FaithConsistency #DailyDevotion #TheStaffApp`
+            },
+            {
+                id: 20,
+                hook: "Ground your mind in *The Bible*.",
+                subtitle: "Link scripture references directly to the moments you are living through.",
+                theme: "beige",
+                screenPreset: "giant",
+                caption: `When your reflections are connected to scripture, truth stays with you longer. In TheStaff, tie Bible verses directly to entries so your journal becomes a living map of God's Word through real life.\n\nRead it. Write it. Live it.\n\n#BibleIntegration #ScriptureFirst #FaithFormation #TheStaffJournal`
+            },
+            {
+                id: 21,
+                hook: "A clean sanctuary to *Reflect*.",
+                subtitle: "Pause midday with gentle prompts that search the heart.",
+                theme: "cream",
+                screenPreset: "communion",
+                caption: `Reflection should feel like a sanctuary, not another task. The Reflect space gives you calm writing cues that help you pause, process, and hear what God is teaching in the middle of your day.\n\nTake a breath. Write one honest line. Let grace meet you there.\n\n#ReflectDaily #QuietWithGod #HeartWork #TheStaffApp`
+            },
+            {
+                id: 22,
+                hook: "Your beautiful book of *Entries*.",
+                subtitle: "A premium timeline of prayers, praise, and answered moments.",
+                theme: "beige",
+                screenPreset: "groups",
+                caption: `Your entries are not random notes; they are your testimony archive. Revisit your full timeline in a clean, chronological flow and witness how often God has carried you through.\n\nWhat felt ordinary then may become your strongest evidence now.\n\n#EntriesLog #FaithTimeline #AnsweredPrayer #TheStaffJournal`
+            },
+            {
+                id: 23,
+                hook: "AI-powered *Insights* & reports.",
+                subtitle: "Private growth trends that reveal patterns without judgment.",
+                theme: "forest",
+                screenPreset: "insights",
+                caption: `TheStaff Insights helps you see what your week has been saying all along. Secure trend summaries highlight consistency, gratitude momentum, and prayer themes so you can grow with clarity-not pressure.\n\nData with compassion. Progress with perspective.\n\n#AIInsights #SpiritualAnalytics #GrowthWithGrace #TheStaffApp`
+            },
+            {
+                id: 24,
+                hook: "Receive *Letters* of comfort.",
+                subtitle: "Devotional mentorship-style writing for heavy or uncertain days.",
+                theme: "walnut",
+                screenPreset: "communion",
+                caption: `The Letters space is where wisdom meets tenderness. Receive reflective devotionals written in a personal voice-designed to steady your heart when life feels noisy, heavy, or unclear.\n\nA gentle word at the exact moment you need one.\n\n#LettersOfComfort #DevotionalCare #FaithEncouragement #TheStaffJournal`
+            },
+            {
+                id: 25,
+                hook: "Immersive faith *Challenges*.",
+                subtitle: "7-day milestone journeys that build resilient daily habits.",
+                theme: "forest",
+                screenPreset: "welcome",
+                caption: `Breakthrough often begins with seven faithful days. Challenges in TheStaff guide you through focused milestones that help gratitude, prayer, and reflection become your new normal.\n\nStart the challenge. Finish stronger than you began.\n\n#FaithChallenge #7DayGrowth #SpiritualHabits #TheStaffApp`
+            },
+            {
+                id: 26,
+                hook: "A war room for *Prayers*.",
+                subtitle: "Track requests from active battle to answered monument.",
+                theme: "walnut",
+                screenPreset: "giant",
+                caption: `The Prayers tab gives your petitions a home. Move requests from active intercession to answered testimony, and keep a visible record of God's faithfulness through every season.\n\nPray specifically. Track faithfully. Remember forever.\n\n#PrayersTab #WarRoomFaith #AnsweredMonuments #TheStaffJournal`
+            },
+            {
+                id: 27,
+                hook: "Safe, intimate *Family* loops.",
+                subtitle: "Private circles for accountability, prayer, and celebration.",
+                theme: "beige",
+                screenPreset: "groups",
+                caption: `Growth multiplies in trusted community. Family loops let you share wins, prayer requests, and gratitude moments inside close-knit circles built for safety and real encouragement.\n\nFaith is personal-but it was never meant to be isolated.\n\n#FamilyLoops #FaithCommunity #PrivateCircles #TheStaffApp`
+            },
+            {
+                id: 28,
+                hook: "Acknowledge every *Achievement*.",
+                subtitle: "Celebrate devotion milestones with meaningful badge progress.",
+                theme: "cream",
+                screenPreset: "insights",
+                caption: `Every milestone matters. Achievements turns quiet discipline into visible encouragement with elegant badges that honor your consistency, focus, and spiritual momentum.\n\nCelebrate what grace has built in you.\n\n#Achievements #FaithMilestones #EncouragedProgress #TheStaffJournal`
+            },
+            {
+                id: 29,
+                hook: "Customized *Settings* for sanctuary.",
+                subtitle: "Protect your space with biometric locks, reminders, and light modes.",
+                theme: "walnut",
+                screenPreset: "communion",
+                caption: `Your spiritual rhythm should feel secure and personal. In Settings, customize biometric protection, daily reminder timing, and screen comfort modes so TheStaff fits your life with intention.\n\nPrivate. Peaceful. Made for your walk.\n\n#SanctuarySettings #FaithPrivacy #BiometricLock #TheStaffApp`
+            },
+            {
+                id: 30,
+                hook: "Start Here: *TheStaff* Feature Tour.",
+                subtitle: "The full app menu in one clean intro experience.",
+                theme: "cream",
+                screenPreset: "welcome",
+                caption: `Welcome to TheStaff-your all-in-one faith growth companion.\n\nEverything you need is organized in one intentional menu flow:\n- Today\n- Staff\n- Bible\n- Reflect\n- Entries\n- Insights\n- Letters\n- Challenges\n- Prayers\n- Family\n- Achievements\n- Settings\n\nIf this is your first time seeing TheStaff, this is your roadmap. Start in Today, then move through each tab as your faith routine deepens day by day.\n\n#TheStaffIntro #FaithApp #ChristianApp #SpiritualRhythm #FeatureTour`
+            },
+            {
+                id: 31,
+                hook: "Unveiling *The Staff* Experience.",
+                subtitle: "One iconic mark. One faithful ecosystem. Built for your daily walk.",
+                theme: "cream",
+                screenPreset: "welcome",
+                caption: `This is the unveiling of TheStaff: a premium faith companion centered on the Staff mark and designed for intentional daily growth.\n\nCore experience at a glance:\n- Today Dashboard\n- Staff Progress Tracker\n- Bible Integration\n- Guided Reflect Prompts\n- Entries Timeline\n- AI Insights Reports\n- Letters of Comfort\n- Faith Challenges\n- Prayers War Room\n- Family Circles\n- Achievements\n- Sanctuary Settings\n\nIf you are ready to walk in a clearer rhythm of gratitude and prayer, TheStaff is your next step.\n\n#TheStaffUnveiling #FaithDesign #ChristianApp #DailyDevotion #StartWithTheStaff`
+            }
+        ];
+
+        let posts = JSON.parse(JSON.stringify(defaultPostsData));
+        let activePostId = 1;
+        let postSearchTerm = '';
+        const logoAssetPath = '../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png';
+        const exportSizes = {
+            square: { width: 1080, height: 1080, label: 'Square' },
+            portrait: { width: 1080, height: 1350, label: 'Portrait_4x5' },
+            story: { width: 1080, height: 1920, label: 'Story_9x16' },
+            xpost: { width: 1200, height: 675, label: 'X_1200x675' },
+            linkedin: { width: 1200, height: 627, label: 'LinkedIn_1200x627' },
+            pinterest: { width: 1000, height: 1500, label: 'Pinterest_1000x1500' }
+        };
+        const personaPresets = {
+            'new-believers': { tone: 'gentle', tweak: 'simple and encouraging', theme: 'cream' },
+            'mens-group': { tone: 'direct', tweak: 'strong and action-oriented', theme: 'walnut' },
+            'moms': { tone: 'warm', tweak: 'nurturing and practical', theme: 'beige' },
+            'youth': { tone: 'energetic', tweak: 'short, punchy, and hopeful', theme: 'forest' },
+            'leaders': { tone: 'strategic', tweak: 'clarity and conviction', theme: 'walnut' }
+        };
+        const ctaModes = {
+            soft: 'Take one quiet step with TheStaff today.',
+            challenge: 'Start your 7-day challenge right now and post your first win.',
+            testimony: 'Share one testimony in the comments and encourage someone today.',
+            community: 'Invite one friend or family member to begin this journey with you.'
+        };
+        const featureStripByPostId = {
+            16: ['Communion Mode', 'Face Your Giant', 'AI Insights'],
+            18: ['Today', 'Dashboard', 'Daily Prompt', 'Quick Actions', 'Answered Progress', 'Calm Start'],
+            19: ['Staff Tracker', 'Streak Marks', 'Daily Consistency', 'Progress Arc'],
+            20: ['Bible Links', 'Verse Anchors', 'Journal References', 'Truth Recall'],
+            21: ['Reflect Prompts', 'Midday Pause', 'Heart Check', 'Quiet Writing'],
+            22: ['Entries Timeline', 'Prayer History', 'Answered Log', 'Testimony Archive'],
+            23: ['AI Insights', 'Weekly Trends', 'Gratitude Patterns', 'Growth Index'],
+            24: ['Letters Space', 'Mentor Tone', 'Comfort Notes', 'Hope Reminders'],
+            25: ['7-Day Challenges', 'Milestones', 'Habit Momentum', 'Faith Discipline'],
+            26: ['Prayer War Room', 'Active Requests', 'Answered Monuments', 'Intercession Flow'],
+            27: ['Family Loops', 'Private Circle', 'Shared Gratitude', 'Accountability'],
+            28: ['Achievement Badges', 'Milestone Rewards', 'Consistency Wins', 'Devotion Progress'],
+            29: ['Biometric Lock', 'Reminder Setup', 'Light Modes', 'Sanctuary Preferences'],
+            30: ['Today', 'Staff', 'Bible', 'Reflect', 'Entries', 'Insights', 'Letters', 'Challenges', 'Prayers', 'Family', 'Achievements', 'Settings'],
+            31: ['Today Dashboard', 'Staff Tracker', 'Bible Integration', 'Reflect Prompts', 'Entries Timeline', 'AI Insights', 'Letters', 'Challenges', 'Prayers', 'Family', 'Achievements', 'Settings']
+        };
+        const audienceGoalModes = {
+            reach: {
+                hookPrefix: 'Everyone needs this reminder:',
+                subtitle: 'Simple, broad message optimized for wide discovery.',
+                cta: 'Send this to one person who needs encouragement today.'
+            },
+            saves: {
+                hookPrefix: 'Save this for your next hard day:',
+                subtitle: 'Practical framework people will revisit and keep.',
+                cta: 'Save this post so you can come back to it this week.'
+            },
+            shares: {
+                hookPrefix: 'Share this with your circle:',
+                subtitle: 'Built for conversation and community momentum.',
+                cta: 'Share this post to bless your friends and family.'
+            },
+            clicks: {
+                hookPrefix: 'Ready for your next step?',
+                subtitle: 'Value-forward copy focused on action.',
+                cta: 'Tap the link in bio and start your first reflection now.'
+            },
+            installs: {
+                hookPrefix: 'Your faith routine starts here:',
+                subtitle: 'Install-first messaging with a clear value promise.',
+                cta: 'Download TheStaff today and complete your first entry in 2 minutes.'
+            }
+        };
+        let motionPreviewEnabled = false;
+
+        // Initialize Workspace elements
+        window.addEventListener('DOMContentLoaded', () => {
+            hydrateLogoSources();
+            lucide.createIcons();
+            renderPostSelectors();
+            loadActivePost();
+            updateFrameLayout();
+            updateFrameDevice();
+            updateFrameMode();
+            updateAxisControl('roll', 'slider');
+            updateAxisControl('pitch', 'slider');
+            updateAxisControl('yaw', 'slider');
+            updateImageFit();
+            updateSafeZoneOverlay();
+            updateSocialProofTemplate();
+            syncBuilderFromActivePost();
+            scoreCurrentHook();
+            switchRightPanel('export');
+            updatePreviewCanvasSize();
+            const sizeSelector = document.getElementById('single-export-size');
+            if (sizeSelector) {
+                sizeSelector.addEventListener('change', updatePreviewCanvasSize);
+            }
+        });
+
+        function switchRightPanel(panel) {
+            const sections = {
+                export: document.getElementById('right-panel-export'),
+                growth: document.getElementById('right-panel-growth'),
+                caption: document.getElementById('right-panel-caption')
+            };
+            const checklist = document.getElementById('caption-checklist-panel');
+
+            Object.keys(sections).forEach((key) => {
+                sections[key].classList.toggle('hidden', key !== panel);
+                document.getElementById(`tab-${key}`).classList.toggle('active', key === panel);
+            });
+
+            checklist.classList.toggle('hidden', panel !== 'caption');
+        }
+
+        function setLeftPanelSections(expand) {
+            const groups = document.querySelectorAll('.left-panel-group');
+            groups.forEach((group) => {
+                group.open = expand;
+            });
+            showToast(expand ? 'All left sections expanded.' : 'All left sections collapsed.');
+        }
+
+        function hydrateLogoSources() {
+            document.documentElement.style.setProperty('--logo-main', logoAssetPath);
+            const logoNodes = document.querySelectorAll('img[alt*="TheStaff"], img[alt*="logo"]');
+            logoNodes.forEach((img) => {
+                if (!img.dataset.dynamicLogo) {
+                    img.src = logoAssetPath;
+                    img.dataset.dynamicLogo = 'true';
+                }
+            });
+        }
+
+        function renderPostSelectors() {
+            const container = document.getElementById('post-list-container');
+            container.innerHTML = '';
+            const search = postSearchTerm.trim().toLowerCase();
+
+            const visiblePosts = posts.filter((p) => {
+                if (!search) return true;
+                const searchable = [
+                    String(p.id),
+                    p.hook,
+                    p.subtitle,
+                    p.caption,
+                    p.theme,
+                    p.screenPreset
+                ].join(' ').toLowerCase();
+                return searchable.includes(search);
+            });
+
+            if (visiblePosts.length === 0) {
+                const emptyState = document.createElement('div');
+                emptyState.className = 'p-3 rounded-xl border border-dashed border-[#D9D2C3] text-[11px] text-gray-500 bg-[#FDFBF6]';
+                emptyState.textContent = `No posts found for "${postSearchTerm}".`;
+                container.appendChild(emptyState);
+                return;
+            }
+            
+            visiblePosts.forEach(p => {
+                const isActive = p.id === activePostId;
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border cursor-pointer transition-all ${
+                    isActive 
+                        ? 'border-brand-gold bg-[#FAF9F5] shadow-sm' 
+                        : 'border-gray-200 hover:border-gray-300 bg-white'
+                }`;
+                card.onclick = () => {
+                    activePostId = p.id;
+                    renderPostSelectors();
+                    loadActivePost();
+                };
+
+                const cleanHook = p.hook.replace(/\*/g, '');
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-[9px] font-bold uppercase tracking-widest text-[#A19A8D]">POST ${p.id}</span>
+                        <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${getThemeColor(p.theme)}"></span>
+                    </div>
+                    <p class="text-xs font-semibold text-brand-walnut truncate mt-1">${cleanHook}</p>
+                    <p class="text-[10px] text-gray-400 truncate">${p.subtitle}</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function handlePostSearchInput() {
+            const input = document.getElementById('post-search-input');
+            postSearchTerm = input ? input.value : '';
+            renderPostSelectors();
+        }
+
+        function getThemeColor(themeName) {
+            switch(themeName) {
+                case 'cream': return '#F7F3ED';
+                case 'walnut': return '#3B2F2F';
+                case 'forest': return '#2F5D50';
+                case 'beige': return '#E8DED2';
+                default: return '#F7F3ED';
+            }
+        }
+
+        function loadActivePost() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+
+            // Load values to text controls
+            document.getElementById('edit-hook').value = activePost.hook;
+            document.getElementById('edit-sub').value = activePost.subtitle;
+            document.getElementById('edit-theme').value = activePost.theme;
+            document.getElementById('edit-screen-preset').value = activePost.screenPreset;
+            document.getElementById('caption-body').textContent = activePost.caption;
+
+            updateActivePostElements(activePost);
+            syncBuilderFromActivePost();
+            scoreCurrentHook();
+        }
+
+        function updateActivePost() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+
+            activePost.hook = document.getElementById('edit-hook').value;
+            activePost.subtitle = document.getElementById('edit-sub').value;
+            
+            updateActivePostElements(activePost);
+            scoreCurrentHook();
+        }
+
+        function scoreCurrentHook() {
+            const hook = (document.getElementById('edit-hook').value || '').trim();
+            const hookLower = hook.toLowerCase();
+            const curiosityWords = ['why', 'how', 'secret', 'before', 'after', 'turn', 'shift', 'discover', 'anchor'];
+            const emotionWords = ['fear', 'peace', 'grateful', 'faithfulness', 'comfort', 'joy', 'rest', 'hope'];
+            const ctaWords = ['start', 'download', 'join', 'build', 'share', 'begin', 'try'];
+
+            const curiosity = Math.min(25, 8 + curiosityWords.filter(w => hookLower.includes(w)).length * 5 + (hook.includes('*') ? 4 : 0));
+            const emotion = Math.min(25, 8 + emotionWords.filter(w => hookLower.includes(w)).length * 6);
+            const clarity = Math.min(25, hook.length >= 18 && hook.length <= 58 ? 23 : 14);
+            const cta = Math.min(25, 6 + ctaWords.filter(w => hookLower.includes(w)).length * 7);
+            const total = Math.min(100, curiosity + emotion + clarity + cta);
+
+            document.getElementById('hook-score-curiosity').textContent = String(curiosity);
+            document.getElementById('hook-score-emotion').textContent = String(emotion);
+            document.getElementById('hook-score-clarity').textContent = String(clarity);
+            document.getElementById('hook-score-cta').textContent = String(cta);
+            document.getElementById('hook-score-total').textContent = `${total}/100`;
+        }
+
+        function applyPersonaPreset() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+
+            const persona = document.getElementById('persona-preset').value;
+            const preset = personaPresets[persona];
+            activePost.theme = preset.theme;
+            activePost.subtitle = `${activePost.subtitle.replace(/\.$/, '')} (${preset.tweak}).`;
+
+            document.getElementById('edit-theme').value = activePost.theme;
+            document.getElementById('edit-sub').value = activePost.subtitle;
+            renderPostSelectors();
+            updateActivePostElements(activePost);
+            showToast(`Persona preset applied: ${persona.replace('-', ' ')}.`);
+        }
+
+        function applyCTAMode() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+            const mode = document.getElementById('cta-mode').value;
+            const ctaLine = ctaModes[mode];
+
+            const stripped = activePost.caption.replace(/\n\n(?:Take one quiet step with TheStaff today\.|Start your 7-day challenge right now and post your first win\.|Share one testimony in the comments and encourage someone today\.|Invite one friend or family member to begin this journey with you\.)/g, '');
+            activePost.caption = `${stripped}\n\n${ctaLine}`;
+            document.getElementById('caption-body').textContent = activePost.caption;
+            showToast('CTA mode updated.');
+        }
+
+        function applyAudienceGoal() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+
+            const goal = document.getElementById('audience-goal').value;
+            const profile = audienceGoalModes[goal];
+            const cleanHook = activePost.hook.replace(/\*/g, '').replace(/\.$/, '');
+
+            activePost.hook = `${profile.hookPrefix} *${cleanHook}*.`;
+            activePost.subtitle = profile.subtitle;
+
+            const ctaStrip = /\n\n(?:Take one quiet step with TheStaff today\.|Start your 7-day challenge right now and post your first win\.|Share one testimony in the comments and encourage someone today\.|Invite one friend or family member to begin this journey with you\.|Send this to one person who needs encouragement today\.|Save this post so you can come back to it this week\.|Share this post to bless your friends and family\.|Tap the link in bio and start your first reflection now\.|Download TheStaff today and complete your first entry in 2 minutes\.)$/;
+            activePost.caption = activePost.caption.replace(ctaStrip, '');
+            activePost.caption = `${activePost.caption}\n\n${profile.cta}`;
+
+            document.getElementById('edit-hook').value = activePost.hook;
+            document.getElementById('edit-sub').value = activePost.subtitle;
+            document.getElementById('caption-body').textContent = activePost.caption;
+            updateActivePostElements(activePost);
+            renderPostSelectors();
+            scoreCurrentHook();
+            showToast(`Audience goal applied: ${goal}.`);
+        }
+
+        function generateABVariants() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+
+            const baseHook = activePost.hook.replace(/\*/g, '');
+            const baseSub = activePost.subtitle;
+            const variants = [
+                { hook: `What if ${baseHook.replace(/\.$/, '')}?`, sub: `${baseSub} Start today.` },
+                { hook: `Proof that ${baseHook.replace(/\.$/, '')}.`, sub: `${baseSub} Track one win now.` },
+                { hook: `${baseHook.replace(/\.$/, '')} - in real life.`, sub: `${baseSub} See measurable growth.` }
+            ];
+
+            const container = document.getElementById('ab-variants');
+            container.innerHTML = '';
+            variants.forEach((v, i) => {
+                const el = document.createElement('button');
+                el.className = 'w-full text-left p-2 rounded-md border border-[#E3DCCF] bg-white hover:bg-[#FFFDF8]';
+                el.innerHTML = `<div class="text-[10px] uppercase tracking-widest text-[#9A9080] font-bold">Variant ${i + 1}</div><div class="text-[12px] font-semibold text-brand-walnut">${v.hook}</div><div class="text-[11px] text-gray-500">${v.sub}</div>`;
+                el.onclick = () => {
+                    const active = posts.find(p => p.id === activePostId);
+                    active.hook = v.hook;
+                    active.subtitle = v.sub;
+                    document.getElementById('edit-hook').value = active.hook;
+                    document.getElementById('edit-sub').value = active.subtitle;
+                    updateActivePostElements(active);
+                    renderPostSelectors();
+                    scoreCurrentHook();
+                    showToast(`Variant ${i + 1} applied.`);
+                };
+                container.appendChild(el);
+            });
+        }
+
+        function updateSafeZoneOverlay() {
+            const type = document.getElementById('safe-zone-type').value;
+            const overlay = document.getElementById('safe-zone-overlay');
+            const main = document.getElementById('safe-zone-main');
+            const secondary = document.getElementById('safe-zone-secondary');
+            const label = document.getElementById('safe-zone-label');
+
+            if (type === 'off') {
+                overlay.classList.add('hidden');
+                return;
+            }
+
+            overlay.classList.remove('hidden');
+            if (type === 'story') {
+                main.style.inset = '14% 8% 18% 8%';
+                secondary.style.inset = '6% 4% 8% 4%';
+                label.textContent = 'Story / Reels Safe Zone';
+            } else if (type === 'xpost') {
+                main.style.inset = '18% 10% 18% 10%';
+                secondary.style.inset = '10% 6% 10% 6%';
+                label.textContent = 'X Safe Zone';
+            } else if (type === 'linkedin') {
+                main.style.inset = '16% 10% 20% 10%';
+                secondary.style.inset = '9% 6% 12% 6%';
+                label.textContent = 'LinkedIn Safe Zone';
+            } else {
+                main.style.inset = '14% 10% 16% 10%';
+                secondary.style.inset = '8% 6% 10% 6%';
+                label.textContent = 'Instagram Feed Safe Zone';
+            }
+        }
+
+        function updateSocialProofTemplate() {
+            const value = document.getElementById('social-proof-template').value;
+            const badge = document.getElementById('social-proof-badge');
+            const map = {
+                prayers: '12,400 prayers logged',
+                streaks: '8,900 weekly streaks active',
+                families: '2,100 family circles growing',
+                testimonies: '4,300 answered testimonies'
+            };
+
+            if (value === 'off') {
+                badge.classList.add('hidden');
+                return;
+            }
+
+            badge.textContent = map[value];
+            badge.classList.remove('hidden');
+        }
+
+        function toggleMotionPreview() {
+            const frame = document.getElementById('phone-frame');
+            const toggle = document.getElementById('motion-preview-toggle');
+            motionPreviewEnabled = !motionPreviewEnabled;
+
+            frame.classList.toggle('motion-preview', motionPreviewEnabled);
+            toggle.textContent = motionPreviewEnabled ? 'Disable' : 'Enable';
+            showToast(motionPreviewEnabled ? 'Motion preview enabled.' : 'Motion preview disabled.');
+        }
+
+        function syncBuilderFromActivePost() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+            document.getElementById('builder-hook').value = activePost.hook.replace(/\*/g, '');
+            document.getElementById('builder-story').value = '';
+            document.getElementById('builder-value').value = activePost.subtitle;
+            document.getElementById('builder-cta').value = 'Download TheStaff via link in bio.';
+            document.getElementById('builder-hashtags').value = '#TheStaffApp #GratitudeJournal #FaithDaily';
+        }
+
+        function buildConversionCaption() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+
+            const hook = document.getElementById('builder-hook').value.trim();
+            const story = document.getElementById('builder-story').value.trim();
+            const value = document.getElementById('builder-value').value.trim();
+            const cta = document.getElementById('builder-cta').value.trim();
+            const hashtags = document.getElementById('builder-hashtags').value.trim();
+            const level = document.getElementById('builder-rewrite-level').value;
+
+            const lineTone = level === 'bold'
+                ? 'This is your sign to move now.'
+                : level === 'balanced'
+                    ? 'Take one practical step today.'
+                    : 'A simple step matters.';
+
+            const built = `${hook}\n\n${story}\n\n${value}\n\n${lineTone}\n${cta}\n\n${hashtags}`;
+            activePost.caption = built;
+            document.getElementById('caption-body').textContent = built;
+            showToast('Conversion caption built and applied.');
+        }
+
+        function updateActivePostElements(p) {
+            // Apply theme colors directly to canvas HTML element block
+            const canvasInner = document.getElementById('canvas-inner');
+            const hookElem = document.getElementById('canvas-hook');
+            const subtitleElem = document.getElementById('canvas-subtitle');
+            const canvasLayout = document.getElementById('canvas-layout');
+            const headingGroup = document.getElementById('heading-group');
+            const deviceContainer = document.getElementById('device-container');
+            const canvasBadge = document.getElementById('canvas-badge');
+            const featureStripTitle = document.getElementById('post-feature-strip-title');
+            const featureStrip = document.getElementById('post-feature-strip');
+            const logoSpotlight = document.getElementById('post-logo-spotlight');
+            const miniLogo = document.getElementById('brand-mini-logo');
+            const miniText = document.getElementById('brand-mini-text');
+            const footer = document.getElementById('canvas-footer');
+
+            // Format Hook *words* to italicized elegant classes
+            let hookHtml = p.hook;
+            const matches = p.hook.match(/\*(.*?)\*/g);
+            if (matches) {
+                matches.forEach(m => {
+                    const cleanWord = m.replace(/\*/g, '');
+                    hookHtml = hookHtml.replace(m, `<span class="italic text-brand-gold font-normal font-serif">${cleanWord}</span>`);
+                });
+            }
+            hookElem.innerHTML = hookHtml;
+            subtitleElem.textContent = p.subtitle;
+
+            const featureItems = featureStripByPostId[p.id] || [];
+            if (featureItems.length > 0) {
+                const richGrid = p.id === 18 || p.id === 30;
+                const unveiling = p.id === 31;
+                featureStripTitle.textContent = unveiling ? 'Unveiling Core Features' : (p.id === 30 ? 'Full App Menu' : (richGrid ? 'TheStaff Feature Suite' : 'Core Features'));
+                featureStripTitle.classList.remove('hidden');
+                featureStrip.className = unveiling ? 'mt-1 feature-strip-unveiling' : (richGrid ? 'mt-1 feature-strip-rich' : 'mt-1 feature-strip-basic');
+                const chipClass = unveiling ? 'feature-chip-unveiling' : (richGrid ? 'feature-chip-rich' : 'feature-chip-basic');
+                featureStrip.innerHTML = featureItems.map((item) => `<span class="${chipClass}">${item}</span>`).join('');
+                featureStrip.classList.remove('hidden');
+            } else {
+                featureStripTitle.classList.add('hidden');
+                featureStrip.innerHTML = '';
+                featureStrip.classList.add('hidden');
+            }
+
+            const unveilingPost = p.id === 31;
+            canvasLayout.classList.toggle('unveiling-layout', unveilingPost);
+            headingGroup.classList.toggle('unveiling-heading', unveilingPost);
+            deviceContainer.classList.toggle('unveiling-device', unveilingPost);
+            logoSpotlight.classList.toggle('hidden', !unveilingPost);
+            canvasBadge.textContent = unveilingPost ? 'Unveiling Post' : 'Gratitude Tracker';
+
+            if (unveilingPost) {
+                const frameLayout = document.getElementById('edit-frame-layout');
+                const frameMode = document.getElementById('edit-frame-mode');
+                const frameDevice = document.getElementById('edit-frame-device');
+                if (frameLayout.value !== 'full') {
+                    frameLayout.value = 'full';
+                    updateFrameLayout();
+                }
+                if (frameMode.value !== 'tilted') {
+                    frameMode.value = 'tilted';
+                    updateFrameMode();
+                }
+                if (frameDevice.value !== 'android-punch') {
+                    frameDevice.value = 'android-punch';
+                    updateFrameDevice();
+                }
+                setAxisValue('roll', -14);
+                updateAxisControl('roll', 'slider');
+            }
+
+            // Apply Theme Specific CSS styles to support correct visibility/contrasts
+            if (p.theme === 'walnut') {
+                canvasInner.style.backgroundColor = '#3B2F2F';
+                canvasInner.classList.remove('text-brand-walnut');
+                canvasInner.classList.add('text-[#F7F3ED]');
+                subtitleElem.className = "text-xs mt-1.5 text-gray-300 max-w-sm mx-auto font-sans text-center";
+                miniLogo.style.backgroundColor = '#FAF9F5';
+                miniLogo.style.color = '#3B2F2F';
+                miniText.className = "text-xs font-semibold tracking-wider uppercase text-[#F7F3ED]/80";
+                footer.className = "flex items-between w-full relative z-10 text-[9px] uppercase tracking-wider font-semibold text-[#F7F3ED]/60";
+            } else if (p.theme === 'forest') {
+                canvasInner.style.backgroundColor = '#2F5D50';
+                canvasInner.classList.remove('text-brand-walnut');
+                canvasInner.classList.add('text-[#F7F3ED]');
+                subtitleElem.className = "text-xs mt-1.5 text-gray-200 max-w-sm mx-auto font-sans text-center";
+                miniLogo.style.backgroundColor = '#F7F3ED';
+                miniLogo.style.color = '#2F5D50';
+                miniText.className = "text-xs font-semibold tracking-wider uppercase text-[#F7F3ED]/80";
+                footer.className = "flex items-between w-full relative z-10 text-[9px] uppercase tracking-wider font-semibold text-[#F7F3ED]/60";
+            } else if (p.theme === 'beige') {
+                canvasInner.style.backgroundColor = '#E8DED2';
+                canvasInner.classList.remove('text-[#F7F3ED]');
+                canvasInner.classList.add('text-brand-walnut');
+                subtitleElem.className = "text-xs mt-1.5 text-gray-600 max-w-sm mx-auto font-sans text-center";
+                miniLogo.style.backgroundColor = '#3B2F2F';
+                miniLogo.style.color = '#C8A96A';
+                miniText.className = "text-xs font-semibold tracking-wider uppercase text-brand-walnut/80";
+                footer.className = "flex items-between w-full relative z-10 text-[9px] uppercase tracking-wider font-semibold text-brand-walnut/60";
+            } else { // Cream mode
+                canvasInner.style.backgroundColor = '#F7F3ED';
+                canvasInner.classList.remove('text-[#F7F3ED]');
+                canvasInner.classList.add('text-brand-walnut');
+                subtitleElem.className = "text-xs mt-1.5 text-gray-500 max-w-sm mx-auto font-sans text-center";
+                miniLogo.style.backgroundColor = '#3B2F2F';
+                miniLogo.style.color = '#C8A96A';
+                miniText.className = "text-xs font-semibold tracking-wider uppercase text-brand-walnut/80";
+                footer.className = "flex items-between w-full relative z-10 text-[9px] uppercase tracking-wider font-semibold text-brand-walnut/60";
+            }
+
+            // Sync inner Screen preset layout view
+            showScreenPreset(p.screenPreset);
+        }
+
+        function updatePostTheme() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+            activePost.theme = document.getElementById('edit-theme').value;
+            renderPostSelectors();
+            updateActivePostElements(activePost);
+        }
+
+        function updateScreenPreset() {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+            activePost.screenPreset = document.getElementById('edit-screen-preset').value;
+            updateActivePostElements(activePost);
+        }
+
+        function showScreenPreset(presetName) {
+            // Hide all mock screens
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-communion').classList.add('hidden');
+            document.getElementById('screen-giant').classList.add('hidden');
+            document.getElementById('screen-insights').classList.add('hidden');
+            document.getElementById('screen-groups').classList.add('hidden');
+            
+            // Show requested screen
+            const activeScreen = document.getElementById(`screen-${presetName}`);
+            if (activeScreen) {
+                activeScreen.classList.remove('hidden');
+            }
+            
+            // Reset overlay if present
+            document.getElementById('uploaded-screen-overlay').classList.add('hidden');
+        }
+
+        // Mock Screen Custom Image Upload handle
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const imgElement = document.getElementById('uploaded-screen-overlay');
+                imgElement.src = event.target.result;
+                imgElement.classList.remove('hidden');
+                updateImageFit();
+                showToast("Custom UI screenshot rendered successfully!");
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function updateFrameMode() {
+            const mode = document.getElementById('edit-frame-mode').value;
+            const frame = document.getElementById('phone-frame');
+            frame.classList.remove('tilted', 'straight', 'three-d');
+            frame.classList.add(mode);
+
+            const rollInput = document.getElementById('edit-roll-input');
+            const currentRoll = Number(rollInput.value || 0);
+
+            if (mode === 'straight') {
+                setAxisValue('roll', 0);
+                setAxisValue('pitch', 0);
+                setAxisValue('yaw', 0);
+                setAxisDisabled('roll', true);
+                setAxisDisabled('pitch', true);
+                setAxisDisabled('yaw', true);
+            } else {
+                setAxisDisabled('roll', false);
+                if (mode === 'three-d') {
+                    setAxisDisabled('pitch', false);
+                    setAxisDisabled('yaw', false);
+                    if (Number(document.getElementById('edit-pitch-input').value || 0) === 0) {
+                        setAxisValue('pitch', 10);
+                    }
+                    if (Number(document.getElementById('edit-yaw-input').value || 0) === 0) {
+                        setAxisValue('yaw', 14);
+                    }
+                    if (currentRoll === 0) {
+                        setAxisValue('roll', -10);
+                    }
+                } else {
+                    setAxisDisabled('pitch', true);
+                    setAxisDisabled('yaw', true);
+                    setAxisValue('pitch', 0);
+                    setAxisValue('yaw', 0);
+                    if (currentRoll === 0) {
+                        setAxisValue('roll', -8);
+                    }
+                }
+            }
+
+            update3DControlsState();
+            updateAxisControl('roll', 'slider');
+            updateAxisControl('pitch', 'slider');
+            updateAxisControl('yaw', 'slider');
+        }
+
+        function updateFrameLayout() {
+            const layout = document.getElementById('edit-frame-layout').value;
+            const frame = document.getElementById('phone-frame');
+            frame.classList.remove('layout-hero', 'layout-full');
+            frame.classList.add(layout === 'full' ? 'layout-full' : 'layout-hero');
+            applyFrameTransform();
+        }
+
+        function updateFrameDevice() {
+            const device = document.getElementById('edit-frame-device').value;
+            const frame = document.getElementById('phone-frame');
+            const screen = document.getElementById('device-screen');
+
+            frame.classList.remove('device-ios', 'device-android-punch', 'device-android-dual');
+            frame.classList.add(device === 'ios' ? 'device-ios' : (device === 'android-punch' ? 'device-android-punch' : 'device-android-dual'));
+
+            document.getElementById('frame-top-ios').classList.toggle('hidden', device !== 'ios');
+            document.getElementById('frame-top-android-punch').classList.toggle('hidden', device !== 'android-punch');
+            document.getElementById('frame-top-android-dual').classList.toggle('hidden', device !== 'android-dual');
+
+            if (device === 'ios') {
+                screen.classList.remove('rounded-[24px]', 'rounded-[26px]');
+                screen.classList.add('rounded-[30px]');
+            } else if (device === 'android-punch') {
+                screen.classList.remove('rounded-[30px]', 'rounded-[24px]');
+                screen.classList.add('rounded-[26px]');
+            } else {
+                screen.classList.remove('rounded-[30px]', 'rounded-[26px]');
+                screen.classList.add('rounded-[24px]');
+            }
+        }
+
+        function update3DControlsState() {
+            const mode = document.getElementById('edit-frame-mode').value;
+            const controls = document.getElementById('three-d-controls');
+            if (mode === 'three-d') {
+                controls.classList.remove('hidden');
+            } else {
+                controls.classList.add('hidden');
+            }
+        }
+
+        function clampAxis(value) {
+            return Math.max(-180, Math.min(180, value));
+        }
+
+        function setAxisValue(axis, value) {
+            const safeValue = clampAxis(Number(value || 0));
+            document.getElementById(`edit-${axis}-angle`).value = String(safeValue);
+            document.getElementById(`edit-${axis}-input`).value = String(safeValue);
+            const labelNode = document.getElementById(`${axis}-angle-value`);
+            if (labelNode) {
+                labelNode.textContent = `${safeValue}deg`;
+            }
+        }
+
+        function setAxisDisabled(axis, disabled) {
+            document.getElementById(`edit-${axis}-angle`).disabled = disabled;
+            document.getElementById(`edit-${axis}-input`).disabled = disabled;
+        }
+
+        function updateAxisControl(axis, source) {
+            const slider = document.getElementById(`edit-${axis}-angle`);
+            const input = document.getElementById(`edit-${axis}-input`);
+            const nextValue = source === 'input' ? Number(input.value || 0) : Number(slider.value || 0);
+            setAxisValue(axis, nextValue);
+            applyFrameTransform();
+        }
+
+        function applyFrameTransform() {
+            const frame = document.getElementById('phone-frame');
+            const mode = document.getElementById('edit-frame-mode').value;
+            const layout = document.getElementById('edit-frame-layout').value;
+            const rollDeg = mode === 'straight' ? 0 : Number(document.getElementById('edit-roll-input').value || 0);
+            const pitchDeg = mode === 'three-d' ? Number(document.getElementById('edit-pitch-input').value || 0) : 0;
+            const yawDeg = mode === 'three-d' ? Number(document.getElementById('edit-yaw-input').value || 0) : 0;
+
+            frame.style.setProperty('--frame-roll', `${rollDeg}deg`);
+            frame.style.setProperty('--frame-pitch', `${pitchDeg}deg`);
+            frame.style.setProperty('--frame-yaw', `${yawDeg}deg`);
+
+            if (layout === 'hero') {
+                frame.style.boxShadow = mode === 'three-d'
+                    ? '0 38px 78px rgba(12, 20, 35, 0.48)'
+                    : '0 30px 66px rgba(20, 28, 45, 0.40)';
+            } else {
+                frame.style.boxShadow = mode === 'three-d'
+                    ? '0 28px 62px rgba(24, 24, 24, 0.40)'
+                    : '0 22px 46px rgba(34, 26, 21, 0.30)';
+            }
+        }
+
+        function updateImageFit() {
+            const mode = document.getElementById('edit-image-fit').value;
+            const overlay = document.getElementById('uploaded-screen-overlay');
+            overlay.classList.remove('screen-image-fit-cover', 'screen-image-fit-contain');
+            overlay.classList.add(mode === 'contain' ? 'screen-image-fit-contain' : 'screen-image-fit-cover');
+        }
+
+        function quickCanvasSetup(mode) {
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+            
+            if (mode === 'dark') {
+                activePost.theme = 'walnut';
+                document.getElementById('edit-theme').value = 'walnut';
+            } else {
+                activePost.theme = 'cream';
+                document.getElementById('edit-theme').value = 'cream';
+            }
+            renderPostSelectors();
+            updateActivePostElements(activePost);
+        }
+
+        function copyCaption() {
+            const captionText = document.getElementById('caption-body').textContent;
+            // Native legacy fallbacks for iframe-safe browser executions
+            const tempText = document.createElement('textarea');
+            tempText.value = captionText;
+            document.body.appendChild(tempText);
+            tempText.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempText);
+            
+            showToast("Caption copied to clipboard!");
+        }
+
+        function copyToClipboard(hex) {
+            const tempText = document.createElement('textarea');
+            tempText.value = hex;
+            document.body.appendChild(tempText);
+            tempText.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempText);
+            
+            showToast(`Hex code ${hex} copied!`);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast-notif');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function buildExportFilename(sizeLabel, postId, ext = 'png') {
+            const tagEnabled = document.getElementById('tag-enable')?.checked;
+            if (!tagEnabled) return `TheStaff_Social_Post_${postId}_${sizeLabel}.${ext}`;
+
+            const campaign = (document.getElementById('tag-campaign')?.value || '').trim().replace(/\s+/g, '-');
+            const goal = (document.getElementById('tag-goal')?.value || '').trim().replace(/\s+/g, '-');
+            const tagBlock = [campaign, goal].filter(Boolean).join('_');
+            return tagBlock
+                ? `TheStaff_Social_Post_${postId}_${sizeLabel}_${tagBlock}.${ext}`
+                : `TheStaff_Social_Post_${postId}_${sizeLabel}.${ext}`;
+        }
+
+        function resetDefault() {
+            posts = JSON.parse(JSON.stringify(defaultPostsData));
+            activePostId = 1;
+            renderPostSelectors();
+            loadActivePost();
+            document.getElementById('edit-frame-layout').value = 'hero';
+            document.getElementById('edit-frame-mode').value = 'straight';
+            document.getElementById('edit-frame-device').value = 'ios';
+            setAxisValue('roll', 0);
+            setAxisValue('pitch', 0);
+            setAxisValue('yaw', 0);
+            document.getElementById('edit-image-fit').value = 'cover';
+            document.getElementById('safe-zone-type').value = 'off';
+            document.getElementById('social-proof-template').value = 'off';
+            document.getElementById('tag-enable').checked = false;
+            document.getElementById('tag-campaign').value = '';
+            document.getElementById('tag-goal').value = '';
+            updateFrameLayout();
+            updateFrameDevice();
+            updateFrameMode();
+            updateAxisControl('roll', 'slider');
+            updateAxisControl('pitch', 'slider');
+            updateAxisControl('yaw', 'slider');
+            updateImageFit();
+            updateSafeZoneOverlay();
+            updateSocialProofTemplate();
+            if (motionPreviewEnabled) toggleMotionPreview();
+            showToast("Workspace fully restored to defaults.");
+        }
+
+        function applyPlatformPreset(preset) {
+            const sizeSelect = document.getElementById('single-export-size');
+
+            if (preset === 'ig-feed') {
+                sizeSelect.value = 'square';
+            } else if (preset === 'ig-portrait') {
+                sizeSelect.value = 'portrait';
+            } else if (preset === 'story-reels') {
+                sizeSelect.value = 'story';
+            } else if (preset === 'x-post') {
+                sizeSelect.value = 'xpost';
+            } else if (preset === 'linkedin') {
+                sizeSelect.value = 'linkedin';
+            } else if (preset === 'pinterest') {
+                sizeSelect.value = 'pinterest';
+            }
+
+            updatePreviewCanvasSize();
+            showToast('Platform preset applied with exact export size. Design layout preserved.');
+        }
+
+        function adjustCanvasScales(sizeKey, container, isExport = false) {
+            const size = exportSizes[sizeKey] || exportSizes.square;
+            const ratio = size.width / size.height;
+
+            const root = container;
+            const canvasInner = root.querySelector('#canvas-inner');
+            const canvasLayout = root.querySelector('#canvas-layout');
+            const headingGroup = root.querySelector('#heading-group');
+            const hook = root.querySelector('#canvas-hook');
+            const subtitle = root.querySelector('#canvas-subtitle');
+            const featureStripTitle = root.querySelector('#post-feature-strip-title');
+            const featureStrip = root.querySelector('#post-feature-strip');
+            const deviceContainer = root.querySelector('#device-container');
+            const canvasFooter = root.querySelector('#canvas-footer');
+
+            if (!canvasInner || !canvasLayout || !headingGroup || !hook || !subtitle || !deviceContainer || !canvasFooter) {
+                return;
+            }
+
+            if (!isExport) {
+                root.classList.remove('aspect-square');
+                root.style.aspectRatio = `${size.width} / ${size.height}`;
+                root.style.maxWidth = ratio > 1.3 ? '760px' : (ratio < 0.8 ? '440px' : '520px');
+                root.style.width = '100%';
+                return;
+            }
+
+            const isLandscape = ratio > 1.3;
+            const isStoryLike = ratio < 0.8;
+
+            canvasInner.style.padding = isLandscape ? '3.2%' : (isStoryLike ? '5.1%' : '4.2%');
+            canvasInner.style.justifyContent = 'space-between';
+
+            canvasLayout.style.marginTop = '0';
+            canvasLayout.style.marginBottom = '0';
+            canvasLayout.style.flex = '1 1 auto';
+            canvasLayout.style.justifyContent = 'center';
+
+            headingGroup.style.marginBottom = isLandscape ? '10px' : '14px';
+            headingGroup.style.textAlign = isLandscape ? 'left' : 'center';
+            subtitle.style.marginLeft = isLandscape ? '0' : 'auto';
+            subtitle.style.marginRight = isLandscape ? '0' : 'auto';
+            subtitle.style.maxWidth = isLandscape ? '100%' : '90%';
+
+            hook.style.fontSize = isLandscape ? '62px' : (isStoryLike ? '74px' : '68px');
+            hook.style.lineHeight = '1.04';
+            subtitle.style.fontSize = isLandscape ? '24px' : (isStoryLike ? '31px' : '27px');
+
+            if (featureStripTitle) {
+                featureStripTitle.style.fontSize = isLandscape ? '14px' : '17px';
+            }
+            if (featureStrip) {
+                featureStrip.style.transform = isLandscape ? 'scale(1.08)' : 'scale(1.18)';
+                featureStrip.style.transformOrigin = isLandscape ? 'top left' : 'top center';
+            }
+
+            if (isLandscape) {
+                canvasLayout.style.display = 'grid';
+                canvasLayout.style.gridTemplateColumns = '0.9fr 1.1fr';
+                canvasLayout.style.alignItems = 'center';
+                canvasLayout.style.gap = '3%';
+                deviceContainer.style.justifyContent = 'flex-end';
+            } else {
+                canvasLayout.style.display = 'flex';
+                canvasLayout.style.flexDirection = 'column';
+                canvasLayout.style.alignItems = 'stretch';
+                deviceContainer.style.justifyContent = 'center';
+            }
+
+            const deviceScale = isLandscape ? 1.36 : (isStoryLike ? 1.92 : 1.64);
+            deviceContainer.style.transform = `scale(${deviceScale})`;
+            deviceContainer.style.transformOrigin = isLandscape ? 'right center' : 'center top';
+            deviceContainer.style.minHeight = '0';
+
+            canvasFooter.style.display = 'none';
+        }
+
+        function updatePreviewCanvasSize() {
+            const selectedSize = document.getElementById('single-export-size')?.value || 'square';
+            const root = document.getElementById('export-root');
+            if (!root) return;
+            adjustCanvasScales(selectedSize, root, false);
+        }
+
+        function createOffscreenExportWrapper(size, sizeKey = 'square') {
+            const original = document.getElementById('export-root');
+            const clone = original.cloneNode(true);
+            clone.id = 'export-root-clone';
+            clone.dataset.exportSize = sizeKey;
+            clone.style.width = `${size.width}px`;
+            clone.style.height = `${size.height}px`;
+            clone.style.maxWidth = `${size.width}px`;
+            clone.style.aspectRatio = `${size.width} / ${size.height}`;
+            clone.style.borderRadius = '0px';
+
+            adjustCanvasScales(sizeKey, clone, true);
+
+            const mount = document.createElement('div');
+            mount.style.position = 'fixed';
+            mount.style.left = '-99999px';
+            mount.style.top = '0';
+            mount.style.width = `${size.width}px`;
+            mount.style.height = `${size.height}px`;
+            mount.style.zIndex = '-1';
+            mount.appendChild(clone);
+            document.body.appendChild(mount);
+            return { mount, clone };
+        }
+
+        function exportCanvasToPng(sizeKey = 'square') {
+            const size = exportSizes[sizeKey] || exportSizes.square;
+            const { mount, clone } = createOffscreenExportWrapper(size, sizeKey);
+            const exportScale = Math.max(3, Math.ceil(window.devicePixelRatio || 1));
+
+            const exportImages = clone.getElementsByTagName('img');
+            for (let img of exportImages) {
+                img.setAttribute('crossOrigin', 'anonymous');
+            }
+
+            return html2canvas(clone, {
+                useCORS: true,
+                allowTaint: true,
+                scale: exportScale,
+                backgroundColor: null,
+                logging: false,
+                width: size.width,
+                height: size.height
+            }).then((canvas) => {
+                mount.remove();
+                return {
+                    dataUrl: canvas.toDataURL('image/png'),
+                    size
+                };
+            }).catch((err) => {
+                mount.remove();
+                throw err;
+            });
+        }
+
+        function downloadDataUrl(url, filename) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = url;
+            link.click();
+        }
+
+        function dataUrlToUint8Array(dataUrl) {
+            const base64 = dataUrl.split(',')[1];
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return bytes;
+        }
+
+        // Standardized export handler generating PNGs via html2canvas
+        function exportToImage() {
+            const selectedSize = document.getElementById('single-export-size').value || 'square';
+            const exportRoot = document.getElementById('export-root');
+            showToast(motionPreviewEnabled ? 'Generating static PNG from current motion frame...' : 'Generating high-resolution PNG asset...');
+
+            // Make sure all images within canvas have standard attributes before rendering
+            const exportImages = exportRoot.getElementsByTagName('img');
+            for (let img of exportImages) {
+                img.setAttribute('crossOrigin', 'anonymous');
+            }
+
+            exportCanvasToPng(selectedSize).then(({ dataUrl, size }) => {
+                downloadDataUrl(dataUrl, buildExportFilename(size.label, activePostId, 'png'));
+                showToast(`${size.label} PNG exported with official logo.`);
+            }).catch(err => {
+                console.error("Canvas export failed:", err);
+                showToast("Fallback: Click Export again.");
+            });
+        }
+
+        function exportAllSocialSizes() {
+            showToast(motionPreviewEnabled ? 'Preparing all social static PNG sizes from current frame...' : 'Preparing all social PNG sizes...');
+
+            const sequence = ['square', 'portrait', 'story', 'xpost', 'linkedin', 'pinterest'];
+            sequence.reduce((promise, key, index) => {
+                return promise.then(() => exportCanvasToPng(key)).then(({ dataUrl, size }) => {
+                    downloadDataUrl(dataUrl, buildExportFilename(size.label, activePostId, 'png'));
+                    if (index === sequence.length - 1) {
+                        showToast('All social PNG exports complete.');
+                    }
+                });
+            }, Promise.resolve()).catch((err) => {
+                console.error('Multi-size export failed:', err);
+                showToast('Multi-size export hit an error. Try again.');
+            });
+        }
+
+        async function exportMotionSequence() {
+            if (typeof JSZip === 'undefined') {
+                showToast('Motion sequence requires JSZip. Refresh and retry.');
+                return;
+            }
+
+            const frame = document.getElementById('phone-frame');
+            const mode = document.getElementById('edit-frame-mode').value;
+            const selectedSize = document.getElementById('single-export-size').value || 'story';
+            const baseRoll = mode === 'straight' ? 0 : Number(document.getElementById('edit-roll-input').value || 0);
+            const basePitch = mode === 'three-d' ? Number(document.getElementById('edit-pitch-input').value || 0) : 0;
+            const baseYaw = mode === 'three-d' ? Number(document.getElementById('edit-yaw-input').value || 0) : 0;
+            const originalRoll = frame.style.getPropertyValue('--frame-roll');
+            const originalPitch = frame.style.getPropertyValue('--frame-pitch');
+            const originalYaw = frame.style.getPropertyValue('--frame-yaw');
+
+            const zip = new JSZip();
+            const frames = 12;
+            showToast('Preparing motion PNG sequence...');
+
+            try {
+                for (let i = 0; i < frames; i++) {
+                    const phase = (i / frames) * Math.PI * 2;
+                    const roll = baseRoll + Math.sin(phase) * 2;
+                    const pitch = basePitch + Math.cos(phase) * (mode === 'three-d' ? 2 : 0);
+                    const yaw = baseYaw + Math.sin(phase + Math.PI / 3) * (mode === 'three-d' ? 1.5 : 0);
+
+                    frame.style.setProperty('--frame-roll', `${roll.toFixed(2)}deg`);
+                    frame.style.setProperty('--frame-pitch', `${pitch.toFixed(2)}deg`);
+                    frame.style.setProperty('--frame-yaw', `${yaw.toFixed(2)}deg`);
+
+                    const { dataUrl } = await exportCanvasToPng(selectedSize);
+                    zip.file(`frame_${String(i + 1).padStart(2, '0')}.png`, dataUrlToUint8Array(dataUrl));
+                }
+
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                downloadDataUrl(url, `TheStaff_MotionSequence_Post_${activePostId}.zip`);
+                URL.revokeObjectURL(url);
+                showToast('Motion PNG sequence ZIP exported.');
+            } catch (err) {
+                console.error('Motion sequence export failed:', err);
+                showToast('Motion sequence export failed. Try again.');
+            } finally {
+                if (originalRoll) frame.style.setProperty('--frame-roll', originalRoll);
+                if (originalPitch) frame.style.setProperty('--frame-pitch', originalPitch);
+                if (originalYaw) frame.style.setProperty('--frame-yaw', originalYaw);
+                applyFrameTransform();
+            }
+        }
+
+        async function exportCampaignPack() {
+            if (typeof JSZip === 'undefined') {
+                showToast('Campaign pack requires JSZip. Refresh and retry.');
+                return;
+            }
+
+            const activePost = posts.find(p => p.id === activePostId);
+            if (!activePost) return;
+            showToast('Preparing campaign ZIP pack...');
+
+            const zip = new JSZip();
+            const sizes = ['square', 'portrait', 'story', 'xpost', 'linkedin', 'pinterest'];
+            const originalActivePostId = activePostId;
+            const captionsFolder = zip.folder('captions');
+            const thumbsFolder = zip.folder('thumbnails');
+            const exportsFolder = zip.folder('active-post-exports');
+
+            try {
+                for (const key of sizes) {
+                    const { dataUrl, size } = await exportCanvasToPng(key);
+                    const filename = buildExportFilename(size.label, activePostId, 'png');
+                    exportsFolder.file(filename, dataUrlToUint8Array(dataUrl));
+                }
+
+                const indexRows = ['post_id,hook,theme,preset'];
+
+                for (const post of posts) {
+                    activePostId = post.id;
+                    loadActivePost();
+                    await new Promise((resolve) => setTimeout(resolve, 25));
+
+                    const captionSummary = [];
+                    captionSummary.push(`Post: ${post.id}`);
+                    captionSummary.push(`Hook: ${post.hook.replace(/\*/g, '')}`);
+                    captionSummary.push(`Theme: ${post.theme}`);
+                    captionSummary.push(`Preset: ${post.screenPreset}`);
+                    captionSummary.push('');
+                    captionSummary.push(post.caption);
+
+                    captionsFolder.file(`Post_${post.id}.txt`, captionSummary.join('\n'));
+                    indexRows.push(`${post.id},"${post.hook.replace(/\*/g, '').replace(/"/g, '""')}",${post.theme},${post.screenPreset}`);
+
+                    const { dataUrl } = await exportCanvasToPng('square');
+                    thumbsFolder.file(`Post_${post.id}_Square.png`, dataUrlToUint8Array(dataUrl));
+                }
+
+                zip.file('campaign-index.csv', indexRows.join('\n'));
+
+                activePostId = originalActivePostId;
+                loadActivePost();
+
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `TheStaff_CampaignPack_Post_${activePostId}.zip`;
+                link.click();
+                URL.revokeObjectURL(url);
+                showToast('Campaign ZIP export completed.');
+            } catch (err) {
+                console.error('Campaign pack export failed', err);
+                activePostId = originalActivePostId;
+                loadActivePost();
+                showToast('Campaign ZIP export failed. Try again.');
+            }
+        }
+    </script>
+</body>
+</html>
