@@ -5,6 +5,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useBlogPostBySlug } from '@/hooks/useBlogPosts';
+import { BlogComments } from '@/components/blog/BlogComments';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 function formatDate(dateLike: string | null) {
   if (!dateLike) return 'Unscheduled';
@@ -16,6 +18,7 @@ function formatDate(dateLike: string | null) {
 export default function BlogPostPage() {
   const { slug } = useParams();
   const { post, loading, error } = useBlogPostBySlug(slug);
+  const isHtmlBody = !!post?.content && /<\/?[a-z][\s\S]*>/i.test(post.content);
 
   if (!loading && !error && !post) {
     return <Navigate to="/blog" replace />;
@@ -62,10 +65,16 @@ export default function BlogPostPage() {
           </header>
 
           <Card>
-            <CardContent className="p-5 md:p-6 prose prose-sm md:prose-base max-w-none dark:prose-invert prose-headings:font-display prose-a:text-accent">
-              <ReactMarkdown>{post.content}</ReactMarkdown>
+            <CardContent className="p-5 md:p-6 prose prose-sm md:prose-base max-w-none dark:prose-invert prose-headings:font-display prose-a:text-accent [&_img]:w-full [&_img]:h-auto [&_img]:rounded-md [&_video]:w-full [&_video]:h-auto [&_video]:rounded-md [&_audio]:w-full [&_audio]:my-4 [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-md [&_.media-embed_iframe[src*='spotify.com']]:aspect-[16/5]">
+              {isHtmlBody ? (
+                <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.content) }} />
+              ) : (
+                <ReactMarkdown>{post.content}</ReactMarkdown>
+              )}
             </CardContent>
           </Card>
+
+          <BlogComments postId={post.id} />
         </article>
       )}
     </div>

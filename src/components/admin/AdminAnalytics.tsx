@@ -2,10 +2,12 @@ import { useAdminData } from '@/hooks/useAdminData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, PieChart, Pie, Cell } from 'recharts';
 import { format, parseISO } from 'date-fns';
-import { Flame, Trophy, Users, UsersRound, Tag, Zap } from 'lucide-react';
+import { Flame, Trophy, Users, UsersRound, Tag, Zap, Rows3, LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useEffect, useMemo, useState } from 'react';
 
 const PIE_COLORS = [
   'hsl(var(--accent))',
@@ -24,6 +26,37 @@ const PIE_COLORS = [
 
 export function AdminAnalytics() {
   const { entriesPerDay, dau, mau, topStreaks, featureUsage, topChallenges, topGroups, categoryUsage, loading } = useAdminData();
+  const [viewMode, setViewMode] = useState<'compact' | 'expanded'>('expanded');
+  const [streakPage, setStreakPage] = useState(1);
+  const [challengePage, setChallengePage] = useState(1);
+  const [groupPage, setGroupPage] = useState(1);
+
+  const listPageSize = viewMode === 'expanded' ? 8 : 4;
+
+  const streakTotalPages = Math.max(1, Math.ceil(topStreaks.length / listPageSize));
+  const challengeTotalPages = Math.max(1, Math.ceil(topChallenges.length / listPageSize));
+  const groupTotalPages = Math.max(1, Math.ceil(topGroups.length / listPageSize));
+
+  const pagedStreaks = useMemo(() => {
+    const start = (streakPage - 1) * listPageSize;
+    return topStreaks.slice(start, start + listPageSize);
+  }, [topStreaks, streakPage, listPageSize]);
+
+  const pagedChallenges = useMemo(() => {
+    const start = (challengePage - 1) * listPageSize;
+    return topChallenges.slice(start, start + listPageSize);
+  }, [topChallenges, challengePage, listPageSize]);
+
+  const pagedGroups = useMemo(() => {
+    const start = (groupPage - 1) * listPageSize;
+    return topGroups.slice(start, start + listPageSize);
+  }, [topGroups, groupPage, listPageSize]);
+
+  useEffect(() => {
+    if (streakPage > streakTotalPages) setStreakPage(streakTotalPages);
+    if (challengePage > challengeTotalPages) setChallengePage(challengeTotalPages);
+    if (groupPage > groupTotalPages) setGroupPage(groupTotalPages);
+  }, [streakPage, challengePage, groupPage, streakTotalPages, challengeTotalPages, groupTotalPages]);
 
   if (loading) {
     return (
@@ -59,6 +92,17 @@ export function AdminAnalytics() {
 
   return (
     <div className="grid gap-6">
+      <Card>
+        <CardContent className="p-3 flex items-center justify-end gap-2">
+          <Button type="button" size="sm" variant={viewMode === 'compact' ? 'secondary' : 'outline'} onClick={() => setViewMode('compact')}>
+            <Rows3 className="w-4 h-4 mr-1" /> Compact
+          </Button>
+          <Button type="button" size="sm" variant={viewMode === 'expanded' ? 'secondary' : 'outline'} onClick={() => setViewMode('expanded')}>
+            <LayoutGrid className="w-4 h-4 mr-1" /> Expanded
+          </Button>
+        </CardContent>
+      </Card>
+
       {/* Feature Usage Breakdown */}
       <div className="grid md:grid-cols-2 gap-6">
         <Card>
@@ -118,28 +162,28 @@ export function AdminAnalytics() {
         </Card>
       </div>
 
-      {/* Top 20 Users by Streak */}
+      {/* Top users by streak */}
       <Card>
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <Flame className="w-5 h-5 text-orange-500" />
-            Top 20 Users by Active Streak
+            Top Users by Active Streak
           </CardTitle>
         </CardHeader>
         <CardContent>
           {topStreaks.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">No active streaks found</p>
           ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {topStreaks.map((user, index) => (
+            <div className={viewMode === 'expanded' ? 'grid sm:grid-cols-2 lg:grid-cols-4 gap-3' : 'space-y-2'}>
+              {pagedStreaks.map((user, index) => (
                 <div key={user.user_id} className="flex items-center gap-3 p-3 rounded-lg border border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors">
                   <div className="relative">
                     <Avatar className="w-9 h-9">
                       <AvatarFallback className="text-xs bg-accent/20 text-accent font-bold">
-                        {index + 1}
+                        {(streakPage - 1) * listPageSize + index + 1}
                       </AvatarFallback>
                     </Avatar>
-                    {index < 3 && (
+                    {(streakPage - 1) * listPageSize + index < 3 && (
                       <Trophy className="absolute -top-1 -right-1 w-3.5 h-3.5 text-amber-500" />
                     )}
                   </div>
@@ -156,6 +200,19 @@ export function AdminAnalytics() {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+          {topStreaks.length > 0 && (
+            <div className="flex items-center justify-between pt-3">
+              <p className="text-xs text-muted-foreground">Page {streakPage} of {streakTotalPages}</p>
+              <div className="flex items-center gap-1">
+                <Button type="button" size="sm" variant="outline" disabled={streakPage <= 1} onClick={() => setStreakPage((p) => Math.max(1, p - 1))}>
+                  <ChevronLeft className="w-4 h-4" /> Prev
+                </Button>
+                <Button type="button" size="sm" variant="outline" disabled={streakPage >= streakTotalPages} onClick={() => setStreakPage((p) => Math.min(streakTotalPages, p + 1))}>
+                  Next <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>
@@ -175,10 +232,10 @@ export function AdminAnalytics() {
               <p className="text-muted-foreground text-center py-8">No challenge rooms yet</p>
             ) : (
               <div className="space-y-3">
-                {topChallenges.map((room, i) => (
+                {pagedChallenges.map((room, i) => (
                   <div key={room.room_id} className="flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20">
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold text-muted-foreground w-6">{i + 1}</span>
+                      <span className="text-sm font-bold text-muted-foreground w-6">{(challengePage - 1) * listPageSize + i + 1}</span>
                       <div>
                         <p className="text-sm font-medium">{room.room_name}</p>
                         <p className="text-xs text-muted-foreground">by {room.owner_name || 'Unknown'}</p>
@@ -190,6 +247,19 @@ export function AdminAnalytics() {
                     </Badge>
                   </div>
                 ))}
+              </div>
+            )}
+            {topChallenges.length > 0 && (
+              <div className="flex items-center justify-between pt-3">
+                <p className="text-xs text-muted-foreground">Page {challengePage} of {challengeTotalPages}</p>
+                <div className="flex items-center gap-1">
+                  <Button type="button" size="sm" variant="outline" disabled={challengePage <= 1} onClick={() => setChallengePage((p) => Math.max(1, p - 1))}>
+                    <ChevronLeft className="w-4 h-4" /> Prev
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" disabled={challengePage >= challengeTotalPages} onClick={() => setChallengePage((p) => Math.min(challengeTotalPages, p + 1))}>
+                    Next <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>
@@ -207,10 +277,10 @@ export function AdminAnalytics() {
               <p className="text-muted-foreground text-center py-8">No family groups yet</p>
             ) : (
               <div className="space-y-3">
-                {topGroups.map((group, i) => (
+                {pagedGroups.map((group, i) => (
                   <div key={group.group_id} className="flex items-center justify-between p-3 rounded-lg border border-border/50 bg-muted/20">
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold text-muted-foreground w-6">{i + 1}</span>
+                      <span className="text-sm font-bold text-muted-foreground w-6">{(groupPage - 1) * listPageSize + i + 1}</span>
                       <div>
                         <p className="text-sm font-medium">{group.group_name}</p>
                         <p className="text-xs text-muted-foreground">by {group.owner_name || 'Unknown'} • {group.total_entries} shared</p>
@@ -222,6 +292,19 @@ export function AdminAnalytics() {
                     </Badge>
                   </div>
                 ))}
+              </div>
+            )}
+            {topGroups.length > 0 && (
+              <div className="flex items-center justify-between pt-3">
+                <p className="text-xs text-muted-foreground">Page {groupPage} of {groupTotalPages}</p>
+                <div className="flex items-center gap-1">
+                  <Button type="button" size="sm" variant="outline" disabled={groupPage <= 1} onClick={() => setGroupPage((p) => Math.max(1, p - 1))}>
+                    <ChevronLeft className="w-4 h-4" /> Prev
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" disabled={groupPage >= groupTotalPages} onClick={() => setGroupPage((p) => Math.min(groupTotalPages, p + 1))}>
+                    Next <ChevronRight className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
             )}
           </CardContent>

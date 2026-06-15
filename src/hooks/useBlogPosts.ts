@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAdminAuth } from '@/hooks/useAdminAuth';
 
 export interface BlogPost {
   id: string;
@@ -141,11 +142,25 @@ export function useBlogPostBySlug(slug: string | undefined) {
 
 export function useAdminBlogPosts() {
   const { user } = useAuth();
+  const { isAdmin, loading: adminLoading } = useAdminAuth();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const assertAdmin = useCallback(() => {
+    if (!user) throw new Error('You must be signed in as an admin to manage posts.');
+    if (!isAdmin) throw new Error('Only admins can create or manage blog posts.');
+  }, [isAdmin, user]);
+
   const load = useCallback(async () => {
+    if (adminLoading) return;
+    if (!user || !isAdmin) {
+      setPosts([]);
+      setError('Admin access required.');
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -163,13 +178,15 @@ export function useAdminBlogPosts() {
 
     setPosts((data ?? []).filter(isBlogPostRow).map(mapBlogPost));
     setLoading(false);
-  }, []);
+  }, [adminLoading, isAdmin, user]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const createPost = useCallback(async (input: { title: string; excerpt?: string; content: string; slug?: string }) => {
+    assertAdmin();
+
     const slug = (input.slug?.trim() || toSlug(input.title));
     const payload = {
       title: input.title.trim(),
@@ -184,9 +201,11 @@ export function useAdminBlogPosts() {
     const { error: createError } = await supabase.from('blog_posts' as never).insert(payload);
     if (createError) throw createError;
     await load();
-  }, [load, user?.id]);
+  }, [assertAdmin, load, user?.id]);
 
   const updatePost = useCallback(async (id: string, updates: Partial<Pick<BlogPost, 'title' | 'slug' | 'excerpt' | 'content'>>) => {
+    assertAdmin();
+
     const payload: Record<string, unknown> = {
       updated_by: user?.id ?? null,
     };
@@ -199,9 +218,11 @@ export function useAdminBlogPosts() {
     const { error: updateError } = await supabase.from('blog_posts' as never).update(payload).eq('id', id);
     if (updateError) throw updateError;
     await load();
-  }, [load, user?.id]);
+  }, [assertAdmin, load, user?.id]);
 
   const setStatus = useCallback(async (id: string, status: BlogPost['status']) => {
+    assertAdmin();
+
     const payload: Record<string, unknown> = {
       status,
       updated_by: user?.id ?? null,
@@ -214,7 +235,7 @@ export function useAdminBlogPosts() {
     const { error: updateError } = await supabase.from('blog_posts' as never).update(payload).eq('id', id);
     if (updateError) throw updateError;
     await load();
-  }, [load, user?.id]);
+  }, [assertAdmin, load, user?.id]);
 
   const counts = useMemo(() => {
     return {
@@ -230,6 +251,8 @@ export function useAdminBlogPosts() {
     counts,
     loading,
     error,
+    accessReady: !adminLoading,
+    canManage: !!user && isAdmin && !adminLoading,
     reload: load,
     createPost,
     updatePost,

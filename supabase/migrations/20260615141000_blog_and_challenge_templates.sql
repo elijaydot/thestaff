@@ -82,11 +82,25 @@ CREATE TABLE IF NOT EXISTS public.feature_flags (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Cascaded threaded comments for blog posts (supports reply-to-reply)
+CREATE TABLE IF NOT EXISTS public.blog_post_comments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  post_id uuid NOT NULL REFERENCES public.blog_posts(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  parent_id uuid REFERENCES public.blog_post_comments(id) ON DELETE CASCADE,
+  content_html text NOT NULL,
+  is_deleted boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_blog_posts_status_published_at ON public.blog_posts(status, published_at DESC);
 CREATE INDEX IF NOT EXISTS idx_blog_posts_slug ON public.blog_posts(slug);
 CREATE INDEX IF NOT EXISTS idx_challenge_templates_status_active ON public.challenge_templates(status, is_active, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_challenge_template_tasks_template_day ON public.challenge_template_tasks(template_id, day_number);
+CREATE INDEX IF NOT EXISTS idx_blog_post_comments_post_created ON public.blog_post_comments(post_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS idx_blog_post_comments_parent ON public.blog_post_comments(parent_id);
 
 -- Updated-at triggers
 DROP TRIGGER IF EXISTS update_blog_posts_updated_at ON public.blog_posts;
@@ -104,11 +118,17 @@ CREATE TRIGGER update_feature_flags_updated_at
   BEFORE UPDATE ON public.feature_flags
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_blog_post_comments_updated_at ON public.blog_post_comments;
+CREATE TRIGGER update_blog_post_comments_updated_at
+  BEFORE UPDATE ON public.blog_post_comments
+  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+
 -- Enable RLS
 ALTER TABLE public.blog_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.challenge_templates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.challenge_template_tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.feature_flags ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.blog_post_comments ENABLE ROW LEVEL SECURITY;
 
 -- Public can read published blog posts
 DROP POLICY IF EXISTS "Public can read published blog posts" ON public.blog_posts;
@@ -225,6 +245,55 @@ CREATE POLICY "Authenticated users can read feature flags"
 DROP POLICY IF EXISTS "Admins can manage feature flags" ON public.feature_flags;
 CREATE POLICY "Admins can manage feature flags"
   ON public.feature_flags
+  FOR ALL
+  USING (public.is_admin_user(auth.uid()))
+  WITH CHECK (public.is_admin_user(auth.uid()));
+
+-- Comments: authenticated users can read comments for published posts and create/update/delete own comments
+DROP POLICY IF EXISTS "Authenticated users can read comments for published posts" ON public.blog_post_comments;
+CREATE POLICY "Authenticated users can read comments for published posts"
+  ON public.blog_post_comments
+  FOR SELECT
+  USING (
+    auth.uid() IS NOT NULL
+    AND EXISTS (
+      SELECT 1
+      FROM public.blog_posts bp
+      WHERE bp.id = post_id
+        AND bp.status = 'published'
+    )
+  );
+
+DROP POLICY IF EXISTS "Authenticated users can create comments on published posts" ON public.blog_post_comments;
+CREATE POLICY "Authenticated users can create comments on published posts"
+  ON public.blog_post_comments
+  FOR INSERT
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.blog_posts bp
+      WHERE bp.id = post_id
+        AND bp.status = 'published'
+    )
+  );
+
+DROP POLICY IF EXISTS "Users can update own comments" ON public.blog_post_comments;
+CREATE POLICY "Users can update own comments"
+  ON public.blog_post_comments
+  FOR UPDATE
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can delete own comments" ON public.blog_post_comments;
+CREATE POLICY "Users can delete own comments"
+  ON public.blog_post_comments
+  FOR DELETE
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Admins can manage all comments" ON public.blog_post_comments;
+CREATE POLICY "Admins can manage all comments"
+  ON public.blog_post_comments
   FOR ALL
   USING (public.is_admin_user(auth.uid()))
   WITH CHECK (public.is_admin_user(auth.uid()));
