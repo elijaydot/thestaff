@@ -13,7 +13,7 @@ interface StreakShieldProps {
 }
 
 export function StreakShield({ className, compact = false }: StreakShieldProps) {
-  const { isStreakShieldAvailable, useStreakShield } = useAchievements();
+  const { isStreakShieldAvailable, activateStreakShield } = useAchievements();
   const { streak } = useGratitude();
   const [showConfirm, setShowConfirm] = useState(false);
   const [isUsing, setIsUsing] = useState(false);
@@ -27,7 +27,7 @@ export function StreakShield({ className, compact = false }: StreakShieldProps) 
 
   const handleUseShield = useCallback(async () => {
     setIsUsing(true);
-    const success = await useStreakShield();
+    const success = await activateStreakShield();
     setIsUsing(false);
     setShowConfirm(false);
     

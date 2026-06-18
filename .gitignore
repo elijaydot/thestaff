@@ -24,3 +24,7 @@ dist-ssr
 *.sw?
 
 build_output.txt
+
+# Android secrets
+android/gradle.properties
+android/*.jks

@@ -106,7 +106,7 @@ export function VoiceRecorder({ onTranscript, className }: VoiceRecorderProps) {
     try {
       // For now, use browser's Web Speech API as a fallback
       // since ElevenLabs realtime STT requires WebSocket
-      const text = await useBrowserSpeechRecognition(audioBlob);
+      const text = await getBrowserSpeechRecognition(audioBlob);
       
       if (text && text.trim()) {
         setPartialTranscript('');
@@ -135,7 +135,7 @@ export function VoiceRecorder({ onTranscript, className }: VoiceRecorderProps) {
   };
 
   // Use browser's built-in speech recognition
-  const useBrowserSpeechRecognition = (audioBlob: Blob): Promise<string> => {
+  const getBrowserSpeechRecognition = (audioBlob: Blob): Promise<string> => {
     return new Promise((resolve, reject) => {
       // Check if SpeechRecognition is available
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;

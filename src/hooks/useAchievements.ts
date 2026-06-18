@@ -199,7 +199,7 @@ interface UseAchievementsReturn {
   loading: boolean;
   checkAndUnlockAchievements: (entries: GratitudeEntry[], streak: number) => Promise<AchievementId[]>;
   getAchievementProgress: (achievementId: AchievementId, entries: GratitudeEntry[], streak: number) => number;
-  useStreakShield: () => Promise<boolean>;
+  activateStreakShield: () => Promise<boolean>;
   isStreakShieldAvailable: () => boolean;
   getTotalPoints: () => number;
   getLevel: () => number;
@@ -342,7 +342,7 @@ export function useAchievements(): UseAchievementsReturn {
   }, [achievements, getAchievementProgress, saveAchievements, toast]);
 
   // Use streak shield
-  const useStreakShield = useCallback(async (): Promise<boolean> => {
+  const activateStreakShield = useCallback(async (): Promise<boolean> => {
     if (!isStreakShieldAvailable()) {
       return false;
     }
@@ -410,7 +410,7 @@ export function useAchievements(): UseAchievementsReturn {
     loading,
     checkAndUnlockAchievements,
     getAchievementProgress,
-    useStreakShield,
+    activateStreakShield,
     isStreakShieldAvailable,
     getTotalPoints,
     getLevel
