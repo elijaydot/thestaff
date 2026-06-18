@@ -59,24 +59,10 @@
     },
     {
       "source": "/assets/:path*",
-      "has": [
-        {
-          "type": "header",
-          "key": "referer",
-          "value": ".*/blog.*"
-        }
-      ],
       "destination": "https://online.thestaffjournal.app/assets/:path*"
     },
     {
       "source": "/manifest.json",
-      "has": [
-        {
-          "type": "header",
-          "key": "referer",
-          "value": ".*/blog.*"
-        }
-      ],
       "destination": "https://online.thestaffjournal.app/manifest.json"
     },
     {
