@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { BookOpen, Calendar, Tag } from "lucide-react";
+import { useStaffMarkers } from "@/hooks/useStaffMarkers";
 
 interface StaffVisualizationProps {
   entries: GratitudeEntry[];
@@ -43,13 +44,13 @@ const categoryColors: Record<GratitudeCategory, { fill: string; glow: string }> 
 // Redesigned to be a classic, ancient Shepherd's Crook
 // Adjusted for 2048x2048 viewbox of the new visual
 // const STAFF_PATH = "M 716 3000 L 716 800 C 716 100 1550 100 1550 800";
-const STAFF_PATH = "M 716 4200 L 716 800 C 716 100 1550 100 1550 800";
+const STAFF_PATH = "M 788 4200 L 788 910 C 788 785 790 700 798 630 C 840 430 980 285 1142 304 C 1244 326 1320 418 1332 552 C 1338 710 1334 980 1278 1210";
 
-export function StaffVisualization({ entries, maxMarks = 100, className, showLegend = true, legendCategories }: StaffVisualizationProps) {
+export function StaffVisualization({ entries, maxMarks = 120, className, showLegend = true, legendCategories }: StaffVisualizationProps) {
   const [selectedEntry, setSelectedEntry] = useState<GratitudeEntry | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const [pathLength, setPathLength] = useState(0);
-  const [markerPositions, setMarkerPositions] = useState<{ x: number; y: number }[]>([]);
   const [animateTrace, setAnimateTrace] = useState(false);
 
   // Sort entries chronologically (oldest first), using createdAt for same-day ordering
@@ -72,47 +73,16 @@ export function StaffVisualization({ entries, maxMarks = 100, className, showLeg
     }
   }, []);
 
-  // Piecewise bead distribution: shaft zone (70%) + hook zone (30%)
-  // These are percentages of total pathLength
-  const SHAFT_START = 0.02;
-  const SHAFT_END = 0.75;
-  const HOOK_START = 0.75;
-  const HOOK_END = 0.995;
+  const { markers: computedMarkers } = useStaffMarkers({
+    svgRef,
+    pathRef,
+    debug: false,
+  });
 
-  // Calculate marker positions along the path with shaft/hook zones
-  useEffect(() => {
-    if (!pathRef.current || pathLength === 0 || sortedEntries.length === 0) {
-      setMarkerPositions([]);
-      return;
-    }
-
-    // 70% of capacity fills shaft, 30% fills hook
-    const shaftBeadCount = Math.ceil(maxMarks * 0.7);
-    const hookBeadCount = maxMarks - shaftBeadCount;
-
-    const shaftLen = (SHAFT_END - SHAFT_START) * pathLength;
-    const hookLen = (HOOK_END - HOOK_START) * pathLength;
-
-    const positions = sortedEntries.map((_, index) => {
-      let distance: number;
-
-      if (index < shaftBeadCount) {
-        // Shaft zone
-        const percent = index / Math.max(shaftBeadCount - 1, 1);
-        distance = SHAFT_START * pathLength + percent * shaftLen;
-      } else {
-        // Hook zone
-        const hookIndex = index - shaftBeadCount;
-        const percent = hookIndex / Math.max(hookBeadCount - 1, 1);
-        distance = HOOK_START * pathLength + percent * hookLen;
-      }
-
-      const point = pathRef.current!.getPointAtLength(distance);
-      return { x: point.x, y: point.y };
-    });
-
-    setMarkerPositions(positions);
-  }, [pathLength, sortedEntries, maxMarks]);
+  const markerPositions = useMemo(
+    () => computedMarkers.slice(0, sortedEntries.length),
+    [computedMarkers, sortedEntries.length],
+  );
 
   const remainingCount = Math.max(0, entries.length - maxMarks);
   const progressPercent = entries.length > 0 ? Math.min((entries.length / 365) * 100, 100) : 0;
@@ -136,9 +106,11 @@ export function StaffVisualization({ entries, maxMarks = 100, className, showLeg
         {/* Staff Container */}
         <div className="relative w-[160px] h-[480px] sm:w-[200px] sm:h-[600px] md:w-[240px] md:h-[800px]">
           {/* SVG Staff with embedded path for marker positioning */}
-          <svg 
+          <svg
+            ref={svgRef}
             viewBox="300 0 1448 4200" 
             className="w-full h-full"
+            data-share-staff-svg="true"
             style={{ 
               filter: 'drop-shadow(3px 3px 4px rgba(0,0,0,0.3))'
             }}
@@ -275,6 +247,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className, showLeg
                         }}
                         onClick={() => setSelectedEntry(entry)}
                       >
+                        <g transform={`rotate(${pos.angle} ${pos.x} ${pos.y})`}>
                         {/* Victory Pulse Effect */}
                         {isVictory && !isNewest && (
                           <ellipse
@@ -407,6 +380,7 @@ export function StaffVisualization({ entries, maxMarks = 100, className, showLeg
                             <circle cx={pos.x} cy={pos.y - gemHeight} r="4" fill="white" style={{ animation: 'sparkle-ping 2s ease-out 0.2s infinite' }} />
                           </>
                         )}
+                        </g>
                       </g>
                     </TooltipTrigger>
                     <TooltipContent 

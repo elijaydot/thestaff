@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useBlogPostBySlug } from '@/hooks/useBlogPosts';
 import { BlogComments } from '@/components/blog/BlogComments';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { sanitizeHtml, stripHtml } from '@/lib/sanitizeHtml';
 
 function formatDate(dateLike: string | null) {
   if (!dateLike) return 'Unscheduled';
@@ -61,7 +61,7 @@ export default function BlogPostPage() {
               <Clock3 className="w-3.5 h-3.5" />
               <span>{formatDate(post.publishedAt)}</span>
             </div>
-            {post.excerpt && <p className="text-sm text-muted-foreground">{post.excerpt}</p>}
+            {post.excerpt && <p className="text-sm text-muted-foreground">{stripHtml(post.excerpt)}</p>}
           </header>
 
           <Card>

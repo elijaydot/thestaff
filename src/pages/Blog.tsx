@@ -3,12 +3,19 @@ import { Newspaper, Clock3 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBlogPosts } from '@/hooks/useBlogPosts';
+import { stripHtml } from '@/lib/sanitizeHtml';
 
 function formatDate(dateLike: string | null) {
   if (!dateLike) return 'Unscheduled';
   const date = new Date(dateLike);
   if (Number.isNaN(date.getTime())) return 'Unscheduled';
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function getPreviewText(excerpt: string | null, content: string): string {
+  const source = (excerpt && excerpt.trim()) ? excerpt : content;
+  const plain = stripHtml(source);
+  return plain || 'Open this post to read more.';
 }
 
 export default function BlogPage() {
@@ -57,11 +64,7 @@ export default function BlogPage() {
                   <CardTitle className="text-lg">{post.title}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  {post.excerpt ? (
-                    <p className="text-sm text-muted-foreground line-clamp-2">{post.excerpt}</p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground line-clamp-2">{post.content}</p>
-                  )}
+                  <p className="text-sm text-muted-foreground line-clamp-2">{getPreviewText(post.excerpt, post.content)}</p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Clock3 className="w-3.5 h-3.5" />
                     <span>{formatDate(post.publishedAt)}</span>

@@ -41,6 +41,8 @@ const categoryEmojis: Record<string, string> = {
   'Other': '💫',
 };
 
+const STAFF_URL = 'https://thestaffjournal.app';
+
 export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
   const { toast } = useToast();
   const { share } = useNativeShare();
@@ -125,6 +127,12 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     // Category emojis at top
     ctx.font = '32px serif';
     ctx.textAlign = 'center';
+    ctx.fillStyle = selectedTheme.canvasAccent;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(STAFF_URL, width / 2, 50);
+
+    ctx.font = '32px serif';
+    ctx.fillStyle = selectedTheme.canvasText;
     const emojis = entry.categories.map(c => categoryEmojis[c]).join(' ');
     ctx.fillText(emojis || '✨', width / 2, 80);
 
@@ -215,7 +223,7 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     const mediaLines: string[] = [];
     if (entry.audioUrl) mediaLines.push(`Voice memo: ${entry.audioUrl}`);
     if (entry.photo && /^https?:\/\//i.test(entry.photo)) mediaLines.push(`Photo: ${entry.photo}`);
-    const text = `"${entry.content}"\n\n— ${formatDate(entry.date)}${mediaLines.length ? `\n\n${mediaLines.join('\n')}` : ''}\n\n#Gratitude #TheStaff`;
+    const text = `${STAFF_URL}\n\n"${entry.content}"\n\n— ${formatDate(entry.date)}${mediaLines.length ? `\n\n${mediaLines.join('\n')}` : ''}\n\n#Gratitude #TheStaff`;
     await navigator.clipboard.writeText(text);
     setCopied(true);
     impact('light');
@@ -235,7 +243,7 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     window.open(url, '_blank');
   };
 
-  const getMediaTargets = () => {
+  const getMediaTargets = useCallback(() => {
     const targets: Array<{ url: string; fileName: string; fallbackType: string }> = [];
     if (entry.photo) {
       const ext = entry.photo.startsWith('data:image/png') ? 'png' : 'jpg';
@@ -255,7 +263,7 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
       });
     }
     return targets;
-  };
+  }, [entry.audioUrl, entry.date, entry.photo]);
 
   const toBase64 = async (blob: Blob): Promise<string> => {
     return await new Promise((resolve, reject) => {
@@ -291,7 +299,7 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     }
 
     return { files, failedCount };
-  }, [entry.photo, entry.audioUrl, entry.date]);
+  }, [getMediaTargets]);
 
   const prepareNativeFiles = useCallback(async () => {
     if (!platform.isNative || !platform.isPluginAvailable('Filesystem')) {
@@ -325,14 +333,14 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
     }
 
     return { files, failedCount };
-  }, [entry.photo, entry.audioUrl, entry.date]);
+  }, [getMediaTargets]);
 
   const buildShareText = () => {
     const mediaLinks: string[] = [];
     if (entry.photo && /^https?:\/\//i.test(entry.photo)) mediaLinks.push(`Photo: ${entry.photo}`);
     if (entry.audioUrl) mediaLinks.push(`Voice memo: ${entry.audioUrl}`);
     const mediaSection = mediaLinks.length ? `\n\n${mediaLinks.join('\n')}` : '';
-    return `"${entry.content}"\n\n— ${formatDate(entry.date)}${mediaSection}`;
+    return `${STAFF_URL}\n\n"${entry.content}"\n\n— ${formatDate(entry.date)}${mediaSection}`;
   };
 
   const handleNativeShare = async () => {
@@ -439,6 +447,7 @@ export function ShareEntryCard({ entry, trigger }: ShareEntryCardProps) {
             "border-current/10"
           )}
         >
+          <p className={cn("text-xs text-center font-medium", selectedTheme.accent)}>{STAFF_URL}</p>
           <div className={cn("h-1 rounded-full mx-auto w-16", selectedTheme.accent, "bg-current opacity-50")} />
           {entry.categories.length > 0 && (
             <div className="flex flex-wrap gap-1.5 justify-center">

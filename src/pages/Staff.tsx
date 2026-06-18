@@ -15,11 +15,11 @@ type TimeView = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'all';
 
 // Capacities per tab
 const TAB_CAPACITY: Record<TimeView, number> = {
-  daily: 40,
-  weekly: 70,
-  monthly: 70,
-  yearly: 70,
-  all: 70,
+  daily: 120,
+  weekly: 120,
+  monthly: 120,
+  yearly: 120,
+  all: 120,
 };
 
 // Whether rollover is enabled per tab

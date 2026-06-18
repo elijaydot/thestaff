@@ -1,0 +1,1458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Marker Alignment Prototype</title>
+  <style>
+    :root {
+      --bg-a: #201712;
+      --bg-b: #2e1f18;
+      --gold: #d4a45a;
+      --gold-soft: #f3cc8f;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: radial-gradient(1200px 800px at 50% 20%, var(--bg-b), var(--bg-a));
+      color: #efe1c8;
+      font-family: Georgia, serif;
+    }
+
+    .wrap {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 10px;
+      padding: 14px;
+      box-sizing: border-box;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+      font-size: 14px;
+    }
+
+    .controls label {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    input[type="number"],
+    select,
+    button {
+      background: #1a1411;
+      color: #efe1c8;
+      border: 1px solid #5b4734;
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .panel {
+      display: grid;
+      place-items: center;
+      overflow: auto;
+    }
+
+    svg {
+      width: min(420px, 92vw);
+      height: min(900px, 82vh);
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    .hint {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="controls">
+      <label>
+        Marker count
+        <input id="markerCount" type="number" min="1" max="120" value="120" />
+      </label>
+
+      <label>
+        Mode
+        <select id="mode">
+          <option value="current">Current (no rotation)</option>
+          <option value="corrected" selected>Corrected (tangent)</option>
+        </select>
+      </label>
+
+      <label>
+        <input id="showTangents" type="checkbox" />
+        Show tangent rays
+      </label>
+
+      <button id="rerender" type="button">Render</button>
+      <span class="hint">Path is fixed. Only marker orientation changes.</span>
+    </div>
+
+    <div class="panel">
+      <svg id="staffSvg" viewBox="300 0 1448 4200" xmlns="http://www.w3.org/2000/svg" aria-label="Staff prototype">
+        <defs>
+          <linearGradient id="staffWood" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#5e3414" />
+            <stop offset="25%" stop-color="#8a5222" />
+            <stop offset="50%" stop-color="#c18742" />
+            <stop offset="75%" stop-color="#8f5725" />
+            <stop offset="100%" stop-color="#5a3214" />
+          </linearGradient>
+          <filter id="staffGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#d39a4e" flood-opacity="0.35"/>
+          </filter>
+          <mask id="markerMask" maskUnits="userSpaceOnUse" x="300" y="0" width="1448" height="4200">
+            <rect x="300" y="0" width="1448" height="4200" fill="black" />
+            <path
+              d="M 788 4200 L 788 910 C 788 785 790 700 798 630 C 840 430 980 285 1142 304 C 1244 326 1320 418 1332 552 C 1338 710 1334 980 1278 1210"
+              fill="none"
+              stroke="white"
+              stroke-width="38"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </mask>
+        </defs>
+
+        <rect x="300" y="0" width="1448" height="4200" fill="transparent" />
+
+        <g id="staffArtwork"><rect x="596" y="2040" width="35" height="2160" fill="rgb(89,49,11)" />
+<rect x="630" y="2040" width="69" height="2160" fill="rgb(59,31,5)" />
+<rect x="698" y="2040" width="32" height="2160" fill="rgb(154,96,32)" />
+<rect x="729" y="2040" width="36" height="2160" fill="rgb(89,49,11)" />
+<rect x="764" y="2040" width="20" height="2160" fill="rgb(154,96,32)" />
+<rect x="783" y="2040" width="33" height="2160" fill="rgb(190,141,83)" />
+<rect x="815" y="2040" width="23" height="2160" fill="rgb(154,96,32)" />
+<path transform="translate(0,0)" fill="rgb(89,49,11)" d="M 596.598 2048 C 595.674 2032.04 596.229 2013.2 596.017 1996.95 L 593.924 1893.91 C 591.468 1808.01 588.432 1726.49 578.63 1640.82 C 572.447 1587.35 563.842 1534.2 552.84 1481.52 C 506.715 1252.2 385.124 1032.34 393.109 792.156 C 398.637 625.889 459.291 466.469 581.921 351.599 C 697.857 243 876.173 167.848 1035.5 172.652 C 1145.43 171.735 1283.83 219.342 1376.02 278.214 C 1408.98 299.243 1439.6 323.726 1467.37 351.25 C 1584.97 466.63 1642.34 637.135 1642.65 799.656 C 1642.95 955.034 1587.84 1087.93 1505.81 1217.08 C 1476.6 1263.07 1442.92 1305.62 1422.62 1356.68 C 1411.41 1384.87 1412.67 1406.41 1406.08 1434.25 L 1405.54 1434.92 C 1397.39 1464.32 1364.12 1474.33 1338.88 1461.87 C 1280.94 1434.1 1284.21 1357.23 1292.86 1303.51 C 1309.75 1198.64 1369.23 1110.2 1402.03 1010.64 C 1443.83 883.758 1444.94 747.567 1384.93 625.614 C 1321.93 497.615 1177.52 416.744 1036.83 411.167 C 974.607 408.7 902.638 432.981 847.423 460.699 C 745.701 511.763 686.436 591.356 651.993 698.548 C 641.208 741.495 631.95 788.673 633.169 833.108 C 635.311 911.201 653.646 982.136 676.421 1056.07 C 695.493 1117.99 715.458 1178.95 734.837 1240.67 C 758.441 1315.79 777.716 1392.21 792.566 1469.54 C 816.501 1595.53 824.962 1714.19 831.255 1842.19 C 833.668 1891.84 835.192 1941.53 835.826 1991.23 C 836.139 2009.72 837.379 2029.78 837.116 2048 L 814.907 2048 L 783.502 2048 L 764.146 2048 L 729.125 2048 L 709.709 2048 L 697.887 2048 L 630.075 2048 L 596.598 2048 z"/>
+<path transform="translate(0,0)" fill="rgb(154,96,32)" d="M 673.844 474.728 C 654.117 512.052 618.23 542.617 601.322 583.054 C 590.622 608.645 578.766 632.669 575.579 660.938 C 574.994 666.132 571.804 677.27 577.552 679.465 C 584.375 674.859 602.006 623.879 614.327 622.113 C 618.987 627.898 607.767 659.673 605.561 669.09 C 588.415 742.271 591.252 801.394 606.107 874.518 C 607.784 852.281 605.943 825.016 607.114 801.748 C 609.425 755.833 617.296 709.363 636.112 667.11 C 643.48 650.567 656.868 629.124 666.939 614.124 C 662.402 632.699 648.626 682.373 651.993 698.548 C 641.208 741.495 631.95 788.673 633.169 833.108 C 635.311 911.201 653.646 982.136 676.421 1056.07 C 695.493 1117.99 715.458 1178.95 734.837 1240.67 C 758.441 1315.79 777.716 1392.21 792.566 1469.54 C 816.501 1595.53 824.962 1714.19 831.255 1842.19 C 833.668 1891.84 835.192 1941.53 835.826 1991.23 C 836.139 2009.72 837.379 2029.78 837.116 2048 L 814.907 2048 L 783.502 2048 L 764.146 2048 L 729.125 2048 L 709.709 2048 C 708.231 1976.04 711.928 1903.17 710.887 1830.48 C 709.049 1752.01 702.478 1673.72 691.207 1596.04 C 686.223 1561.93 680.413 1525.95 673.301 1492.25 C 667.483 1465.77 657.249 1437.98 654.319 1411.03 C 649.912 1370.49 632.633 1324.66 630.214 1284.98 C 643.815 1301.66 650.601 1323.83 658.896 1343.49 C 662.383 1351.76 665.699 1363.37 671.739 1369.86 L 673.092 1369.36 C 676.626 1353.25 651.792 1282.57 645.39 1263.05 C 629.448 1214.43 611.932 1163.86 591.756 1116.73 C 588.805 1109.84 584.484 1094.49 579.789 1089.86 L 578.387 1090.23 C 576.356 1093.66 575.902 1098.67 576.433 1102.57 C 584.143 1159.21 599.881 1215.44 612.496 1271.06 C 607.142 1260.78 602.945 1249.18 598.853 1238.3 C 590.597 1216.55 583.625 1194.34 577.974 1171.77 C 572.287 1148.27 567.981 1124.35 562.705 1100.71 C 554.702 1064.85 544.402 1030.15 534.409 994.853 C 516.56 931.795 508.115 865.846 503.153 800.616 C 501.518 779.115 502.226 756.681 503.411 735.172 C 504.038 717.454 522.419 604.649 537.135 601.136 C 547.814 609.047 528.659 680.173 527.607 696.217 C 522.64 771.991 519.335 912.576 556.839 979.332 C 554.168 955.287 545.806 922.858 540.943 898.721 C 533.525 861.899 532.632 828.846 535.056 791.351 C 535.549 783.736 539.181 778.114 540.061 770.47 C 552.688 660.721 587.06 549.202 673.844 474.728 z"/>
+<path transform="translate(0,0)" fill="rgb(89,49,11)" d="M 683.904 1440.88 C 702.064 1477.91 708.239 1507.41 716.431 1547.01 C 722.109 1574.46 729.546 1598.35 733.373 1627 C 741.027 1684.29 741.572 1741.31 745.784 1798.65 C 749.288 1846.33 754.373 1893.47 756.926 1941.38 C 757.885 1958.95 758.489 1976.55 758.739 1994.15 C 758.901 2008.94 757.213 2035.63 764.146 2048 L 729.125 2048 C 727.597 2022.75 725.305 1997.97 725.081 1972.58 C 724.442 1900 726.314 1826.87 723.923 1754.36 C 721.338 1675.96 710.998 1598.4 697.534 1521.21 C 693.024 1495.35 689.196 1466.33 683.904 1440.88 z"/>
+<path transform="translate(0,0)" fill="rgb(190,141,83)" d="M 783.502 2048 C 779.552 1993.8 781.479 1935.93 781.803 1881.42 C 781.92 1861.71 781.204 1798.83 785.397 1782.95 L 786.637 1781.66 C 798.278 1788.92 808.702 1911.36 810.079 1931.35 C 812.666 1968.93 815.803 2010.47 814.907 2048 L 783.502 2048 z"/>
+<path transform="translate(0,0)" fill="rgb(190,141,83)" d="M 565.115 815.67 C 572.663 841.174 577.145 872.076 582.831 898.405 C 604.088 996.839 639.733 1090.12 672.689 1184.96 C 683.468 1215.98 691.191 1249.08 702.024 1280.21 C 726.218 1352.35 746.663 1426.27 754.576 1502.12 C 755.612 1512.05 759.259 1538.23 755.606 1546.99 C 752.444 1541.04 742.622 1487.05 740.098 1476.23 C 707.178 1334.95 658.594 1202.67 606.011 1068.12 C 585.959 1016.82 553.105 868.534 565.115 815.67 z"/>
+<path transform="translate(0,0)" fill="rgb(89,49,11)" d="M 718.901 1290.6 C 730.976 1296.07 740.99 1343.58 744.229 1356.62 C 767.497 1451.84 781.829 1549.02 787.038 1646.91 C 788.895 1678.16 791.463 1718.01 786.02 1748.81 C 784.735 1750.53 785.578 1750.05 783.555 1750.36 C 778.692 1743.86 770.595 1665.02 769.824 1651.91 C 765.418 1577.04 762.7 1502.73 751.017 1428.4 C 746.879 1402.08 741.195 1376.51 734.454 1350.69 C 729.434 1331.46 722.266 1311.31 719.087 1291.81 L 718.901 1290.6 z"/>
+<path transform="translate(0,0)" fill="rgb(154,96,32)" d="M 1035.5 172.652 C 1145.43 171.735 1283.83 219.342 1376.02 278.214 C 1408.98 299.243 1439.6 323.726 1467.37 351.25 C 1584.97 466.63 1642.34 637.135 1642.65 799.656 C 1642.95 955.034 1587.84 1087.93 1505.81 1217.08 C 1476.6 1263.07 1442.92 1305.62 1422.62 1356.68 C 1411.41 1384.87 1412.67 1406.41 1406.08 1434.25 C 1398.33 1431.21 1395.94 1432.38 1389.88 1425.93 C 1382.61 1418.2 1382.4 1405.81 1382.84 1395.48 C 1384.95 1323.42 1431.62 1276.17 1471 1221.7 C 1524.79 1147.3 1579.07 1040.79 1584.44 947.623 C 1575.43 965.903 1569.3 991.642 1561.79 1011.35 C 1538.41 1072.72 1507.75 1129.37 1470.23 1183.2 C 1433.95 1235.26 1388.34 1294.71 1374.47 1357.8 L 1372.39 1354.26 C 1384.15 1235.64 1455.01 1141.04 1511.93 1043.29 C 1545.64 985.399 1578.09 827.528 1557.75 763.016 C 1552.39 798.819 1557.19 818.531 1554.84 851.187 C 1548.67 937.123 1523.14 994.248 1480.03 1065.96 C 1482.06 1046.79 1488.66 1034.7 1495.51 1016.86 C 1499.82 1005.35 1503.66 993.68 1507.03 981.865 C 1521.49 930.619 1529.64 861.659 1530.96 807.668 C 1532.79 732.247 1515.1 647.288 1490.77 576.242 C 1483.82 555.951 1466.85 528.444 1455.81 508.745 C 1511.61 557.369 1526.18 628.403 1544.65 696.753 C 1543.75 665.582 1539.37 639.624 1529.33 610.019 C 1522.39 589.537 1516 567.13 1505.96 547.887 C 1470.81 480.512 1419.98 420.794 1364.17 369.613 C 1349.54 356.231 1336 347.691 1320.61 335.836 C 1314.4 331.049 1306.1 319.782 1298.87 314.752 C 1270.13 294.767 1229.35 277.045 1195.44 269.713 C 1160.45 262.146 1119.83 262.032 1083.94 258.631 C 1027.56 253.288 973.156 243.516 916.575 248.657 C 887.748 251.276 867.313 258.25 839.741 265.547 C 831.932 267.614 817.383 271.758 810.223 272.453 C 807.643 270.742 808.319 271.914 807.683 269.158 C 810.103 262.241 826.019 254.786 832.569 251.813 C 904.038 219.378 979.122 197.069 1058.21 208.213 C 1097.94 213.812 1133.12 220.582 1171.36 230.865 C 1121 195.427 1007.41 192.56 947.403 199.825 C 938.764 200.871 889.134 211.042 885.684 209.879 C 885.926 209.783 888.765 208.684 888.972 208.567 C 894.795 205.285 903.161 204.867 909.155 202.784 C 926.057 196.913 943.306 192.915 960.717 188.782 C 973.399 185.772 986.815 183.71 999.545 180.755 C 1005.44 179.387 1010.41 173.616 1014.88 173.168 C 1020.81 172.574 1029.28 172.767 1035.5 172.652 z"/>
+<path transform="translate(0,0)" fill="rgb(190,141,83)" d="M 1247.7 258.314 C 1250.68 258.103 1253.67 258.179 1256.66 258.354 C 1320.42 262.101 1431.22 346.235 1473.23 393.627 C 1495 418.184 1515.27 444.587 1531.85 472.945 C 1565.11 529.845 1593.7 616.274 1589.76 682.63 C 1580.36 675.69 1544.67 567.759 1537.27 548.977 C 1503.5 460.736 1439.82 388.866 1366.79 330.625 C 1358 323.616 1344.9 316.683 1334.85 311.251 C 1316.94 301.569 1254.16 278.634 1247.7 258.314 z"/>
+<path transform="translate(0,0)" fill="rgb(89,49,11)" d="M 1596.42 730.725 C 1598.46 733.2 1600.09 751.907 1600.94 756.513 C 1608.54 797.836 1612.49 839.753 1604.95 881.421 C 1602.61 894.336 1600.65 905.788 1594.2 917.365 C 1592.1 920.314 1592.73 920.249 1589.81 921.589 L 1588.64 919.883 C 1587.88 914.523 1590.58 886.146 1591.78 880.342 C 1597.96 850.305 1583 752.878 1596.42 730.725 z"/>
+<path transform="translate(0,0)" fill="rgb(190,141,83)" d="M 1112.72 233.424 C 1131.08 230.001 1148.29 234.403 1164.89 241.667 C 1152.23 249.558 1142.76 248.125 1128.25 247.101 C 1114.87 246.285 1101.91 246.473 1088.54 246.397 C 1083.42 246.368 1075.89 246.853 1074.08 241.107 C 1078.21 235.141 1105.06 234.144 1112.72 233.424 z"/>
+<path transform="translate(0,0)" fill="rgb(59,31,5)" d="M 630.075 2048 L 627.062 1854 C 626.181 1810.34 626.08 1759.11 622.406 1715.97 C 617.085 1653.49 606.114 1580.87 593.277 1519.04 C 577.252 1441.86 558.556 1353.49 534.094 1279.07 C 519.533 1234.77 500.684 1187.49 485.399 1142.55 C 473.755 1107.39 463.726 1071.72 455.342 1035.65 C 404.192 815.021 424.043 544.972 590.979 376.114 C 641.518 324.993 743.673 254.049 814.415 241.207 C 803.085 258.148 774.395 268.066 754.39 281.143 C 703.912 314.141 605.728 395.36 577.972 446.622 C 600.412 427.518 629.7 398.155 654.15 385.506 C 647.866 398.533 641.075 404.349 631.822 414.611 C 580.714 471.292 528.727 543.562 511.107 619.231 C 497.9 675.952 482.43 771.756 486.58 830.411 C 492.03 907.429 516.937 996.935 538.198 1071.17 C 554.891 1131 572.638 1190.53 591.431 1249.74 C 612.08 1314.83 631.474 1366.06 642.682 1434.97 C 650.252 1482.71 656.741 1530.6 662.145 1578.63 C 673.79 1672.95 682.607 1767.59 688.582 1862.44 C 691.482 1907.1 693.016 1951.37 695.329 1996.02 C 696.148 2011.85 696.439 2032.61 697.887 2048 L 630.075 2048 z"/>
+<path transform="translate(0,0)" fill="rgb(59,31,5)" d="M 1050.14 295.868 C 1068.63 297.305 1087.01 299.886 1105.18 303.595 C 1120.59 307.8 1141.93 311.757 1156.27 317.007 C 1200.15 333.07 1241.9 357.474 1282.67 380.168 C 1300.79 390.258 1320.64 400.555 1337.67 412.11 C 1350.1 420.462 1361.78 429.866 1372.6 440.218 C 1397.43 464.057 1416.43 493.295 1433.16 522.94 C 1452.66 557.481 1465.95 594.334 1479.3 630.961 C 1507.96 709.593 1525.61 785.717 1513.78 869.611 C 1510.5 892.869 1507.01 915.951 1500.65 938.966 C 1492.23 969.111 1482.97 999.937 1470.56 1028.72 C 1427.96 1127.45 1372.47 1221.58 1350.37 1327.99 C 1342.96 1363.66 1337.08 1398.95 1355.52 1432.91 C 1361.7 1444.29 1375.77 1454.94 1390.41 1448.71 C 1397.29 1445.79 1395.51 1436.99 1405.54 1434.92 C 1397.39 1464.32 1364.12 1474.33 1338.88 1461.87 C 1339.22 1460.27 1340.02 1456.42 1339.3 1455.11 C 1284.61 1359.28 1331.71 1252.15 1371.73 1160.42 C 1419.9 1050.01 1463.47 956.707 1459.39 833.439 C 1457.94 788.082 1450.09 743.156 1436.09 699.989 C 1416.57 639.856 1379.05 567.437 1332.18 523.927 C 1252.87 450.308 1122.55 383.261 1012.76 385.075 C 911.848 386.743 767.061 452.044 696.091 522.112 C 688.261 529.749 680.794 537.749 673.713 546.085 C 665.757 555.624 634.95 599.477 628.799 601.472 C 619.44 590.396 650.502 537.417 658.149 527.198 C 712.604 454.435 785.619 390.366 872.857 361.025 C 888.205 355.863 940.945 346.134 950.093 337.994 L 950.098 336.734 C 938.706 329.276 885.434 345.183 869.608 343.597 C 855.111 320.707 969.138 300.599 985.475 299.732 C 1006.55 298.614 1029.55 298.32 1050.14 295.868 z"/>
+<path transform="translate(0,0)" fill="rgb(40,21,4)" d="M 1084.75 339.513 C 1108.31 338.685 1128.02 340.897 1151.04 346.069 C 1184.71 353.725 1217.23 365.791 1247.74 381.954 C 1269.19 393.511 1287.05 406.787 1306.18 421.44 C 1348.83 454.096 1384.2 485.447 1413.16 531.168 C 1454.73 596.805 1472.65 668.268 1479.2 744.997 C 1482.91 788.353 1486.16 808.635 1476 853.088 C 1471.44 802.198 1465.29 763.218 1452.1 713.455 C 1429.11 633.629 1398.33 556.39 1338.22 496.939 C 1256 415.599 1144.99 369.997 1029.33 370.044 C 992.942 370.112 960.818 377.209 925.467 377.387 C 959.211 355.439 1043.21 341.417 1084.75 339.513 z"/>
+<path transform="translate(0,0)" fill="rgb(154,96,32)" d="M 1050.14 295.868 C 1001.96 288.691 954.725 288.875 906.97 298.307 C 899.434 299.795 881.437 304.249 875.287 301.888 C 876.884 298.377 884.573 295.969 888.358 294.537 C 902.171 289.337 916.412 285.351 930.918 282.627 C 973.208 275.05 1057.84 272.378 1097.27 290.698 C 1100.49 292.194 1104.91 293.981 1106.76 297.033 C 1107.18 300.22 1107.18 299.988 1105.95 302.971 L 1105.18 303.595 C 1087.01 299.886 1068.63 297.305 1050.14 295.868 z"/>
+<path transform="translate(0,0)" fill="rgb(140,89,37)" d="M 1372.39 1354.26 L 1374.47 1357.8 C 1374.07 1361.91 1373.11 1365.08 1372.07 1369.02 C 1371.86 1363.59 1371.44 1359.64 1372.39 1354.26 z"/>
+<path transform="translate(0,0)" fill="rgb(154,96,32)" d="M 1205.44 306.948 C 1211.41 307.147 1229.05 311.741 1235.39 313.85 C 1266.27 324.122 1303.13 339.838 1325.66 363.827 C 1327.7 365.994 1331.16 372.788 1332.61 375.594 C 1323.23 372.938 1302.05 361.804 1293.09 356.956 C 1266.05 342.331 1226.84 329.093 1205.44 306.948 z"/>
+<path transform="translate(0,0)" fill="rgb(154,96,32)" d="M 1354.44 389.646 C 1366.87 394.093 1387.7 412.375 1389.44 426.343 C 1375.12 419.947 1362.43 402.422 1354.44 389.646 z"/>        </g>
+
+        <path
+          id="staffRef"
+          d="M 716 4200 L 716 800 C 716 100 1550 100 1550 800"
+          fill="none"
+          stroke="transparent"
+          stroke-width="240"
+        />
+
+        <path
+          id="markerRef"
+          d="M 788 4200 L 788 910 C 788 785 790 700 798 630 C 840 430 980 285 1142 304 C 1244 326 1320 418 1332 552 C 1338 710 1334 980 1278 1210"
+          fill="none"
+          stroke="transparent"
+          stroke-width="54"
+        />
+
+        <g id="tangentLayer"></g>
+        <g id="markerLayer"></g>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    const SHAFT_START = 0.02;
+    const SHAFT_END = 0.75;
+    const HOOK_START = 0.75;
+    const HOOK_END = 1.0;
+    const CAPACITY_MARKS = 120;
+    const TANGENT_DELTA = 1.5;
+
+    const markerColors = [
+      '#f4c96b',
+      '#7dd3fc',
+      '#fb7185',
+      '#a3e635',
+      '#c084fc',
+      '#34d399',
+      '#fda4af',
+      '#fde047'
+    ];
+
+    const markerCountEl = document.getElementById('markerCount');
+    const modeEl = document.getElementById('mode');
+    const showTangentsEl = document.getElementById('showTangents');
+    const rerenderBtn = document.getElementById('rerender');
+
+    const refPath = document.getElementById('staffRef');
+    const markerRefPath = document.getElementById('markerRef');
+    const markerLayer = document.getElementById('markerLayer');
+    const tangentLayer = document.getElementById('tangentLayer');
+
+    const PROFILE_SAMPLES = 520;
+    const PROFILE_OFFSET_MIN = -26;
+    const PROFILE_OFFSET_MAX = 26;
+    const PROFILE_OFFSET_STEP = 1;
+
+    const INNER_RAIL_ANCHORS = [
+      { ratio: 0.02, offset: -7 },
+      { ratio: 0.16, offset: -8 },
+      { ratio: 0.3, offset: -9 },
+      { ratio: 0.44, offset: -10.2 },
+      { ratio: 0.56, offset: -11.2 },
+      { ratio: 0.64, offset: -12.6 },
+      { ratio: 0.7, offset: -14.2 },
+      { ratio: 0.74, offset: -16.3 },
+      { ratio: 0.78, offset: -18.9 },
+      { ratio: 0.82, offset: -20.7 },
+      { ratio: 0.85, offset: -21.5 },
+      { ratio: 0.88, offset: -22.1 },
+      { ratio: 0.91, offset: -21.0 },
+      { ratio: 0.94, offset: -18.3 },
+      { ratio: 0.97, offset: -15.1 },
+      { ratio: 0.995, offset: -11.2 },
+    ];
+
+    // Engineering-grade staff spec (in GU units), mapped into this SVG coordinate space.
+    const SPEC = {
+      totalLength: 11.27,
+      shaftLen: 4.0,
+      neckLen: 1.3,
+      crookLen: 4.4,
+      hookLen: 1.57,
+      shaftOffset: 0.25,
+      neckOffset: 0.35,
+      crookOffset: 0.55,
+      hookOffset: 0.45,
+      curvatureGain: 0.12,
+    };
+
+    const SPEC_CFG = {
+      sampleCount: 1200,
+      markerCount: 70,
+      h: 0.001,
+      shaftEnd: 0.55,
+      crookEnd: 0.82,
+      shaftOffset: 8,
+      crookOffset: 14,
+      hookOffset: 10,
+      curvatureGain: 25,
+      smooth: 0.2,
+      scanSteps: 15,
+      scanStepSize: 1.0,
+      snapStrength: 0.7,
+      neckStartU: 0.54,
+      neckEndU: 0.66,
+      crookStartU: 0.66,
+      crookEndU: 0.87,
+      hookStartU: 0.87,
+      hookEndU: 1.0,
+      neckScanSteps: 18,
+      crookScanSteps: 26,
+      hookScanSteps: 20,
+      neckSnapStrength: 0.85,
+      crookSnapStrength: 0.96,
+      hookSnapStrength: 0.9,
+      neckSmooth: 0.17,
+      crookSmooth: 0.1,
+      hookSmooth: 0.12,
+      inwardBias: 0.18,
+    };
+
+    const SPEC_CUM = {
+      shaftEnd: SPEC.shaftLen,
+      neckEnd: SPEC.shaftLen + SPEC.neckLen,
+      crookEnd: SPEC.shaftLen + SPEC.neckLen + SPEC.crookLen,
+      hookEnd: SPEC.totalLength,
+    };
+
+    // GU -> SVG mapping chosen to align the specified geometry with the existing staff artwork.
+    const GU_TO_SVG = {
+      sx: 514,
+      sy: 797.6744186046511,
+      ox: -1370.8,
+      oy: -1782.5581395348836,
+    };
+
+    let grooveProfilePromise = null;
+    let grooveProfile = null;
+    let specCurvePromise = null;
+    let specCurve = null;
+
+    // Deterministic standalone rendering uses the inner-rail spline path,
+    // with image-derived lock in the neck-to-crook transition.
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function blendAngles(a, b, t) {
+      const ax = Math.cos(a);
+      const ay = Math.sin(a);
+      const bx = Math.cos(b);
+      const by = Math.sin(b);
+      return Math.atan2(lerp(ay, by, t), lerp(ax, bx, t));
+    }
+
+    function getNeckCrookLockMix(u) {
+      const enter = smoothstep01((u - 0.56) / 0.12);
+      const exit = 1 - smoothstep01((u - 0.9) / 0.08);
+      const base = Math.max(0, Math.min(1, enter * exit));
+
+      // Hard-lock core neck/crook zone to image rail.
+      if (u >= 0.68 && u <= 0.84) return 1;
+      return base;
+    }
+
+    function getDistanceForIndex(index, markerCount, _maxMarks, pathLength) {
+      const u = index / Math.max(markerCount - 1, 1);
+      const usableLen = (HOOK_END - SHAFT_START) * pathLength;
+      return SHAFT_START * pathLength + u * usableLen;
+    }
+
+    function guToSvg(p) {
+      return {
+        x: GU_TO_SVG.ox + p.x * GU_TO_SVG.sx,
+        y: GU_TO_SVG.oy + p.y * GU_TO_SVG.sy,
+      };
+    }
+
+    function evalCubic(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      const uu = u * u;
+      const tt = t * t;
+      const uuu = uu * u;
+      const ttt = tt * t;
+      return {
+        x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+        y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y,
+      };
+    }
+
+    function derivCubic(p0, p1, p2, p3, t) {
+      const u = 1 - t;
+      return {
+        x: 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
+        y: 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y),
+      };
+    }
+
+    function norm(v) {
+      const m = Math.hypot(v.x, v.y);
+      if (m < 1e-8) return { x: 1, y: 0 };
+      return { x: v.x / m, y: v.y / m };
+    }
+
+    function smoothstepRange(a, b, x) {
+      const t = Math.max(0, Math.min(1, (x - a) / Math.max(1e-8, b - a)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function centerlineAtS(s) {
+      const d = Math.max(0, Math.min(SPEC.totalLength, s));
+
+      if (d <= SPEC_CUM.shaftEnd) {
+        const u = d / SPEC.shaftLen;
+        return { x: 4.2, y: 7.5 - u * 3.5 };
+      }
+
+      if (d <= SPEC_CUM.neckEnd) {
+        const u = (d - SPEC_CUM.shaftEnd) / SPEC.neckLen;
+        return evalCubic(
+          { x: 4.2, y: 4.0 },
+          { x: 4.2, y: 3.6 },
+          { x: 4.5, y: 3.2 },
+          { x: 4.8, y: 3.0 },
+          u,
+        );
+      }
+
+      if (d <= SPEC_CUM.crookEnd) {
+        const u = (d - SPEC_CUM.neckEnd) / SPEC.crookLen;
+        const theta = Math.PI - u * 3.665;
+        return {
+          x: 5.0 + 1.2 * Math.cos(theta),
+          y: 2.2 + 1.2 * Math.sin(theta),
+        };
+      }
+
+      const u = (d - SPEC_CUM.crookEnd) / SPEC.hookLen;
+      const theta = u * 2.618;
+      return {
+        x: 5.2 - 0.6 * Math.sin(theta),
+        y: 2.5 + 0.6 * Math.cos(theta) + 0.8 * u,
+      };
+    }
+
+    function tangentAtS(s) {
+      const d = Math.max(0, Math.min(SPEC.totalLength, s));
+
+      if (d <= SPEC_CUM.shaftEnd) {
+        return { x: 0, y: -1 };
+      }
+
+      if (d <= SPEC_CUM.neckEnd) {
+        const u = (d - SPEC_CUM.shaftEnd) / SPEC.neckLen;
+        return norm(derivCubic(
+          { x: 4.2, y: 4.0 },
+          { x: 4.2, y: 3.6 },
+          { x: 4.5, y: 3.2 },
+          { x: 4.8, y: 3.0 },
+          u,
+        ));
+      }
+
+      if (d <= SPEC_CUM.crookEnd) {
+        const u = (d - SPEC_CUM.neckEnd) / SPEC.crookLen;
+        const theta = Math.PI - u * 3.665;
+        const dtheta = -3.665 / SPEC.crookLen;
+        return norm({
+          x: -1.2 * Math.sin(theta) * dtheta,
+          y: 1.2 * Math.cos(theta) * dtheta,
+        });
+      }
+
+      const u = (d - SPEC_CUM.crookEnd) / SPEC.hookLen;
+      const theta = u * 2.618;
+      const dtheta = 2.618 / SPEC.hookLen;
+      return norm({
+        x: -0.6 * Math.cos(theta) * dtheta,
+        y: -0.6 * Math.sin(theta) * dtheta + 0.8 / SPEC.hookLen,
+      });
+    }
+
+    function curvatureAtS(s) {
+      const h = 0.02;
+      const p0 = centerlineAtS(s - h);
+      const p1 = centerlineAtS(s);
+      const p2 = centerlineAtS(s + h);
+      const dx1 = (p2.x - p0.x) / (2 * h);
+      const dy1 = (p2.y - p0.y) / (2 * h);
+      const ddx = (p2.x - 2 * p1.x + p0.x) / (h * h);
+      const ddy = (p2.y - 2 * p1.y + p0.y) / (h * h);
+      const num = dx1 * ddy - dy1 * ddx;
+      const den = Math.pow(dx1 * dx1 + dy1 * dy1, 1.5);
+      if (Math.abs(den) < 1e-8) return 0;
+      return num / den;
+    }
+
+    function grooveOffsetAtS(s) {
+      const u = Math.max(0, Math.min(1, s / SPEC.totalLength));
+      const shaftToNeck = smoothstepRange(0.34, 0.46, u);
+      const neckToCrook = smoothstepRange(0.46, 0.62, u);
+      const crookToHook = smoothstepRange(0.84, 0.96, u);
+
+      const base01 = SPEC.shaftOffset + (SPEC.neckOffset - SPEC.shaftOffset) * shaftToNeck;
+      const base12 = base01 + (SPEC.crookOffset - SPEC.neckOffset) * neckToCrook;
+      const base = base12 + (SPEC.hookOffset - SPEC.crookOffset) * crookToHook;
+
+      return base + Math.abs(curvatureAtS(s)) * SPEC.curvatureGain;
+    }
+
+    function buildSpecMarkers(markerCount, mode) {
+      const markers = [];
+      for (let i = 0; i < markerCount; i += 1) {
+        const s = (i / Math.max(1, markerCount - 1)) * SPEC.totalLength;
+        const c = centerlineAtS(s);
+        const t = tangentAtS(s);
+        const n = { x: -t.y, y: t.x };
+        const o = grooveOffsetAtS(s);
+        const pGu = {
+          x: c.x + n.x * o,
+          y: c.y + n.y * o,
+        };
+        const p = guToSvg(pGu);
+        const theta = Math.atan2(t.y, t.x);
+        const correctedAngleDeg = (theta + Math.PI / 2) * 180 / Math.PI;
+        markers.push({
+          index: i,
+          distance: s,
+          x: p.x,
+          y: p.y,
+          theta,
+          angleDeg: mode === 'current' ? 0 : correctedAngleDeg,
+        });
+      }
+      return markers;
+    }
+
+    function specOffsetForU(u, curvature) {
+      const cfg = SPEC_CFG;
+      if (u <= cfg.shaftEnd) {
+        return cfg.shaftOffset;
+      }
+      if (u <= cfg.crookEnd) {
+        const t = smoothstepRange(cfg.shaftEnd, cfg.crookEnd, u);
+        const base = cfg.shaftOffset + (cfg.crookOffset - cfg.shaftOffset) * t;
+        return base + Math.abs(curvature) * cfg.curvatureGain;
+      }
+      const t = smoothstepRange(cfg.crookEnd, 1.0, u);
+      return cfg.crookOffset + (cfg.hookOffset - cfg.crookOffset) * t;
+    }
+
+    function computeSpecBaseCurve() {
+      const points = [];
+      const tangents = [];
+      const normals = [];
+      const curvatures = [];
+      const offsets = [];
+      const cumulative = [0];
+      let totalLength = 0;
+      const n = SPEC_CFG.sampleCount;
+
+      for (let i = 0; i <= n; i += 1) {
+        const u = i / n;
+        const s = u * SPEC.totalLength;
+        const c = centerlineAtS(s);
+        const t = norm(tangentAtS(s));
+        const nrm = { x: -t.y, y: t.x };
+        const k = curvatureAtS(s);
+        const o = specOffsetForU(u, k);
+        const p = {
+          x: c.x + nrm.x * o,
+          y: c.y + nrm.y * o,
+        };
+
+        points.push(p);
+        tangents.push(t);
+        normals.push(nrm);
+        curvatures.push(k);
+        offsets.push(o);
+
+        if (i > 0) {
+          const a = points[i - 1];
+          totalLength += Math.hypot(p.x - a.x, p.y - a.y);
+          cumulative.push(totalLength);
+        }
+      }
+
+      return {
+        points,
+        tangents,
+        normals,
+        curvatures,
+        offsets,
+        cumulative,
+        totalLength,
+      };
+    }
+
+    function darkScoreAt(imageData, width, height, x, y) {
+      const px = Math.round(x);
+      const py = Math.round(y);
+      if (px < 0 || py < 0 || px >= width || py >= height) {
+        return 0;
+      }
+      const idx = (py * width + px) * 4;
+      const r = imageData[idx];
+      const g = imageData[idx + 1];
+      const b = imageData[idx + 2];
+      const a = imageData[idx + 3] / 255;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      return (255 - lum) * a;
+    }
+
+    function regionSnapParams(u) {
+      const cfg = SPEC_CFG;
+
+      if (u >= cfg.crookStartU && u <= cfg.crookEndU) {
+        return {
+          scanSteps: cfg.crookScanSteps,
+          snapStrength: cfg.crookSnapStrength,
+          smooth: cfg.crookSmooth,
+          inwardBias: cfg.inwardBias,
+        };
+      }
+
+      if (u >= cfg.neckStartU && u < cfg.crookStartU) {
+        return {
+          scanSteps: cfg.neckScanSteps,
+          snapStrength: cfg.neckSnapStrength,
+          smooth: cfg.neckSmooth,
+          inwardBias: cfg.inwardBias * 0.8,
+        };
+      }
+
+      if (u > cfg.hookStartU && u <= cfg.hookEndU) {
+        return {
+          scanSteps: cfg.hookScanSteps,
+          snapStrength: cfg.hookSnapStrength,
+          smooth: cfg.hookSmooth,
+          inwardBias: cfg.inwardBias * 0.9,
+        };
+      }
+
+      return {
+        scanSteps: cfg.scanSteps,
+        snapStrength: cfg.snapStrength,
+        smooth: cfg.smooth,
+        inwardBias: 0,
+      };
+    }
+
+    function snapSpecCurveToImage(curve, profile) {
+      if (!profile || !profile.imageData) {
+        return curve;
+      }
+
+      const cfg = SPEC_CFG;
+      const snapped = curve.points.map((p) => ({ ...p }));
+      const width = profile.width;
+      const height = profile.height;
+      const imageData = profile.imageData;
+
+      for (let i = 0; i < snapped.length; i += 1) {
+        const p = snapped[i];
+        const n = curve.normals[i];
+        const u = i / Math.max(1, snapped.length - 1);
+        const params = regionSnapParams(u);
+
+        let bestDelta = 0;
+        let bestScore = -Infinity;
+
+        for (let step = -params.scanSteps; step <= params.scanSteps; step += 1) {
+          const d = step * cfg.scanStepSize;
+          const sx = p.x + n.x * d;
+          const sy = p.y + n.y * d;
+          // Prefer inward side in tight neck/crook/hook zones to avoid drifting onto outer highlights.
+          const inwardPreference = d < 0 ? params.inwardBias * Math.abs(d) : 0;
+          const score = darkScoreAt(imageData, width, height, sx, sy) + inwardPreference;
+          if (score > bestScore) {
+            bestScore = score;
+            bestDelta = d;
+          }
+        }
+
+        const snapWeight = params.snapStrength;
+        snapped[i].x = p.x + n.x * bestDelta * snapWeight;
+        snapped[i].y = p.y + n.y * bestDelta * snapWeight;
+      }
+
+      for (let i = 1; i < snapped.length - 1; i += 1) {
+        const a = snapped[i - 1];
+        const b = snapped[i];
+        const c = snapped[i + 1];
+        const u = i / Math.max(1, snapped.length - 1);
+        const w = regionSnapParams(u).smooth;
+        snapped[i] = {
+          x: b.x * (1 - w) + (a.x + c.x) * 0.5 * w,
+          y: b.y * (1 - w) + (a.y + c.y) * 0.5 * w,
+        };
+      }
+
+      const cumulative = [0];
+      let totalLength = 0;
+      for (let i = 1; i < snapped.length; i += 1) {
+        const a = snapped[i - 1];
+        const b = snapped[i];
+        totalLength += Math.hypot(b.x - a.x, b.y - a.y);
+        cumulative.push(totalLength);
+      }
+
+      const tangents = [];
+      for (let i = 0; i < snapped.length; i += 1) {
+        const p0 = snapped[Math.max(0, i - 1)];
+        const p1 = snapped[Math.min(snapped.length - 1, i + 1)];
+        tangents.push(norm({ x: p1.x - p0.x, y: p1.y - p0.y }));
+      }
+
+      return {
+        ...curve,
+        points: snapped,
+        tangents,
+        cumulative,
+        totalLength,
+      };
+    }
+
+    function pointAtArcLength(curve, s) {
+      const d = Math.max(0, Math.min(curve.totalLength, s));
+      const lengths = curve.cumulative;
+      let lo = 0;
+      let hi = lengths.length - 1;
+
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (lengths[mid] < d) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+
+      const i0 = lo;
+      const i1 = Math.min(curve.points.length - 1, i0 + 1);
+      const l0 = lengths[i0];
+      const l1 = lengths[Math.min(lengths.length - 1, i0 + 1)];
+      const t = l1 > l0 ? (d - l0) / (l1 - l0) : 0;
+      const p0 = curve.points[i0];
+      const p1 = curve.points[i1];
+
+      return {
+        x: p0.x + (p1.x - p0.x) * t,
+        y: p0.y + (p1.y - p0.y) * t,
+      };
+    }
+
+    function tangentAtArcLength(curve, s) {
+      const delta = 2.0;
+      const p0 = pointAtArcLength(curve, s - delta);
+      const p1 = pointAtArcLength(curve, s + delta);
+      return norm({ x: p1.x - p0.x, y: p1.y - p0.y });
+    }
+
+    function buildCurveFromPath(pathEl, sampleCount = 1200) {
+      const L = pathEl.getTotalLength();
+      const startDist = SHAFT_START * L;
+      const endDist = HOOK_END * L;
+      const points = [];
+
+      for (let i = 0; i <= sampleCount; i += 1) {
+        const t = i / sampleCount;
+        const d = startDist + (endDist - startDist) * t;
+        const p = pathEl.getPointAtLength(d);
+        points.push({ x: p.x, y: p.y });
+      }
+
+      return recomputePointCurveGeometry(points);
+    }
+
+    function isCurveInView(curve) {
+      if (!curve || !curve.points || curve.points.length < 2) return false;
+
+      const minX = 300;
+      const maxX = 1748;
+      const minY = 0;
+      const maxY = 4200;
+
+      let inView = 0;
+      for (const p of curve.points) {
+        if (p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY) {
+          inView += 1;
+        }
+      }
+
+      return inView / curve.points.length >= 0.25;
+    }
+
+    function recomputePointCurveGeometry(points) {
+      const cumulative = [0];
+      let totalLength = 0;
+      for (let i = 1; i < points.length; i += 1) {
+        const a = points[i - 1];
+        const b = points[i];
+        totalLength += Math.hypot(b.x - a.x, b.y - a.y);
+        cumulative.push(totalLength);
+      }
+      return { points, cumulative, totalLength };
+    }
+
+    function lockMappedCurveToImage(mappedCurve, profile) {
+      if (!profile || !profile.imageData) {
+        return mappedCurve;
+      }
+
+      const cfg = SPEC_CFG;
+      const width = profile.width;
+      const height = profile.height;
+      const imageData = profile.imageData;
+      const locked = mappedCurve.points.map((p) => ({ ...p }));
+
+      for (let pass = 0; pass < 2; pass += 1) {
+        for (let i = 0; i < locked.length; i += 1) {
+          const u = i / Math.max(1, locked.length - 1);
+          const region = regionSnapParams(u);
+
+          const p0 = locked[Math.max(0, i - 1)];
+          const p1 = locked[Math.min(locked.length - 1, i + 1)];
+          const t = norm({ x: p1.x - p0.x, y: p1.y - p0.y });
+          const n = { x: -t.y, y: t.x };
+
+          let best = { delta: 0, score: -Infinity };
+          const maxOut = Math.floor(region.scanSteps * 0.45);
+          for (let step = -region.scanSteps; step <= maxOut; step += 1) {
+            const d = step * cfg.scanStepSize;
+            const sx = locked[i].x + n.x * d;
+            const sy = locked[i].y + n.y * d;
+            const inwardPreference = d < 0 ? region.inwardBias * Math.abs(d) : 0;
+            const score = darkScoreAt(imageData, width, height, sx, sy) + inwardPreference;
+            if (score > best.score) {
+              best = { delta: d, score };
+            }
+          }
+
+          const criticalBoost = (u >= cfg.neckStartU && u <= cfg.hookEndU) ? 1.08 : 1.0;
+          const w = Math.min(1, region.snapStrength * criticalBoost);
+          locked[i].x += n.x * best.delta * w;
+          locked[i].y += n.y * best.delta * w;
+        }
+
+        for (let i = 1; i < locked.length - 1; i += 1) {
+          const u = i / Math.max(1, locked.length - 1);
+          const a = locked[i - 1];
+          const b = locked[i];
+          const c = locked[i + 1];
+          const region = regionSnapParams(u);
+          const smoothWeight = u >= cfg.neckStartU ? region.smooth * 0.75 : region.smooth;
+          locked[i] = {
+            x: b.x * (1 - smoothWeight) + (a.x + c.x) * 0.5 * smoothWeight,
+            y: b.y * (1 - smoothWeight) + (a.y + c.y) * 0.5 * smoothWeight,
+          };
+        }
+      }
+
+      return recomputePointCurveGeometry(locked);
+    }
+
+    async function buildCorrectedSpecCurve(profile, fallbackPathEl) {
+      const pathEl = fallbackPathEl || markerRefPath || refPath;
+      const sourcePathLength = pathEl.getTotalLength();
+      const startDist = SHAFT_START * sourcePathLength;
+      const endDist = HOOK_END * sourcePathLength;
+
+      // Keep corrected mode anchored to the actual artwork path and groove extraction.
+      let curve = profile
+        ? buildGrooveCurve(pathEl, profile, sourcePathLength)
+        : buildCurveFromPath(pathEl, SPEC_CFG.sampleCount);
+
+      if (!profile) {
+        return curve;
+      }
+
+      const refined = curve.points.map((p, i) => {
+        const u = i / Math.max(1, curve.points.length - 1);
+        const d = startDist + u * (endDist - startDist);
+        const groovePoint = getGroovePoint(pathEl, profile, d, sourcePathLength);
+
+        const neckLock = smoothstepRange(0.52, 0.66, u) * (1 - smoothstepRange(0.66, 0.7, u));
+        const crookLock = smoothstepRange(0.64, 0.78, u) * (1 - smoothstepRange(0.84, 0.9, u));
+        const hookLock = smoothstepRange(0.86, 0.96, u);
+        const lock = Math.max(neckLock * 0.88, crookLock * 1.0, hookLock * 0.92);
+
+        return {
+          x: lerp(p.x, groovePoint.x, lock),
+          y: lerp(p.y, groovePoint.y, lock),
+        };
+      });
+
+      // Preserve tight tracking near neck/crook while avoiding jagged transitions.
+      for (let i = 1; i < refined.length - 1; i += 1) {
+        const u = i / Math.max(1, refined.length - 1);
+        const smooth = u >= 0.54 ? 0.08 : 0.14;
+        const a = refined[i - 1];
+        const b = refined[i];
+        const c = refined[i + 1];
+        refined[i] = {
+          x: b.x * (1 - smooth) + (a.x + c.x) * 0.5 * smooth,
+          y: b.y * (1 - smooth) + (a.y + c.y) * 0.5 * smooth,
+        };
+      }
+
+      curve = recomputePointCurveGeometry(refined);
+      return curve;
+    }
+
+    function getTangentTheta(pathEl, distance, pathLength, delta) {
+      const d0 = Math.max(0, distance - delta);
+      const d1 = Math.min(pathLength, distance + delta);
+      const p0 = pathEl.getPointAtLength(d0);
+      const p1 = pathEl.getPointAtLength(d1);
+      return Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    }
+
+    function getAnchorPoint(pathEl, pathLength, ratio, offset) {
+      const d = Math.max(0, Math.min(pathLength, ratio * pathLength));
+      const base = pathEl.getPointAtLength(d);
+      const theta = getTangentTheta(pathEl, d, pathLength, TANGENT_DELTA);
+      const nx = -Math.sin(theta);
+      const ny = Math.cos(theta);
+      return { x: base.x + nx * offset, y: base.y + ny * offset };
+    }
+
+    function catmullRomPoint(p0, p1, p2, p3, t) {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return {
+        x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+        y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+      };
+    }
+
+    function buildCurveFromPoints(points) {
+      const cumulative = [0];
+      let totalLength = 0;
+      for (let i = 1; i < points.length; i += 1) {
+        const a = points[i - 1];
+        const b = points[i];
+        totalLength += Math.hypot(b.x - a.x, b.y - a.y);
+        cumulative.push(totalLength);
+      }
+      return { points, cumulative, totalLength };
+    }
+
+    function buildInnerRailCurve(pathEl, pathLength) {
+      const anchors = INNER_RAIL_ANCHORS.map((a) => getAnchorPoint(pathEl, pathLength, a.ratio, a.offset));
+      const sampled = [];
+      const samplesPerSegment = 50;
+
+      for (let i = 0; i < anchors.length - 1; i += 1) {
+        const p0 = anchors[Math.max(0, i - 1)];
+        const p1 = anchors[i];
+        const p2 = anchors[i + 1];
+        const p3 = anchors[Math.min(anchors.length - 1, i + 2)];
+
+        for (let s = 0; s < samplesPerSegment; s += 1) {
+          const t = s / samplesPerSegment;
+          sampled.push(catmullRomPoint(p0, p1, p2, p3, t));
+        }
+      }
+      sampled.push(anchors[anchors.length - 1]);
+
+      return buildCurveFromPoints(sampled);
+    }
+
+    function sampleScore(imageData, width, height, x, y) {
+      const px = Math.round(x);
+      const py = Math.round(y);
+      if (px < 1 || py < 1 || px >= width - 1 || py >= height - 1) return -1;
+
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let count = 0;
+
+      for (let oy = -1; oy <= 1; oy += 1) {
+        for (let ox = -1; ox <= 1; ox += 1) {
+          const ix = px + ox;
+          const iy = py + oy;
+          const idx = (iy * width + ix) * 4;
+          r += imageData[idx];
+          g += imageData[idx + 1];
+          b += imageData[idx + 2];
+          count += 1;
+        }
+      }
+
+      r /= count;
+      g /= count;
+      b /= count;
+
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const warmBias = Math.max(0, r - b);
+      return luma + warmBias * 0.25;
+    }
+
+    function smoothOffsets(offsets, radius) {
+      const out = new Array(offsets.length).fill(0);
+      for (let i = 0; i < offsets.length; i += 1) {
+        let sum = 0;
+        let wsum = 0;
+        for (let k = -radius; k <= radius; k += 1) {
+          const j = Math.min(offsets.length - 1, Math.max(0, i + k));
+          const w = radius + 1 - Math.abs(k);
+          sum += offsets[j] * w;
+          wsum += w;
+        }
+        out[i] = sum / Math.max(1, wsum);
+      }
+      return out;
+    }
+
+    function smoothstep01(x) {
+      const t = Math.max(0, Math.min(1, x));
+      return t * t * (3 - 2 * t);
+    }
+
+    function solveSmoothOffsetTrack(scoreRows, offsets, smoothnessPenalty) {
+      const n = scoreRows.length;
+      const m = offsets.length;
+      if (n === 0 || m === 0) return [];
+
+      const dp = Array.from({ length: n }, () => new Array(m).fill(-Infinity));
+      const prev = Array.from({ length: n }, () => new Array(m).fill(-1));
+
+      for (let j = 0; j < m; j += 1) {
+        dp[0][j] = scoreRows[0][j];
+      }
+
+      for (let i = 1; i < n; i += 1) {
+        for (let j = 0; j < m; j += 1) {
+          let best = -Infinity;
+          let bestK = 0;
+          for (let k = 0; k < m; k += 1) {
+            const transition = dp[i - 1][k] - smoothnessPenalty * Math.abs(offsets[j] - offsets[k]);
+            if (transition > best) {
+              best = transition;
+              bestK = k;
+            }
+          }
+          dp[i][j] = scoreRows[i][j] + best;
+          prev[i][j] = bestK;
+        }
+      }
+
+      let bestEnd = 0;
+      for (let j = 1; j < m; j += 1) {
+        if (dp[n - 1][j] > dp[n - 1][bestEnd]) {
+          bestEnd = j;
+        }
+      }
+
+      const track = new Array(n);
+      let idx = bestEnd;
+      for (let i = n - 1; i >= 0; i -= 1) {
+        track[i] = offsets[idx];
+        idx = prev[i][idx] < 0 ? idx : prev[i][idx];
+      }
+
+      return track;
+    }
+
+    async function buildGrooveProfile() {
+      const svgEl = document.getElementById('staffSvg');
+      const viewBox = svgEl.viewBox.baseVal;
+      const renderWidth = 1600;
+      const renderHeight = Math.round((viewBox.height / viewBox.width) * renderWidth);
+
+      const clone = svgEl.cloneNode(true);
+      const cloneMarker = clone.querySelector('#markerLayer');
+      const cloneTangents = clone.querySelector('#tangentLayer');
+      if (cloneMarker) cloneMarker.remove();
+      if (cloneTangents) cloneTangents.remove();
+
+      clone.setAttribute('width', String(renderWidth));
+      clone.setAttribute('height', String(renderHeight));
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+      const svgText = new XMLSerializer().serializeToString(clone);
+      const encoded = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('Failed to rasterize SVG for groove study'));
+        image.src = encoded;
+      });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = renderWidth;
+      canvas.height = renderHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, renderWidth, renderHeight);
+      const imageData = ctx.getImageData(0, 0, renderWidth, renderHeight).data;
+
+      const studyPath = markerRefPath || refPath;
+      const L = studyPath.getTotalLength();
+      const startDist = SHAFT_START * L;
+      const endDist = HOOK_END * L;
+      const offsets = [];
+      const offsetCandidates = [];
+      for (let o = PROFILE_OFFSET_MIN; o <= PROFILE_OFFSET_MAX; o += PROFILE_OFFSET_STEP) {
+        offsetCandidates.push(o);
+      }
+      const scoreRows = [];
+
+      for (let i = 0; i < PROFILE_SAMPLES; i += 1) {
+        const t = i / Math.max(1, PROFILE_SAMPLES - 1);
+        const dist = startDist + t * (endDist - startDist);
+        const base = studyPath.getPointAtLength(dist);
+        const theta = getTangentTheta(studyPath, dist, L, TANGENT_DELTA);
+        const nx = -Math.sin(theta);
+        const ny = Math.cos(theta);
+
+        const rowScores = [];
+
+        for (let oi = 0; oi < offsetCandidates.length; oi += 1) {
+          const o = offsetCandidates[oi];
+          const gx = base.x + nx * o;
+          const gy = base.y + ny * o;
+
+          const px = ((gx - viewBox.x) / viewBox.width) * renderWidth;
+          const py = ((gy - viewBox.y) / viewBox.height) * renderHeight;
+          const sample = sampleScore(imageData, renderWidth, renderHeight, px, py);
+          const darkness = 255 - sample;
+
+          // Lock to inner darker groove rail (negative normal side) from neck entry through crook tip.
+          const neckEntryZone = Math.exp(-Math.pow((t - 0.6) / 0.09, 2));
+          const neckLowerZone = Math.exp(-Math.pow((t - 0.675) / 0.07, 2));
+          const neckUpperZone = Math.exp(-Math.pow((t - 0.755) / 0.07, 2));
+          const crookZone = smoothstep01((t - 0.72) / 0.16) * (1 - smoothstep01((t - 0.98) / 0.05));
+          const hookTipZone = smoothstep01((t - 0.9) / 0.08);
+
+          const targetOffset =
+            -8 * neckEntryZone
+            -14 * neckLowerZone
+            -20 * neckUpperZone
+            -18 * crookZone
+            -10 * hookTipZone;
+
+          const sidePenalty = (
+            0.4
+            + 0.28 * neckEntryZone
+            + 0.34 * neckLowerZone
+            + 0.38 * neckUpperZone
+            + 0.26 * crookZone
+          ) * Math.abs(o - targetOffset);
+
+          rowScores.push(darkness - sidePenalty);
+        }
+
+        scoreRows.push(rowScores);
+      }
+
+      const tracked = solveSmoothOffsetTrack(scoreRows, offsetCandidates, 3.2);
+      for (let i = 0; i < tracked.length; i += 1) {
+        offsets.push(tracked[i]);
+      }
+
+      const smoothed = smoothOffsets(smoothOffsets(offsets, 2), 3);
+
+      return {
+        pathLength: L,
+        startDist,
+        endDist,
+        offsets: smoothed,
+      };
+    }
+
+    function getProfileOffset(profile, distance) {
+      const t = Math.max(0, Math.min(1, (distance - profile.startDist) / Math.max(1e-6, profile.endDist - profile.startDist)));
+      const p = t * (profile.offsets.length - 1);
+      const i0 = Math.floor(p);
+      const i1 = Math.min(profile.offsets.length - 1, i0 + 1);
+      const f = p - i0;
+      return profile.offsets[i0] * (1 - f) + profile.offsets[i1] * f;
+    }
+
+    function mapDistanceToProfile(distance, sourcePathLength, profilePathLength) {
+      if (!Number.isFinite(sourcePathLength) || sourcePathLength <= 0) {
+        return distance;
+      }
+      const ratio = distance / sourcePathLength;
+      return Math.max(0, Math.min(profilePathLength, ratio * profilePathLength));
+    }
+
+    function getGroovePoint(pathEl, profile, distance, sourcePathLength) {
+      const mapped = mapDistanceToProfile(distance, sourcePathLength, profile.pathLength);
+      const base = pathEl.getPointAtLength(Math.max(0, Math.min(sourcePathLength, distance)));
+      const theta = getTangentTheta(pathEl, Math.max(0, Math.min(sourcePathLength, distance)), sourcePathLength, TANGENT_DELTA);
+      const o = getProfileOffset(profile, mapped);
+      const nx = -Math.sin(theta);
+      const ny = Math.cos(theta);
+      return { x: base.x + nx * o, y: base.y + ny * o };
+    }
+
+    function getGrooveTheta(pathEl, profile, distance, sourcePathLength) {
+      const d0 = Math.max(0, distance - 6);
+      const d1 = Math.min(sourcePathLength, distance + 6);
+      const p0 = getGroovePoint(pathEl, profile, d0, sourcePathLength);
+      const p1 = getGroovePoint(pathEl, profile, d1, sourcePathLength);
+      return Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    }
+
+    function buildGrooveCurve(pathEl, profile, sourcePathLength) {
+      const startDist = SHAFT_START * sourcePathLength;
+      const endDist = HOOK_END * sourcePathLength;
+      const sampleCount = 950;
+
+      const points = [];
+      const cumulative = [0];
+      let totalLength = 0;
+
+      for (let i = 0; i <= sampleCount; i += 1) {
+        const t = i / sampleCount;
+        const d = startDist + t * (endDist - startDist);
+        const p = getGroovePoint(pathEl, profile, d, sourcePathLength);
+        points.push(p);
+
+        if (i > 0) {
+          const a = points[i - 1];
+          const segLen = Math.hypot(p.x - a.x, p.y - a.y);
+          totalLength += segLen;
+          cumulative.push(totalLength);
+        }
+      }
+
+      return {
+        points,
+        cumulative,
+        totalLength,
+      };
+    }
+
+    function getPointOnGrooveCurve(curve, distance) {
+      const d = Math.max(0, Math.min(curve.totalLength, distance));
+      const lengths = curve.cumulative;
+      let lo = 0;
+      let hi = lengths.length - 1;
+
+      while (lo + 1 < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (lengths[mid] < d) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+
+      const i0 = lo;
+      const i1 = Math.min(curve.points.length - 1, lo + 1);
+      const l0 = lengths[i0];
+      const l1 = lengths[Math.min(lengths.length - 1, i0 + 1)];
+      const t = l1 > l0 ? (d - l0) / (l1 - l0) : 0;
+      const p0 = curve.points[i0];
+      const p1 = curve.points[i1];
+
+      return {
+        x: p0.x + (p1.x - p0.x) * t,
+        y: p0.y + (p1.y - p0.y) * t,
+      };
+    }
+
+    function getThetaOnGrooveCurve(curve, distance) {
+      const delta = 5;
+      const p0 = getPointOnGrooveCurve(curve, distance - delta);
+      const p1 = getPointOnGrooveCurve(curve, distance + delta);
+      return Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    }
+
+    function remapCorrectedMarkerU(u) {
+      return u;
+    }
+
+    function getCrookLeftBias(v) {
+      // Shift neck left before crook, then taper through crook/hook.
+      const neckIn = smoothstepRange(0.54, 0.7, v);
+      const neckOut = 1 - smoothstepRange(0.78, 0.88, v);
+      const neckShift = neckIn * neckOut;
+      const crookSupport = smoothstepRange(0.68, 0.8, v) * (1 - smoothstepRange(0.86, 0.9, v));
+
+      return {
+        normalBias: -2.8 * neckShift - 0.8 * crookSupport,
+        xBias: -18.0 * neckShift - 3.0 * crookSupport,
+      };
+    }
+
+    function buildMarkers(pathEl, markerCount, mode, profile, correctedCurve) {
+      if (mode === 'corrected') {
+        if (!correctedCurve || !correctedCurve.points || correctedCurve.points.length < 2 || !Number.isFinite(correctedCurve.totalLength) || correctedCurve.totalLength <= 0) {
+          // Always keep corrected mode renderable even if image-lock curve generation fails.
+          correctedCurve = buildCurveFromPath(pathEl || markerRefPath || refPath, SPEC_CFG.sampleCount);
+        }
+
+        const markers = [];
+        const sourcePathLength = pathEl.getTotalLength();
+        const startDist = SHAFT_START * sourcePathLength;
+        const endDist = HOOK_END * sourcePathLength;
+
+        for (let i = 0; i < markerCount; i += 1) {
+          const u = i / Math.max(markerCount - 1, 1);
+          const v = remapCorrectedMarkerU(u);
+          const s = v * correctedCurve.totalLength;
+          const d = startDist + v * (endDist - startDist);
+          let p = pointAtArcLength(correctedCurve, s);
+          let t = tangentAtArcLength(correctedCurve, s);
+          let theta = Math.atan2(t.y, t.x);
+
+          if (profile) {
+            const gp = getGroovePoint(pathEl, profile, d, sourcePathLength);
+            const gt = getGrooveTheta(pathEl, profile, d, sourcePathLength);
+            const tipPoint = getGroovePoint(pathEl, profile, endDist, sourcePathLength);
+
+            // Direct groove lock in corrected mode: track the extracted inner rail from neck to tip.
+            p = gp;
+            theta = gt;
+            t = { x: Math.cos(theta), y: Math.sin(theta) };
+
+            // Keep neck-left correction, then carry that trajectory into crook tip.
+            const neckStartY = 3450;
+            const neckEndY = 940;
+            const neckT = smoothstep01((neckStartY - p.y) / (neckStartY - neckEndY));
+            const neckFade = 1 - smoothstep01((700 - p.y) / (700 - 380));
+            const neckWindow = neckT * neckFade;
+
+            // Continue that alignment through first curve into tip, with top fade-out.
+            const tipStartY = 760;
+            const tipEndY = 260;
+            const tipT = smoothstep01((tipStartY - p.y) / (tipStartY - tipEndY));
+            const tipFade = 1 - smoothstep01((240 - p.y) / (240 - 150));
+            const tipWindow = tipT * tipFade;
+
+            // Right-hand crook descent to tip: keep markers riding the outer/right branch.
+            const rightTipYStart = 1750;
+            const rightTipYEnd = 300;
+            const rightTipY = smoothstep01((rightTipYStart - p.y) / (rightTipYStart - rightTipYEnd));
+            const rightTipX = smoothstep01((p.x - 860) / (1040 - 860));
+            const rightTipBranch = smoothstep01((v - 0.72) / (1 - 0.72));
+            const rightTipWindow = rightTipY * rightTipX * rightTipBranch;
+
+            p = {
+              x: p.x - 110 * neckWindow - 22 * tipWindow + 500 * rightTipWindow,
+              y: p.y + (tipPoint.y - p.y) * (0.22 * rightTipWindow),
+            };
+          }
+
+          const normal = { x: -Math.sin(theta), y: Math.cos(theta) };
+          const bias = getCrookLeftBias(v);
+          const px = p.x + normal.x * bias.normalBias + bias.xBias;
+          const py = p.y + normal.y * bias.normalBias;
+          const correctedAngleDeg = (theta + Math.PI / 2) * 180 / Math.PI;
+          markers.push({
+            index: i,
+            distance: s,
+            x: px,
+            y: py,
+            theta,
+            angleDeg: correctedAngleDeg,
+          });
+        }
+        return markers;
+      }
+
+      const pathLength = pathEl.getTotalLength();
+      const markers = [];
+      const railCurve = null;
+
+      for (let i = 0; i < markerCount; i += 1) {
+        const distance = getDistanceForIndex(i, markerCount, CAPACITY_MARKS, pathLength);
+        let point;
+        let theta;
+
+        point = pathEl.getPointAtLength(distance);
+        theta = getTangentTheta(pathEl, distance, pathLength, TANGENT_DELTA);
+
+        const correctedAngleDeg = (theta + Math.PI / 2) * 180 / Math.PI;
+        const angleDeg = mode === 'current' ? 0 : correctedAngleDeg;
+
+        markers.push({
+          index: i,
+          distance,
+          x: point.x,
+          y: point.y,
+          theta,
+          angleDeg,
+        });
+      }
+
+      return markers;
+    }
+
+    async function renderMarkers() {
+      const markerCount = Math.max(1, Math.min(CAPACITY_MARKS, Number(markerCountEl.value) || 70));
+      markerCountEl.value = String(markerCount);
+
+      const mode = modeEl.value;
+      const showTangents = showTangentsEl.checked;
+
+      if (!grooveProfilePromise) {
+        grooveProfilePromise = buildGrooveProfile();
+      }
+      if (!grooveProfile) {
+        try {
+          grooveProfile = await grooveProfilePromise;
+        } catch {
+          grooveProfile = null;
+        }
+      }
+
+      if (mode === 'corrected') {
+        specCurvePromise = buildCorrectedSpecCurve(grooveProfile, markerRefPath || refPath);
+        try {
+          specCurve = await specCurvePromise;
+        } catch {
+          specCurve = buildCurveFromPath(markerRefPath || refPath, SPEC_CFG.sampleCount);
+        }
+      } else {
+        specCurve = null;
+      }
+
+      markerLayer.innerHTML = '';
+      tangentLayer.innerHTML = '';
+
+      const markers = buildMarkers(markerRefPath || refPath, markerCount, mode, grooveProfile, specCurve);
+
+      for (const marker of markers) {
+        const gOuter = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+        const gInner = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        gInner.setAttribute('transform', `rotate(${marker.angleDeg} ${marker.x} ${marker.y})`);
+
+        const color = markerColors[marker.index % markerColors.length];
+        const rx = 17.5;
+        const ry = 5.6;
+
+        const glow = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        glow.setAttribute('cx', String(marker.x));
+        glow.setAttribute('cy', String(marker.y));
+        glow.setAttribute('rx', String(rx + 5.5));
+        glow.setAttribute('ry', String(ry + 3.8));
+        glow.setAttribute('fill', color);
+        glow.setAttribute('opacity', '0.22');
+
+        const body = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        body.setAttribute('cx', String(marker.x));
+        body.setAttribute('cy', String(marker.y));
+        body.setAttribute('rx', String(rx));
+        body.setAttribute('ry', String(ry));
+        body.setAttribute('fill', color);
+        body.setAttribute('stroke', '#fff2cf');
+        body.setAttribute('stroke-width', '0.8');
+
+        const highlight = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+        highlight.setAttribute('cx', String(marker.x - 5));
+        highlight.setAttribute('cy', String(marker.y - 2.2));
+        highlight.setAttribute('rx', '5.8');
+        highlight.setAttribute('ry', '2.1');
+        highlight.setAttribute('fill', '#ffffff');
+        highlight.setAttribute('opacity', '0.65');
+
+        gInner.appendChild(glow);
+        gInner.appendChild(body);
+        gInner.appendChild(highlight);
+        gOuter.appendChild(gInner);
+        markerLayer.appendChild(gOuter);
+
+        if (showTangents) {
+          const tangentLength = 34;
+          const tx = Math.cos(marker.theta) * tangentLength;
+          const ty = Math.sin(marker.theta) * tangentLength;
+
+          const ray = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          ray.setAttribute('x1', String(marker.x));
+          ray.setAttribute('y1', String(marker.y));
+          ray.setAttribute('x2', String(marker.x + tx));
+          ray.setAttribute('y2', String(marker.y + ty));
+          ray.setAttribute('stroke', '#7dd3fc');
+          ray.setAttribute('stroke-width', '1');
+          ray.setAttribute('opacity', '0.55');
+
+          tangentLayer.appendChild(ray);
+        }
+      }
+    }
+
+    rerenderBtn.addEventListener('click', () => { renderMarkers(); });
+    markerCountEl.addEventListener('change', () => { renderMarkers(); });
+    modeEl.addEventListener('change', () => { renderMarkers(); });
+    showTangentsEl.addEventListener('change', () => { renderMarkers(); });
+
+    renderMarkers();
+  </script>
+</body>
+</html>
+

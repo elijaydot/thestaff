@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { useGratitudeLetters, LetterTab } from '@/hooks/useGratitudeLetters';
+import { useGratitudeLetters, LetterTab, GratitudeLetter } from '@/hooks/useGratitudeLetters';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
@@ -38,7 +38,7 @@ export default function LettersPage() {
   const [composeMode, setComposeMode] = useState<'new' | 'reply' | 'forward'>('new');
   const [replyParentId, setReplyParentId] = useState<string | undefined>();
   const [threadId, setThreadId] = useState<string | undefined>();
-  const [selectedThread, setSelectedThread] = useState<any[]>([]);
+  const [selectedThread, setSelectedThread] = useState<GratitudeLetter[]>([]);
   const [showThreadDialog, setShowThreadDialog] = useState(false);
   const [activeLetterId, setActiveLetterId] = useState<string | null>(null);
   const [listSearchQuery, setListSearchQuery] = useState('');
@@ -210,7 +210,7 @@ export default function LettersPage() {
     setIsSubmitting(false);
   };
 
-  const openReply = (letter: any) => {
+  const openReply = (letter: GratitudeLetter) => {
     setComposeMode('reply');
     setReplyParentId(letter.id);
     setThreadId(letter.threadId || letter.id);
@@ -226,7 +226,7 @@ export default function LettersPage() {
     setIsOpen(true);
   };
 
-  const openForward = (letter: any) => {
+  const openForward = (letter: GratitudeLetter) => {
     setComposeMode('forward');
     setReplyParentId(undefined);
     setThreadId(letter.threadId || letter.id);
@@ -267,8 +267,9 @@ export default function LettersPage() {
 
       <div className="max-w-2xl mx-auto px-4 pb-8 space-y-6">
         {/* Tab Bar + New Letter */}
-        <div className="flex items-center justify-between">
-          <div className="flex p-1 bg-muted/30 backdrop-blur-sm rounded-xl border border-border/50">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="w-full overflow-x-auto">
+            <div className="inline-flex min-w-max p-1 bg-muted/30 backdrop-blur-sm rounded-xl border border-border/50">
             {[
               { id: 'received', label: 'Received', icon: Inbox },
               { id: 'sent', label: 'Sent', icon: Send },
@@ -288,6 +289,7 @@ export default function LettersPage() {
                 {tab.label}
               </button>
             ))}
+            </div>
           </div>
 
           <Dialog open={isOpen} onOpenChange={(open) => {
@@ -297,7 +299,7 @@ export default function LettersPage() {
             }
           }}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-2">
+              <Button size="sm" className="gap-2 w-full sm:w-auto sm:self-auto">
                 <Plus className="w-4 h-4" />
                 New Letter
               </Button>
