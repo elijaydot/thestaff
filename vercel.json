@@ -1,0 +1,135 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.thestaffjournal.app"
+        }
+      ],
+      "destination": "https://thestaffjournal.app/$1",
+      "permanent": true
+    },
+    {
+      "source": "/admin/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/admin/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/auth/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/auth/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/dashboard/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/dashboard/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/blog/admin/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/admin/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/blog/admin",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/admin",
+      "permanent": false
+    },
+    {
+      "source": "/blog/auth/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/auth/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/blog/auth",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/auth",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/blog",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/blog"
+    },
+    {
+      "source": "/blog/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/blog/:path*"
+    },
+    {
+      "source": "/rss.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/rss.xml"
+    },
+    {
+      "source": "/sitemap-blog.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "thestaffjournal.app"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/sitemap-blog.xml"
+    }
+  ]
+}

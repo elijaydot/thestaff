@@ -19,7 +19,17 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://thestaffjournal.com" />
+    <meta property="og:site_name" content="The Staff Journal" />
+    <meta property="og:image" content="https://thestaffjournal.com/staff-favicon-source.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The Staff Journal | Remember God’s Faithfulness" />
+    <meta
+      name="twitter:description"
+      content="Cultivate daily gratitude, track prayers, and reflect on God’s faithfulness through a beautiful journaling experience."
+    />
+    <meta name="twitter:image" content="https://thestaffjournal.com/staff-favicon-source.png" />
     <meta name="theme-color" content="#8b6a42" />
+    <link rel="canonical" href="https://thestaffjournal.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon-transparent.svg?v=7" />
     <link rel="apple-touch-icon" href="/staff-favicon-source.png?v=7" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,16 +41,31 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "The Staff Journal",
-        "applicationCategory": "LifestyleApplication",
-        "operatingSystem": "Web",
-        "description": "A faith-centered gratitude and prayer journal that helps users build daily spiritual reflection habits.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "The Staff Journal",
+            "url": "https://thestaffjournal.com",
+            "email": "support@thestaffjournal.app"
+          },
+          {
+            "@type": "WebSite",
+            "name": "The Staff Journal",
+            "url": "https://thestaffjournal.com"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "The Staff Journal",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web, iOS, Android",
+            "description": "A faith-centered gratitude and prayer journal that helps users build daily spiritual reflection habits.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
       }
     </script>
   </head>

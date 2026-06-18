@@ -21,10 +21,20 @@ import staffLogoImage from "./assets/staff-logo.png";
 
 const APP_URL = import.meta.env.VITE_APP_URL ?? "https://online.thestaffjournal.app";
 const SUPPORT_EMAIL = "support@thestaffjournal.app";
+const DONATE_URL = import.meta.env.VITE_DONATE_URL ?? `${APP_URL}/donate`;
+const BLOG_URL = import.meta.env.VITE_BLOG_URL ?? "/blog";
 const PLAY_STORE_URL =
   import.meta.env.VITE_PLAY_STORE_URL ?? "https://play.google.com/store/apps/details?id=com.thestaffjournal.app";
 const APP_STORE_URL =
   import.meta.env.VITE_APP_STORE_URL ?? "https://apps.apple.com/us/search?term=the%20staff%20journal";
+
+type Resource = {
+  slug: string;
+  title: string;
+  category: string;
+  summary: string;
+  readTime: string;
+};
 
 const features = [
   {
@@ -80,23 +90,60 @@ const testimonials = [
   },
 ];
 
-const resources = [
+const resources: Resource[] = [
   {
+    slug: "build-a-five-minute-gratitude-rhythm",
     title: "How to Build a 5-Minute Gratitude Rhythm",
     category: "Guide",
     summary: "A practical template for starting and sustaining your daily remembrance habit.",
+    readTime: "4 min read",
   },
   {
+    slug: "seven-scriptures-for-spiritual-dry-seasons",
     title: "7 Scriptures for Days You Feel Spiritually Dry",
     category: "Devotional",
     summary: "A short reading plan for honest prayer and renewed perspective.",
+    readTime: "5 min read",
   },
   {
+    slug: "family-gratitude-challenges-that-stick",
     title: "Family Gratitude Challenges That Actually Stick",
     category: "Community",
     summary: "Simple challenge ideas for households, small groups, and ministry teams.",
+    readTime: "6 min read",
   },
 ];
+
+function getInitialTheme(): "light" | "dark" {
+  const storedTheme = window.localStorage.getItem("staff-theme");
+  if (storedTheme === "light" || storedTheme === "dark") {
+    return storedTheme;
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function trackOutboundClick(label: string, url: string) {
+  const analyticsData = {
+    event: "cta_click",
+    label,
+    destination: url,
+    location: "marketing-site",
+  };
+
+  const analyticsWindow = window as Window & {
+    gtag?: (eventName: string, action: string, params: Record<string, string>) => void;
+    dataLayer?: Array<Record<string, string>>;
+  };
+
+  if (typeof analyticsWindow.gtag === "function") {
+    analyticsWindow.gtag("event", "select_content", analyticsData);
+  }
+
+  if (Array.isArray(analyticsWindow.dataLayer)) {
+    analyticsWindow.dataLayer.push(analyticsData);
+  }
+}
 
 function App() {
   return (
@@ -109,12 +156,11 @@ function App() {
 
 function MarketingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
-    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
-  );
+  const [theme, setTheme] = useState<"light" | "dark">(getInitialTheme);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
+    window.localStorage.setItem("staff-theme", theme);
   }, [theme]);
 
   const nav = useMemo(
@@ -124,6 +170,7 @@ function MarketingPage() {
       { label: "How It Works", href: "#how-it-works" },
       { label: "Features", href: "#features" },
       { label: "Testimonials", href: "#testimonials" },
+      { label: "Blog", href: BLOG_URL },
       { label: "Resources", href: "#resources" },
       { label: "Donate", href: "#donate" },
       { label: "Download", href: "#download" },
@@ -164,6 +211,7 @@ function MarketingPage() {
             </button>
             <a
               href={APP_URL}
+              onClick={() => trackOutboundClick("nav_open_app", APP_URL)}
               className="hidden rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-glass md:block"
             >
               Open App
@@ -184,7 +232,11 @@ function MarketingPage() {
                     {item.label}
                   </a>
                 ))}
-                <a href={APP_URL} className="mt-2 rounded-xl bg-primary px-4 py-2 text-center text-sm text-white">
+                <a
+                  href={APP_URL}
+                  onClick={() => trackOutboundClick("menu_open_app", APP_URL)}
+                  className="mt-2 rounded-xl bg-primary px-4 py-2 text-center text-sm text-white"
+                >
                   Open App
                 </a>
               </div>
@@ -210,6 +262,7 @@ function MarketingPage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   href={APP_URL}
+                  onClick={() => trackOutboundClick("hero_open_journal", APP_URL)}
                   className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-white"
                 >
                   Open My Journal <ArrowRight size={16} />
@@ -353,7 +406,7 @@ function MarketingPage() {
 
         <section id="testimonials" className="container py-12 md:py-14">
           <h2 className="font-display text-3xl">Stories from the Community</h2>
-          <p className="mt-3 text-sm text-foreground/70">Representative testimonials for launch-page presentation.</p>
+          <p className="mt-3 text-sm text-foreground/70">Stories shared by early users building a daily gratitude habit.</p>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {testimonials.map((item) => (
               <article key={item.name} className="glass rounded-2xl p-5">
@@ -373,12 +426,24 @@ function MarketingPage() {
                 <p className="text-xs uppercase tracking-wider text-foreground/60">{item.category}</p>
                 <h3 className="mt-3 text-lg font-medium">{item.title}</h3>
                 <p className="mt-2 text-sm text-foreground/75">{item.summary}</p>
-                <button className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary">
-                  Read resource <ArrowRight size={14} />
-                </button>
+                <p className="mt-3 text-xs text-foreground/60">{item.readTime}</p>
+                <a
+                  href={BLOG_URL}
+                  onClick={() => trackOutboundClick(`resource_open_blog_${item.slug}`, BLOG_URL)}
+                  className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary"
+                >
+                  Read on Blog <ArrowRight size={14} />
+                </a>
               </article>
             ))}
           </div>
+          <a
+            href={BLOG_URL}
+            onClick={() => trackOutboundClick("resources_browse_blog", BLOG_URL)}
+            className="mt-6 inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-medium"
+          >
+            Browse All Blog Posts <ArrowRight size={15} />
+          </a>
         </section>
 
         <section id="donate" className="container py-12 md:py-14">
@@ -389,7 +454,10 @@ function MarketingPage() {
               helps us keep improving the app, supporting families, and expanding gratitude resources for more people.
             </p>
             <a
-              href={APP_URL}
+              href={DONATE_URL}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackOutboundClick("donate_support_mission", DONATE_URL)}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-white"
             >
               Donate to Support <ArrowRight size={16} />
@@ -409,6 +477,7 @@ function MarketingPage() {
                 href={PLAY_STORE_URL}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackOutboundClick("download_google_play", PLAY_STORE_URL)}
                 className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-medium text-white"
               >
                 Get it on Google Play <ArrowRight size={15} />
@@ -417,6 +486,7 @@ function MarketingPage() {
                 href={APP_STORE_URL}
                 target="_blank"
                 rel="noreferrer"
+                onClick={() => trackOutboundClick("download_app_store", APP_STORE_URL)}
                 className="inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-medium"
               >
                 Download on the App Store <ArrowRight size={15} />
@@ -441,6 +511,7 @@ function MarketingPage() {
               </div>
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
+                onClick={() => trackOutboundClick("support_email", `mailto:${SUPPORT_EMAIL}`)}
                 className="inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-medium text-white"
               >
                 Email Support
@@ -467,6 +538,7 @@ function MarketingPage() {
               App Store
             </a>
             <a href={`mailto:${SUPPORT_EMAIL}`}>Support</a>
+            <a href={BLOG_URL}>Blog</a>
             <a href={`${APP_URL}/privacy`} target="_blank" rel="noreferrer">
               Privacy
             </a>
@@ -481,6 +553,7 @@ function MarketingPage() {
       <a
         href={APP_URL}
         aria-label="Open My Journal"
+        onClick={() => trackOutboundClick("floating_open_journal", APP_URL)}
         className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-glass transition hover:translate-y-[-1px] md:bottom-6 md:right-6"
       >
         <BookHeart size={16} />
@@ -492,6 +565,25 @@ function MarketingPage() {
 
 function AppBridgePage() {
   const [showFrame, setShowFrame] = useState(true);
+  const [frameLoaded, setFrameLoaded] = useState(false);
+  const [frameUnavailable, setFrameUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (!showFrame) {
+      return;
+    }
+
+    setFrameLoaded(false);
+    setFrameUnavailable(false);
+
+    const frameTimeout = window.setTimeout(() => {
+      setFrameUnavailable(true);
+    }, 3500);
+
+    return () => {
+      window.clearTimeout(frameTimeout);
+    };
+  }, [showFrame]);
 
   return (
     <main className="min-h-screen bg-background p-4 md:p-8">
@@ -521,17 +613,33 @@ function AppBridgePage() {
             </button>
           </div>
           {showFrame ? (
-            <iframe
-              title="The Staff Journal app"
-              src={APP_URL}
-              className="mt-5 h-[75vh] w-full rounded-2xl border"
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
+            <>
+              {!frameLoaded && !frameUnavailable ? (
+                <div className="mt-5 flex h-[30vh] items-center justify-center rounded-2xl border border-dashed text-sm text-foreground/65">
+                  Loading your journal experience...
+                </div>
+              ) : null}
+
+              <iframe
+                title="The Staff Journal app"
+                src={APP_URL}
+                onLoad={() => {
+                  setFrameLoaded(true);
+                  setFrameUnavailable(false);
+                }}
+                className={`mt-5 h-[75vh] w-full rounded-2xl border ${!frameLoaded ? "hidden" : "block"}`}
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+
+              {frameUnavailable ? (
+                <div className="mt-5 rounded-2xl border border-dashed p-5 text-sm text-foreground/75">
+                  Embedding appears to be blocked in this browser. Use Open in New Tab for the full app experience.
+                </div>
+              ) : null}
+            </>
           ) : null}
-          <p className="mt-4 text-xs text-foreground/65">
-            If your browser blocks embedding, use the Open in New Tab button above.
-          </p>
+          <p className="mt-4 text-xs text-foreground/65">If embedding is blocked, use the Open in New Tab button above.</p>
         </section>
       </div>
     </main>
