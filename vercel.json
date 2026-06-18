@@ -58,6 +58,28 @@
       "destination": "https://online.thestaffjournal.app/blog/:path*"
     },
     {
+      "source": "/assets/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "referer",
+          "value": ".*/blog.*"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/assets/:path*"
+    },
+    {
+      "source": "/manifest.json",
+      "has": [
+        {
+          "type": "header",
+          "key": "referer",
+          "value": ".*/blog.*"
+        }
+      ],
+      "destination": "https://online.thestaffjournal.app/manifest.json"
+    },
+    {
       "source": "/rss.xml",
       "destination": "https://online.thestaffjournal.app/rss.xml"
     },
