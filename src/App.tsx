@@ -224,26 +224,22 @@ function AppRoutesInner() {
         </ProtectedRoute>
       } />
       <Route path="/blog" element={
-        <ProtectedRoute>
-          <GratitudeProvider>
-            <AppLayout>
-              <Suspense fallback={<PageLoadingFallback />}>
-                <BlogPage />
-              </Suspense>
-            </AppLayout>
-          </GratitudeProvider>
-        </ProtectedRoute>
+        <GratitudeProvider>
+          <AppLayout>
+            <Suspense fallback={<PageLoadingFallback />}>
+              <BlogPage />
+            </Suspense>
+          </AppLayout>
+        </GratitudeProvider>
       } />
       <Route path="/blog/:slug" element={
-        <ProtectedRoute>
-          <GratitudeProvider>
-            <AppLayout>
-              <Suspense fallback={<PageLoadingFallback />}>
-                <BlogPostPage />
-              </Suspense>
-            </AppLayout>
-          </GratitudeProvider>
-        </ProtectedRoute>
+        <GratitudeProvider>
+          <AppLayout>
+            <Suspense fallback={<PageLoadingFallback />}>
+              <BlogPostPage />
+            </Suspense>
+          </AppLayout>
+        </GratitudeProvider>
       } />
       <Route path="/challenges" element={
         <ProtectedRoute>
