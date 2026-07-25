@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Smartphone, RefreshCcw, Download, XCircle, CheckCircle2, Eye, Globe, Users, BarChart3 } from 'lucide-react';
+import { Smartphone, RefreshCcw, Download, XCircle, CheckCircle2, Eye, Globe, Users, BarChart3, Rows3, LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, parseISO, subDays } from 'date-fns';
 import { BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Line } from 'recharts';
 
@@ -29,6 +29,7 @@ interface MobileInstallEventRow {
 }
 
 type RangeDays = 7 | 30 | 90;
+type ViewMode = 'compact' | 'expanded' | 'data';
 
 interface DailyFunnelPoint {
   day: string;
@@ -148,6 +149,8 @@ export function AdminMobileInstallEvents() {
   const [osFilter, setOsFilter] = useState<'all' | 'ios' | 'android'>('all');
   const [contextFilter, setContextFilter] = useState<'all' | 'forced_ios' | 'optional_android' | 'other'>('all');
   const [eventFilter, setEventFilter] = useState<'all' | InstallEventType>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('expanded');
+  const [eventsPage, setEventsPage] = useState(1);
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
@@ -189,6 +192,29 @@ export function AdminMobileInstallEvents() {
       return true;
     });
   }, [contextFilter, eventFilter, osFilter, rows]);
+
+  const eventsPageSize = useMemo(() => {
+    if (viewMode === 'compact') return 10;
+    if (viewMode === 'data') return 25;
+    return 15;
+  }, [viewMode]);
+
+  const eventsTotalPages = Math.max(1, Math.ceil(filteredRows.length / eventsPageSize));
+
+  const pagedRecentEvents = useMemo(() => {
+    const start = (eventsPage - 1) * eventsPageSize;
+    return filteredRows.slice(start, start + eventsPageSize);
+  }, [eventsPage, eventsPageSize, filteredRows]);
+
+  useEffect(() => {
+    setEventsPage(1);
+  }, [rangeDays, osFilter, contextFilter, eventFilter, viewMode]);
+
+  useEffect(() => {
+    if (eventsPage > eventsTotalPages) {
+      setEventsPage(eventsTotalPages);
+    }
+  }, [eventsPage, eventsTotalPages]);
 
   const downloadCsv = useCallback(() => {
     const headers = ['created_at', 'device_os', 'install_context', 'event_type', 'session_id', 'user_id', 'source', 'browser'];
@@ -335,7 +361,18 @@ export function AdminMobileInstallEvents() {
               <Smartphone className="w-5 h-5 text-accent" />
               Mobilitics (Last {rangeDays} Days)
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 justify-end">
+              <div className="flex items-center gap-1 rounded-md border border-border/60 p-1">
+                <Button type="button" size="icon" variant={viewMode === 'compact' ? 'secondary' : 'outline'} onClick={() => setViewMode('compact')}>
+                  <Rows3 className="w-4 h-4" />
+                </Button>
+                <Button type="button" size="icon" variant={viewMode === 'expanded' ? 'secondary' : 'outline'} onClick={() => setViewMode('expanded')}>
+                  <LayoutGrid className="w-4 h-4" />
+                </Button>
+                <Button type="button" size="sm" variant={viewMode === 'data' ? 'secondary' : 'outline'} onClick={() => setViewMode('data')}>
+                  Data
+                </Button>
+              </div>
               <div className="flex items-center gap-1 rounded-md border border-border/60 p-1">
                 <Button type="button" size="sm" variant={rangeDays === 7 ? 'secondary' : 'ghost'} onClick={() => setRangeDays(7)}>
                   7d
@@ -513,80 +550,84 @@ export function AdminMobileInstallEvents() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Context Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {contextBreakdown.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">No context data yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {contextBreakdown.map((item) => (
-                <Badge key={item.context} variant="secondary" className="text-xs">
-                  {item.context}: {item.count}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Event Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {breakdown.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">No install events tracked yet.</p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {breakdown.map((item) => (
-                <Badge key={item.eventType} variant="secondary" className="text-xs">
-                  {eventLabel(item.eventType)}: {item.count}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg flex items-center gap-2">
-            <Globe className="w-5 h-5 text-accent" />
-            Source Attribution
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {sourceBreakdown.length === 0 && browserBreakdown.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">No source metadata yet.</p>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Action Source</p>
+      {viewMode !== 'compact' && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Context Breakdown</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {contextBreakdown.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8">No context data yet.</p>
+              ) : (
                 <div className="flex flex-wrap gap-2">
-                  {sourceBreakdown.map((item) => (
-                    <Badge key={item.source} variant="outline" className="text-xs">
-                      {item.source}: {item.count}
+                  {contextBreakdown.map((item) => (
+                    <Badge key={item.context} variant="secondary" className="text-xs">
+                      {item.context}: {item.count}
                     </Badge>
                   ))}
                 </div>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Browser</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Event Breakdown</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {breakdown.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8">No install events tracked yet.</p>
+              ) : (
                 <div className="flex flex-wrap gap-2">
-                  {browserBreakdown.map((item) => (
-                    <Badge key={item.browser} variant="outline" className="text-xs">
-                      {item.browser}: {item.count}
+                  {breakdown.map((item) => (
+                    <Badge key={item.eventType} variant="secondary" className="text-xs">
+                      {eventLabel(item.eventType)}: {item.count}
                     </Badge>
                   ))}
                 </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="md:col-span-2">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Globe className="w-5 h-5 text-accent" />
+                Source Attribution
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {sourceBreakdown.length === 0 && browserBreakdown.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8">No source metadata yet.</p>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Action Source</p>
+                    <div className="flex flex-wrap gap-2">
+                      {sourceBreakdown.map((item) => (
+                        <Badge key={item.source} variant="outline" className="text-xs">
+                          {item.source}: {item.count}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground mb-2">Browser</p>
+                    <div className="flex flex-wrap gap-2">
+                      {browserBreakdown.map((item) => (
+                        <Badge key={item.browser} variant="outline" className="text-xs">
+                          {item.browser}: {item.count}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       <Card>
         <CardHeader>
@@ -607,7 +648,7 @@ export function AdminMobileInstallEvents() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredRows.slice(0, 50).map((row) => (
+              {pagedRecentEvents.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell className="text-xs text-muted-foreground">{format(parseISO(row.created_at), 'MMM d, HH:mm')}</TableCell>
                   <TableCell>{row.device_os}</TableCell>
@@ -621,6 +662,27 @@ export function AdminMobileInstallEvents() {
               ))}
             </TableBody>
           </Table>
+          <div className="flex items-center justify-between pt-3">
+            <p className="text-xs text-muted-foreground">
+              Showing {(eventsPage - 1) * eventsPageSize + (pagedRecentEvents.length > 0 ? 1 : 0)}-
+              {(eventsPage - 1) * eventsPageSize + pagedRecentEvents.length} of {filteredRows.length}
+            </p>
+            <div className="flex items-center gap-1">
+              <Button type="button" size="sm" variant="outline" disabled={eventsPage <= 1} onClick={() => setEventsPage((p) => Math.max(1, p - 1))}>
+                <ChevronLeft className="w-4 h-4" /> Prev
+              </Button>
+              <p className="text-xs text-muted-foreground px-2">Page {eventsPage} of {eventsTotalPages}</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={eventsPage >= eventsTotalPages}
+                onClick={() => setEventsPage((p) => Math.min(eventsTotalPages, p + 1))}
+              >
+                Next <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
