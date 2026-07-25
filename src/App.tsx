@@ -97,15 +97,19 @@ function detectBrowserName() {
 function getOrCreateInstallGateSessionId() {
   if (typeof window === "undefined") return "unknown";
 
-  const existing = localStorage.getItem(MOBILE_INSTALL_GATE_SESSION_KEY);
-  if (existing) return existing;
+  try {
+    const existing = localStorage.getItem(MOBILE_INSTALL_GATE_SESSION_KEY);
+    if (existing) return existing;
 
-  const created =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `install-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-  localStorage.setItem(MOBILE_INSTALL_GATE_SESSION_KEY, created);
-  return created;
+    const created =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `install-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    localStorage.setItem(MOBILE_INSTALL_GATE_SESSION_KEY, created);
+    return created;
+  } catch {
+    return `install-ephemeral-${Date.now()}`;
+  }
 }
 
 function MobileInstallGate() {
@@ -114,7 +118,11 @@ function MobileInstallGate() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [androidPromptDismissed, setAndroidPromptDismissed] = useState(() => {
     if (typeof window === "undefined") return false;
-    return localStorage.getItem(ANDROID_INSTALL_DISMISS_KEY) === "true";
+    try {
+      return localStorage.getItem(ANDROID_INSTALL_DISMISS_KEY) === "true";
+    } catch {
+      return false;
+    }
   });
   const [installed, setInstalled] = useState(() => isStandaloneMode());
   const [sessionId] = useState(() => getOrCreateInstallGateSessionId());
@@ -172,7 +180,11 @@ function MobileInstallGate() {
     const onAppInstalled = () => {
       setInstalled(true);
       setDeferredPrompt(null);
-      localStorage.removeItem(ANDROID_INSTALL_DISMISS_KEY);
+      try {
+        localStorage.removeItem(ANDROID_INSTALL_DISMISS_KEY);
+      } catch {
+        // Ignore storage failures on restricted browsers.
+      }
       void trackInstallEvent("install_prompt_accepted", { source: "appinstalled" });
     };
 
@@ -260,7 +272,11 @@ function MobileInstallGate() {
               size="icon"
               className="h-8 w-8"
               onClick={() => {
-                localStorage.setItem(ANDROID_INSTALL_DISMISS_KEY, "true");
+                try {
+                  localStorage.setItem(ANDROID_INSTALL_DISMISS_KEY, "true");
+                } catch {
+                  // Ignore storage failures on restricted browsers.
+                }
                 setAndroidPromptDismissed(true);
                 void trackInstallEvent("install_prompt_closed", { source: "android_close_button" });
               }}

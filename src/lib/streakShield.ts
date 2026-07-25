@@ -34,30 +34,50 @@ function storageKeyForUser(userId: string | null | undefined): string {
 }
 
 export function getStoredStreakShieldUsage(userId?: string | null): StreakShieldUsageRecord | null {
+  if (typeof window === 'undefined') return null;
   const key = storageKeyForUser(userId);
-  return parseShieldRecord(localStorage.getItem(key));
+  try {
+    return parseShieldRecord(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
 }
 
 export function setStoredStreakShieldUsage(usage: StreakShieldUsageRecord, userId?: string | null): void {
+  if (typeof window === 'undefined') return;
   const key = storageKeyForUser(userId);
-  localStorage.setItem(key, JSON.stringify(usage));
+  try {
+    localStorage.setItem(key, JSON.stringify(usage));
+  } catch {
+    // Ignore storage write failures (private mode / quota exceeded) to avoid app crash.
+  }
 }
 
 export function clearStoredStreakShieldUsage(userId?: string | null): void {
+  if (typeof window === 'undefined') return;
   const key = storageKeyForUser(userId);
-  localStorage.removeItem(key);
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Ignore storage cleanup failures.
+  }
 }
 
 export function clearAllStoredStreakShieldUsage(): void {
-  localStorage.removeItem(STREAK_SHIELD_LOCAL_KEY);
-  const keysToDelete: string[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith(STREAK_SHIELD_STORAGE_PREFIX)) {
-      keysToDelete.push(key);
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(STREAK_SHIELD_LOCAL_KEY);
+    const keysToDelete: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(STREAK_SHIELD_STORAGE_PREFIX)) {
+        keysToDelete.push(key);
+      }
     }
+    keysToDelete.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // Ignore storage cleanup failures.
   }
-  keysToDelete.forEach((key) => localStorage.removeItem(key));
 }
 
 export function getShieldProtectionDateForUser(userId?: string | null): string | null {
