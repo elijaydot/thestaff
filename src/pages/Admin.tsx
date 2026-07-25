@@ -47,7 +47,7 @@ export default function AdminPage() {
           <TabsList className="grid w-full grid-cols-4 md:grid-cols-8 max-w-5xl">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
-            <TabsTrigger value="installs">Installs</TabsTrigger>
+            <TabsTrigger value="installs">Mobilitics</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="notifications">Push</TabsTrigger>
             <TabsTrigger value="moderation">Moderation</TabsTrigger>

@@ -181,6 +181,15 @@ export function AdminMobileInstallEvents() {
     void fetchEvents();
   }, [fetchEvents]);
 
+  const filteredRows = useMemo(() => {
+    return rows.filter((row) => {
+      if (osFilter !== 'all' && row.device_os !== osFilter) return false;
+      if (contextFilter !== 'all' && (row.install_context || 'other') !== contextFilter) return false;
+      if (eventFilter !== 'all' && row.event_type !== eventFilter) return false;
+      return true;
+    });
+  }, [contextFilter, eventFilter, osFilter, rows]);
+
   const downloadCsv = useCallback(() => {
     const headers = ['created_at', 'device_os', 'install_context', 'event_type', 'session_id', 'user_id', 'source', 'browser'];
 
@@ -220,15 +229,6 @@ export function AdminMobileInstallEvents() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, [filteredRows, rangeDays]);
-
-  const filteredRows = useMemo(() => {
-    return rows.filter((row) => {
-      if (osFilter !== 'all' && row.device_os !== osFilter) return false;
-      if (contextFilter !== 'all' && (row.install_context || 'other') !== contextFilter) return false;
-      if (eventFilter !== 'all' && row.event_type !== eventFilter) return false;
-      return true;
-    });
-  }, [contextFilter, eventFilter, osFilter, rows]);
 
   const uniqueSessions = useMemo(() => new Set(filteredRows.map((row) => row.session_id)).size, [filteredRows]);
   const identifiedUsers = useMemo(
@@ -333,7 +333,7 @@ export function AdminMobileInstallEvents() {
           <div className="flex items-center justify-between gap-3">
             <CardTitle className="text-lg flex items-center gap-2">
               <Smartphone className="w-5 h-5 text-accent" />
-              Mobile Install Events (Last {rangeDays} Days)
+              Mobilitics (Last {rangeDays} Days)
             </CardTitle>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1 rounded-md border border-border/60 p-1">
