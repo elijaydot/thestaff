@@ -1,8 +1,9 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Shield, ShieldCheck, ShieldX, Sparkles, AlertTriangle } from 'lucide-react';
+import { Shield, ShieldCheck, ShieldX, Sparkles, AlertTriangle, Asterisk } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAchievements } from '@/hooks/useAchievements';
+import { useNativeHaptics } from '@/hooks/useNativeHaptics';
 import { useGratitude } from '@/contexts/GratitudeContext';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -12,18 +13,75 @@ interface StreakShieldProps {
   compact?: boolean;
 }
 
+const MYSTERY_HOLD_MS = 1000;
+
 export function StreakShield({ className, compact = false }: StreakShieldProps) {
-  const { isStreakShieldAvailable, activateStreakShield } = useAchievements();
+  const { isStreakShieldAvailable, activateStreakShield, getStreakShieldStatus } = useAchievements();
+  const { impact } = useNativeHaptics();
   const { streak } = useGratitude();
   const [showConfirm, setShowConfirm] = useState(false);
   const [isUsing, setIsUsing] = useState(false);
+  const [isHoldingMystery, setIsHoldingMystery] = useState(false);
+  const [mysteryHoldProgress, setMysteryHoldProgress] = useState(0);
+  const mysteryHoldTimeoutRef = useRef<number | null>(null);
+  const mysteryHoldIntervalRef = useRef<number | null>(null);
+  const halfPulseTriggeredRef = useRef(false);
   
   const shieldAvailable = isStreakShieldAvailable();
+  const shieldStatus = getStreakShieldStatus();
   const today = format(new Date(), 'yyyy-MM-dd');
   const hasEntryToday = streak.lastEntryDate === today;
   
   // Only show if user has a streak worth protecting and hasn't journaled today
   const shouldShowWarning = streak.currentStreak >= 3 && !hasEntryToday;
+  const shouldShowRestorePrompt = shieldAvailable && shieldStatus.canUse && shieldStatus.mode === 'restore_48h';
+
+  const clearMysteryHold = useCallback(() => {
+    if (mysteryHoldTimeoutRef.current !== null) {
+      window.clearTimeout(mysteryHoldTimeoutRef.current);
+      mysteryHoldTimeoutRef.current = null;
+    }
+    if (mysteryHoldIntervalRef.current !== null) {
+      window.clearInterval(mysteryHoldIntervalRef.current);
+      mysteryHoldIntervalRef.current = null;
+    }
+    setIsHoldingMystery(false);
+    setMysteryHoldProgress(0);
+    halfPulseTriggeredRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearMysteryHold();
+    };
+  }, [clearMysteryHold]);
+
+  const startMysteryHold = useCallback(() => {
+    if (!shouldShowRestorePrompt) return;
+    clearMysteryHold();
+    setIsHoldingMystery(true);
+    const startedAt = performance.now();
+    mysteryHoldIntervalRef.current = window.setInterval(() => {
+      const elapsed = performance.now() - startedAt;
+      const progress = Math.min(1, elapsed / MYSTERY_HOLD_MS);
+      setMysteryHoldProgress(progress);
+      if (progress >= 0.5 && !halfPulseTriggeredRef.current) {
+        halfPulseTriggeredRef.current = true;
+        void impact('light');
+      }
+    }, 16);
+    mysteryHoldTimeoutRef.current = window.setTimeout(() => {
+      void impact('medium');
+      setShowConfirm(true);
+      if (mysteryHoldIntervalRef.current !== null) {
+        window.clearInterval(mysteryHoldIntervalRef.current);
+        mysteryHoldIntervalRef.current = null;
+      }
+      setIsHoldingMystery(false);
+      setMysteryHoldProgress(0);
+      mysteryHoldTimeoutRef.current = null;
+    }, MYSTERY_HOLD_MS);
+  }, [clearMysteryHold, impact, shouldShowRestorePrompt]);
 
   const handleUseShield = useCallback(async () => {
     setIsUsing(true);
@@ -34,7 +92,7 @@ export function StreakShield({ className, compact = false }: StreakShieldProps) 
     if (success) {
       // Celebration animation handled by toast
     }
-  }, [useStreakShield]);
+  }, [activateStreakShield]);
 
   if (compact) {
     return (
@@ -105,13 +163,47 @@ export function StreakShield({ className, compact = false }: StreakShieldProps) 
             </div>
           </div>
           
-          <div className={cn(
-            "px-3 py-1 rounded-full text-sm font-medium",
-            shieldAvailable 
-              ? "bg-blue-500/20 text-blue-500" 
-              : "bg-muted text-muted-foreground"
-          )}>
-            {shieldAvailable ? "Available" : "Used"}
+          <div className="flex items-center gap-2">
+            {shouldShowRestorePrompt && (
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "pointer-events-none absolute -inset-0.5 rounded-full",
+                    isHoldingMystery ? "opacity-100" : "opacity-0"
+                  )}
+                  style={{
+                    background: `conic-gradient(from 270deg, rgba(56, 189, 248, 0.95) ${mysteryHoldProgress * 360}deg, rgba(148, 163, 184, 0.2) 0deg)`,
+                    WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0)',
+                    mask: 'radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0)',
+                    transition: 'opacity 120ms ease',
+                  }}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onPointerDown={startMysteryHold}
+                  onPointerUp={clearMysteryHold}
+                  onPointerLeave={clearMysteryHold}
+                  onPointerCancel={clearMysteryHold}
+                  className={cn(
+                    "h-7 w-7 rounded-full text-muted-foreground/30 hover:text-muted-foreground/70",
+                    isHoldingMystery && "text-muted-foreground/80"
+                  )}
+                  aria-label="Special streak action"
+                >
+                  <Asterisk className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            )}
+            <div className={cn(
+              "px-3 py-1 rounded-full text-sm font-medium",
+              shieldAvailable 
+                ? "bg-blue-500/20 text-blue-500" 
+                : "bg-muted text-muted-foreground"
+            )}>
+              {shieldAvailable ? "Available" : "Used"}
+            </div>
           </div>
         </div>
       </div>
@@ -187,6 +279,7 @@ export function StreakShield({ className, compact = false }: StreakShieldProps) 
       <div className="text-xs text-muted-foreground space-y-1">
         <p>• Use the shield to protect your streak when you miss a day</p>
         <p>• One shield available per week (resets Sunday)</p>
+        <p>• Missed yesterday? You can recover that day within a 48-hour grace window</p>
         <p>• Only works if you have a streak of 3+ days</p>
       </div>
     </div>

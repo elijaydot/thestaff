@@ -2,9 +2,11 @@ import React, { createContext, useContext, useCallback, useMemo, ReactNode } fro
 import { GratitudeEntry, UserSettings, StreakData, GratitudeCategory } from '@/types/gratitude';
 import { parseISO, differenceInCalendarDays, startOfDay, format } from 'date-fns';
 import { useCloudSync } from '@/hooks/useCloudSync';
+import { useAuth } from '@/contexts/AuthContext';
 import { PRESET_CATEGORIES } from '@/lib/categories';
 import { DEFAULT_BIBLE_VERSION } from '@/lib/bibleVersions';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '@/lib/reminderPreferences';
+import { clearAllStoredStreakShieldUsage, getShieldProtectionDateForUser } from '@/lib/streakShield';
 
 // Default settings
 const DEFAULT_SETTINGS: UserSettings = {
@@ -48,16 +50,25 @@ interface GratitudeContextType {
 const GratitudeContext = createContext<GratitudeContextType | undefined>(undefined);
 
 // Calculate streak from entries
-function calculateStreak(entries: GratitudeEntry[]): StreakData {
+function calculateStreak(entries: GratitudeEntry[], shieldProtectedDate: string | null = null): StreakData {
   if (entries.length === 0) {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const yesterday = format(new Date(Date.now() - 86400000), 'yyyy-MM-dd');
+    if (shieldProtectedDate && (shieldProtectedDate === today || shieldProtectedDate === yesterday)) {
+      return { currentStreak: 1, longestStreak: 1, lastEntryDate: shieldProtectedDate };
+    }
     return { currentStreak: 0, longestStreak: 0, lastEntryDate: null };
   }
 
   // Sort entries by date (newest first)
   const sortedEntries = [...entries].sort((a, b) => b.timestamp - a.timestamp);
   
-  // Get unique dates with entries
-  const uniqueDates = [...new Set(sortedEntries.map(e => e.date))].sort().reverse();
+  // Get unique dates with entries and include any currently protected streak day.
+  const uniqueDateSet = new Set(sortedEntries.map(e => e.date));
+  if (shieldProtectedDate) {
+    uniqueDateSet.add(shieldProtectedDate);
+  }
+  const uniqueDates = [...uniqueDateSet].sort().reverse();
   
   if (uniqueDates.length === 0) {
     return { currentStreak: 0, longestStreak: 0, lastEntryDate: null };
@@ -113,9 +124,14 @@ function calculateStreak(entries: GratitudeEntry[]): StreakData {
 
 export function GratitudeProvider({ children }: { children: ReactNode }) {
   const cloudSync = useCloudSync();
+  const { user } = useAuth();
+  const shieldProtectedDate = useMemo(() => getShieldProtectionDateForUser(user?.id || null), [user?.id]);
   
   // Calculate streak
-  const streak = useMemo(() => calculateStreak(cloudSync.entries), [cloudSync.entries]);
+  const streak = useMemo(
+    () => calculateStreak(cloudSync.entries, shieldProtectedDate),
+    [cloudSync.entries, shieldProtectedDate]
+  );
 
   // Get entries by date range
   const getEntriesByDateRange = useCallback((startDate: Date, endDate: Date) => {
@@ -209,6 +225,7 @@ export function GratitudeProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('gratitude_entries');
     localStorage.removeItem('user_settings');
     localStorage.removeItem('current_streak');
+    clearAllStoredStreakShieldUsage();
   }, []);
 
   const value: GratitudeContextType = {

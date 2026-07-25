@@ -465,6 +465,42 @@ export type Database = {
         }
         Relationships: []
       }
+      mobile_install_events: {
+        Row: {
+          created_at: string
+          detail: Json | null
+          device_os: string
+          event_type: string
+          id: string
+          install_context: string | null
+          platform: string
+          session_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json | null
+          device_os: string
+          event_type: string
+          id?: string
+          install_context?: string | null
+          platform?: string
+          session_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: Json | null
+          device_os?: string
+          event_type?: string
+          id?: string
+          install_context?: string | null
+          platform?: string
+          session_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

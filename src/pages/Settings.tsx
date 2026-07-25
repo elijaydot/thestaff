@@ -52,6 +52,7 @@ import { saveBlobFile } from "@/lib/fileSave";
 import { BibleVersion } from "@/types/gratitude";
 import { BIBLE_TRANSLATIONS, normalizePreferredBibleVersion } from "@/lib/bibleVersions";
 import { CelebrationType } from "@/components/GoalCelebration";
+import { clearAllStoredStreakShieldUsage } from "@/lib/streakShield";
 
 type SettingsSection = 'main' | 'profile' | 'notifications' | 'appearance' | 'categories' | 'scripture' | 'gamification' | 'data' | 'about';
 
@@ -235,6 +236,7 @@ export default function SettingsPage() {
     localStorage.removeItem('gratitude_entries');
     localStorage.removeItem('user_settings');
     localStorage.removeItem('current_streak');
+    clearAllStoredStreakShieldUsage();
     setShowDeleteConfirm(false);
     toast({
       title: "Local data cleared",
@@ -876,8 +878,8 @@ export default function SettingsPage() {
           <p>Email support@thestaffjournal.app with your account email and device details.</p>
         </div>
 
-        <p className="text-xs text-center text-muted-foreground">
-          Made by Zoe Technologies for grateful hearts.
+        <p className="text-xs text-center text-muted-foreground font-medium tracking-wide">
+          All rights reserved. LIDEON Technologies for Grateful hearts.
         </p>
       </div>
     </div>

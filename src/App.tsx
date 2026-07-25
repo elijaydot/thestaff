@@ -9,7 +9,7 @@ import { GratitudeProvider } from "@/contexts/GratitudeContext";
 import { SmartFeaturesProvider } from "@/contexts/SmartFeaturesContext";
 import { SmartFeaturesConsent } from "@/components/SmartFeaturesConsent";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { Suspense, lazy, useEffect, useState, useCallback } from "react";
+import { Suspense, lazy, useEffect, useState, useCallback, useRef } from "react";
 import { useNativeApp } from "@/hooks/useNativeApp";
 import { useNativePushNotifications } from "@/hooks/useNativePushNotifications";
 import { platform } from "@/lib/platform";
@@ -17,6 +17,9 @@ import { SplashScreen } from "@/components/SplashScreen";
 import AuthPage from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import JoinInvitePage from "./pages/JoinInvite";
+import { Download, Share2, Smartphone, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 // Lazy load privacy and terms pages
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -46,6 +49,271 @@ const NotificationsPage = lazy(() => import("./pages/Notifications"));
 
 const queryClient = new QueryClient();
 const youVersionAppKey = import.meta.env.VITE_YV_APP_KEY;
+const MOBILE_INSTALL_GATE_ENABLED =
+  import.meta.env.PROD || import.meta.env.VITE_ENABLE_MOBILE_INSTALL_GATE === "true";
+
+const ANDROID_INSTALL_DISMISS_KEY = "android_install_prompt_dismissed";
+const MOBILE_INSTALL_GATE_SESSION_KEY = "mobile_install_gate_session_id";
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+};
+
+function isStandaloneMode() {
+  if (typeof window === "undefined") return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
+}
+
+function detectMobileBrowser() {
+  if (typeof navigator === "undefined") {
+    return { isMobile: false, isIOS: false, isAndroid: false };
+  }
+
+  const ua = navigator.userAgent || "";
+  // iPadOS desktop mode reports "MacIntel"; touch points disambiguate it from macOS.
+  const isIPadDesktopMode =
+    navigator.platform === "MacIntel" && typeof navigator.maxTouchPoints === "number" && navigator.maxTouchPoints > 1;
+  const isIOS = /iPad|iPhone|iPod/i.test(ua) || isIPadDesktopMode;
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isIOS || isAndroid;
+  return { isMobile, isIOS, isAndroid };
+}
+
+function detectBrowserName() {
+  if (typeof navigator === 'undefined') return 'unknown';
+
+  const ua = navigator.userAgent || '';
+  if (/Edg\//i.test(ua)) return 'edge';
+  if (/CriOS\//i.test(ua)) return 'chrome_ios';
+  if (/Chrome\//i.test(ua)) return 'chrome';
+  if (/Firefox\//i.test(ua)) return 'firefox';
+  if (/SamsungBrowser\//i.test(ua)) return 'samsung_internet';
+  if (/Safari\//i.test(ua) && !/Chrome|CriOS|Edg/i.test(ua)) return 'safari';
+  return 'other';
+}
+
+function getOrCreateInstallGateSessionId() {
+  if (typeof window === "undefined") return "unknown";
+
+  const existing = localStorage.getItem(MOBILE_INSTALL_GATE_SESSION_KEY);
+  if (existing) return existing;
+
+  const created =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `install-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  localStorage.setItem(MOBILE_INSTALL_GATE_SESSION_KEY, created);
+  return created;
+}
+
+function MobileInstallGate() {
+  const { user } = useAuth();
+
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [androidPromptDismissed, setAndroidPromptDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return localStorage.getItem(ANDROID_INSTALL_DISMISS_KEY) === "true";
+  });
+  const [installed, setInstalled] = useState(() => isStandaloneMode());
+  const [sessionId] = useState(() => getOrCreateInstallGateSessionId());
+
+  const installedRef = useRef(installed);
+  const shownTrackedRef = useRef<{ ios: boolean; android: boolean }>({ ios: false, android: false });
+
+  const { isMobile, isIOS, isAndroid } = detectMobileBrowser();
+  const browserName = detectBrowserName();
+  const shouldConsiderGate = platform.isWeb && isMobile && !installed;
+  const shouldForceIOSInstall = shouldConsiderGate && isIOS;
+  const shouldShowAndroidPrompt = shouldConsiderGate && isAndroid && !androidPromptDismissed;
+
+  const trackInstallEvent = useCallback(
+    async (
+      eventType:
+        | "install_gate_shown"
+        | "install_prompt_opened"
+        | "install_prompt_accepted"
+        | "install_prompt_dismissed"
+        | "install_prompt_closed"
+        | "install_standalone_detected",
+      detail?: Record<string, unknown>
+    ) => {
+      try {
+        await supabase.from("mobile_install_events").insert({
+          event_type: eventType,
+          platform: "web",
+          device_os: isIOS ? "ios" : isAndroid ? "android" : "other",
+          session_id: sessionId,
+          user_id: user?.id || null,
+          install_context: shouldForceIOSInstall ? "forced_ios" : shouldShowAndroidPrompt ? "optional_android" : "other",
+          detail: {
+            browser: browserName,
+            ...(detail || {}),
+          },
+        });
+      } catch (error) {
+        console.error("Failed to track mobile install event", error);
+      }
+    },
+    [browserName, isAndroid, isIOS, sessionId, shouldForceIOSInstall, shouldShowAndroidPrompt, user?.id]
+  );
+
+  useEffect(() => {
+    installedRef.current = installed;
+  }, [installed]);
+
+  useEffect(() => {
+    const onBeforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setDeferredPrompt(event as BeforeInstallPromptEvent);
+    };
+
+    const onAppInstalled = () => {
+      setInstalled(true);
+      setDeferredPrompt(null);
+      localStorage.removeItem(ANDROID_INSTALL_DISMISS_KEY);
+      void trackInstallEvent("install_prompt_accepted", { source: "appinstalled" });
+    };
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+    window.addEventListener("appinstalled", onAppInstalled);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, [trackInstallEvent]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (isStandaloneMode()) {
+        if (!installedRef.current) {
+          void trackInstallEvent("install_standalone_detected", { source: "visibility_or_focus" });
+        }
+        setInstalled(true);
+      }
+    };
+
+    window.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onVisibility);
+    return () => {
+      window.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onVisibility);
+    };
+  }, [trackInstallEvent]);
+
+  useEffect(() => {
+    if (shouldForceIOSInstall && !shownTrackedRef.current.ios) {
+      shownTrackedRef.current.ios = true;
+      void trackInstallEvent("install_gate_shown", { deferredPromptAvailable: Boolean(deferredPrompt) });
+    }
+  }, [deferredPrompt, shouldForceIOSInstall, trackInstallEvent]);
+
+  useEffect(() => {
+    if (shouldShowAndroidPrompt && !shownTrackedRef.current.android) {
+      shownTrackedRef.current.android = true;
+      void trackInstallEvent("install_gate_shown", { deferredPromptAvailable: Boolean(deferredPrompt) });
+    }
+  }, [deferredPrompt, shouldShowAndroidPrompt, trackInstallEvent]);
+
+  const runInstallPrompt = useCallback(async () => {
+    if (!deferredPrompt) return;
+
+    void trackInstallEvent("install_prompt_opened");
+    await deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      setInstalled(true);
+      void trackInstallEvent("install_prompt_accepted", { source: "beforeinstallprompt" });
+    } else {
+      void trackInstallEvent("install_prompt_dismissed", { source: "beforeinstallprompt" });
+    }
+    setDeferredPrompt(null);
+  }, [deferredPrompt, trackInstallEvent]);
+
+  if (!MOBILE_INSTALL_GATE_ENABLED || (!shouldForceIOSInstall && !shouldShowAndroidPrompt)) {
+    return null;
+  }
+
+  return (
+    <div className="fixed inset-0 z-[90] bg-background/98 backdrop-blur-sm p-6 flex items-center justify-center">
+      <div className="w-full max-w-md rounded-2xl border border-border/50 bg-card shadow-xl p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-accent/15 flex items-center justify-center">
+              <Smartphone className="w-5 h-5 text-accent" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg font-bold">Install THE STAFF</h2>
+              <p className="text-xs text-muted-foreground">
+                {shouldForceIOSInstall
+                  ? "Home Screen install is required on iPhone before you can continue."
+                  : "Install for the best journaling experience on your phone."}
+              </p>
+            </div>
+          </div>
+
+          {!shouldForceIOSInstall && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => {
+                localStorage.setItem(ANDROID_INSTALL_DISMISS_KEY, "true");
+                setAndroidPromptDismissed(true);
+                void trackInstallEvent("install_prompt_closed", { source: "android_close_button" });
+              }}
+              aria-label="Dismiss install prompt"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
+
+        {shouldForceIOSInstall ? (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">To continue on iPhone:</p>
+            <ol className="list-decimal pl-5 space-y-1.5 text-foreground/90">
+              <li>Tap the Share icon in Safari.</li>
+              <li>Select Add to Home Screen.</li>
+              <li>Open THE STAFF from your Home Screen.</li>
+            </ol>
+            <div className="rounded-lg border border-border/40 bg-muted/20 p-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <Share2 className="w-3.5 h-3.5" />
+              Install must be done in Safari. In-app browsers usually do not support it.
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Install from your browser for faster launch, offline support, and better notifications.
+            </p>
+            <Button className="w-full gap-2" onClick={runInstallPrompt} disabled={!deferredPrompt}>
+              <Download className="w-4 h-4" />
+              {deferredPrompt ? "Install App" : "Install Option Not Available"}
+            </Button>
+            {!deferredPrompt && (
+              <p className="text-xs text-muted-foreground">
+                Try Chrome or Edge on Android, then open the browser menu and choose Install app.
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="pt-1 text-[11px] text-muted-foreground text-center">
+          <a className="underline underline-offset-2" href="/terms?from=install-gate">
+            Terms
+          </a>
+          <span className="mx-2">•</span>
+          <a className="underline underline-offset-2" href="/privacy?from=install-gate">
+            Privacy
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function MaybeYouVersionProvider({ children }: { children: React.ReactNode }) {
   if (!youVersionAppKey) return <>{children}</>;
@@ -325,6 +593,7 @@ const App = () => {
               <Sonner />
               <SmartFeaturesConsent />
               {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
+              <MobileInstallGate />
               <AppRoutes />
             </SmartFeaturesProvider>
           </AuthProvider>

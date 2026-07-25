@@ -277,13 +277,17 @@ function buildReminderPlan(time: string, preferences: ReminderPreferences): Plan
   const baselineMinutes = parseTimeToMinutes(time);
   const categories = preferences.categories;
 
-  const dailyCandidates: Array<{ category: ReminderCategory; offsetMinutes: number }> = [
+  const cappedDailyCandidates: Array<{ category: ReminderCategory; offsetMinutes: number }> = [
     { category: 'daily_entry', offsetMinutes: 0 },
     { category: 'verse_of_day', offsetMinutes: -30 },
-    { category: 'streaks', offsetMinutes: 240 },
   ].filter((item) => categories[item.category]);
 
-  const selectedDaily = dailyCandidates.slice(0, Math.max(1, preferences.dailyCap));
+  const selectedDaily = cappedDailyCandidates.slice(0, Math.max(1, preferences.dailyCap));
+
+  // Streak reminders are explicitly user-controlled and should not disappear due to cap ordering.
+  if (categories.streaks) {
+    selectedDaily.push({ category: 'streaks', offsetMinutes: 240 });
+  }
 
   const reminders: PlannedReminder[] = [];
 

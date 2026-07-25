@@ -1,9 +1,26 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Achievement, AchievementId, UserAchievement, GratitudeEntry } from '@/types/gratitude';
 import { useAuth } from '@/contexts/AuthContext';
+import { useGratitude } from '@/contexts/GratitudeContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { parseISO, getHours, startOfWeek, isWithinInterval, subWeeks } from 'date-fns';
+import {
+  parseISO,
+  getHours,
+  startOfWeek,
+  isWithinInterval,
+  format,
+  subDays,
+  differenceInCalendarDays,
+  startOfDay,
+  addDays,
+  differenceInHours,
+} from 'date-fns';
+import {
+  getStoredStreakShieldUsage,
+  setStoredStreakShieldUsage,
+  StreakShieldUsageRecord,
+} from '@/lib/streakShield';
 
 // Achievement definitions
 export const ACHIEVEMENTS: Achievement[] = [
@@ -200,17 +217,146 @@ interface UseAchievementsReturn {
   checkAndUnlockAchievements: (entries: GratitudeEntry[], streak: number) => Promise<AchievementId[]>;
   getAchievementProgress: (achievementId: AchievementId, entries: GratitudeEntry[], streak: number) => number;
   activateStreakShield: () => Promise<boolean>;
+  useStreakShield: () => Promise<boolean>;
   isStreakShieldAvailable: () => boolean;
+  getStreakShieldStatus: () => {
+    canUse: boolean;
+    mode: 'protect_today' | 'restore_48h' | null;
+    protectedDate: string | null;
+    hoursLeft: number | null;
+    reason: string | null;
+  };
   getTotalPoints: () => number;
   getLevel: () => number;
 }
 
+export interface StreakShieldStatus {
+  canUse: boolean;
+  mode: 'protect_today' | 'restore_48h' | null;
+  protectedDate: string | null;
+  hoursLeft: number | null;
+  reason: string | null;
+}
+
+interface EvaluateStreakShieldStatusInput {
+  entries: GratitudeEntry[];
+  lastEntryDate: string | null;
+  shieldAvailable: boolean;
+  now?: Date;
+}
+
+function getConsecutiveStreakEndingAt(entries: GratitudeEntry[], endDate: string | null): number {
+  if (!endDate) return 0;
+
+  const uniqueDates = new Set(entries.map((entry) => entry.date));
+  if (!uniqueDates.has(endDate)) return 0;
+
+  let streak = 1;
+  let cursor = parseISO(endDate);
+
+  while (true) {
+    const previous = subDays(cursor, 1);
+    const previousDate = format(previous, 'yyyy-MM-dd');
+    if (!uniqueDates.has(previousDate)) {
+      break;
+    }
+    streak += 1;
+    cursor = previous;
+  }
+
+  return streak;
+}
+
+export function evaluateStreakShieldStatus({
+  entries,
+  lastEntryDate,
+  shieldAvailable,
+  now = new Date(),
+}: EvaluateStreakShieldStatusInput): StreakShieldStatus {
+  if (!shieldAvailable) {
+    return {
+      canUse: false,
+      mode: null,
+      protectedDate: null,
+      hoursLeft: null,
+      reason: 'You already used your shield this week.',
+    };
+  }
+
+  const today = format(now, 'yyyy-MM-dd');
+  const yesterday = format(subDays(now, 1), 'yyyy-MM-dd');
+
+  if (!lastEntryDate) {
+    return {
+      canUse: false,
+      mode: null,
+      protectedDate: null,
+      hoursLeft: null,
+      reason: 'No active streak to restore yet.',
+    };
+  }
+
+  if (lastEntryDate === today) {
+    return {
+      canUse: false,
+      mode: null,
+      protectedDate: null,
+      hoursLeft: null,
+      reason: 'Your streak is already safe today.',
+    };
+  }
+
+  const streakBeforeGap = getConsecutiveStreakEndingAt(entries, lastEntryDate);
+  if (streakBeforeGap < 3) {
+    return {
+      canUse: false,
+      mode: null,
+      protectedDate: null,
+      hoursLeft: null,
+      reason: 'Reach a 3-day streak before using the shield.',
+    };
+  }
+
+  const lastEntry = parseISO(lastEntryDate);
+  const daysSinceLastEntry = differenceInCalendarDays(now, lastEntry);
+
+  if (daysSinceLastEntry === 1) {
+    return {
+      canUse: true,
+      mode: 'protect_today',
+      protectedDate: today,
+      hoursLeft: 24,
+      reason: null,
+    };
+  }
+
+  if (daysSinceLastEntry === 2) {
+    const restoreDeadline = addDays(startOfDay(lastEntry), 3);
+    return {
+      canUse: true,
+      mode: 'restore_48h',
+      protectedDate: yesterday,
+      hoursLeft: Math.max(0, differenceInHours(restoreDeadline, now)),
+      reason: null,
+    };
+  }
+
+  return {
+    canUse: false,
+    mode: null,
+    protectedDate: null,
+    hoursLeft: null,
+    reason: 'Restore window has expired.',
+  };
+}
+
 export function useAchievements(): UseAchievementsReturn {
   const { user } = useAuth();
+  const { streak, entries } = useGratitude();
   const { toast } = useToast();
   const [achievements, setAchievements] = useState<UserAchievement[]>([]);
   const [loading, setLoading] = useState(true);
-  const [streakShieldUsedThisWeek, setStreakShieldUsedThisWeek] = useState<string | null>(null);
+  const [streakShieldUsage, setStreakShieldUsage] = useState<StreakShieldUsageRecord | null>(null);
 
   // Load achievements from localStorage (could be enhanced with Supabase later)
   useEffect(() => {
@@ -219,10 +365,12 @@ export function useAchievements(): UseAchievementsReturn {
       if (stored) {
         setAchievements(JSON.parse(stored));
       }
-      const shieldUsed = localStorage.getItem(`streak_shield_${user.id}`);
-      if (shieldUsed) {
-        setStreakShieldUsedThisWeek(shieldUsed);
+      const shieldUsage = getStoredStreakShieldUsage(user.id);
+      if (shieldUsage) {
+        setStreakShieldUsage(shieldUsage);
       }
+    } else {
+      setStreakShieldUsage(getStoredStreakShieldUsage(null));
     }
     setLoading(false);
   }, [user]);
@@ -343,34 +491,57 @@ export function useAchievements(): UseAchievementsReturn {
 
   // Use streak shield
   const activateStreakShield = useCallback(async (): Promise<boolean> => {
-    if (!isStreakShieldAvailable()) {
+    const status = getStreakShieldStatus();
+    if (!status.canUse || !status.protectedDate) {
+      toast({
+        title: 'Streak Shield unavailable',
+        description: status.reason || 'Shield cannot be used right now.',
+        variant: 'destructive',
+      });
       return false;
     }
     
-    const now = new Date().toISOString();
-    setStreakShieldUsedThisWeek(now);
-    if (user) {
-      localStorage.setItem(`streak_shield_${user.id}`, now);
-    }
+    const usage: StreakShieldUsageRecord = {
+      usedAt: new Date().toISOString(),
+      protectedDate: status.protectedDate,
+    };
+
+    setStreakShieldUsage(usage);
+    setStoredStreakShieldUsage(usage, user?.id || null);
     
     toast({
-      title: "🛡️ Streak Shield Activated!",
-      description: "Your streak has been protected for today.",
+      title: status.mode === 'restore_48h' ? '🧩 Streak Restored' : '🛡️ Streak Shield Activated',
+      description:
+        status.mode === 'restore_48h'
+          ? 'Your missed day has been restored inside the 48-hour grace window.'
+          : 'Your streak has been protected for today.',
     });
     
     return true;
-  }, [user, toast]);
+  }, [getStreakShieldStatus, toast, user?.id]);
 
   // Check if streak shield is available
   const isStreakShieldAvailable = useCallback((): boolean => {
-    if (!streakShieldUsedThisWeek) return true;
+    if (!streakShieldUsage?.usedAt) return true;
     
-    const usedDate = parseISO(streakShieldUsedThisWeek);
-    const weekStart = startOfWeek(new Date());
+    const usedDate = parseISO(streakShieldUsage.usedAt);
+    const weekStart = startOfWeek(new Date(), { weekStartsOn: 0 });
     const weekEnd = new Date();
     
     return !isWithinInterval(usedDate, { start: weekStart, end: weekEnd });
-  }, [streakShieldUsedThisWeek]);
+  }, [streakShieldUsage]);
+
+  const getStreakShieldStatus = useCallback(
+    () =>
+      evaluateStreakShieldStatus({
+        entries,
+        lastEntryDate: streak.lastEntryDate,
+        shieldAvailable: isStreakShieldAvailable(),
+      }),
+    [entries, isStreakShieldAvailable, streak.lastEntryDate]
+  );
+
+  const useStreakShield = activateStreakShield;
 
   // Calculate total points (each achievement has different point values based on tier)
   const getTotalPoints = useCallback((): number => {
@@ -411,7 +582,9 @@ export function useAchievements(): UseAchievementsReturn {
     checkAndUnlockAchievements,
     getAchievementProgress,
     activateStreakShield,
+    useStreakShield,
     isStreakShieldAvailable,
+    getStreakShieldStatus,
     getTotalPoints,
     getLevel
   };

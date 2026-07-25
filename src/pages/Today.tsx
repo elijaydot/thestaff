@@ -1,6 +1,6 @@
 import { format } from "date-fns";
-import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink, CalendarDays, UserCircle2, Trophy, Flame } from "lucide-react";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { Send, Sparkles, Share2, Plus, X, Check, Tags, BookOpen, Music, FileText, HandHeart, ExternalLink, CalendarDays, UserCircle2, Trophy, Flame, Asterisk } from "lucide-react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -41,7 +41,7 @@ export default function TodayPage() {
   const isQuickAdd = searchParams.get('quick') === 'true';
   const { addEntry, getTodayEntries, streak, entries, settings } = useGratitude();
   const { user, signOut } = useAuth();
-  const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield } = useAchievements();
+  const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield, getStreakShieldStatus } = useAchievements();
   const { customCategories } = useCustomCategories();
   const { toast } = useToast();
   const { impact, notification: hapticNotification } = useNativeHaptics();
@@ -61,6 +61,8 @@ export default function TodayPage() {
   } | null>(null);
   const [showStreakOverlay, setShowStreakOverlay] = useState(false);
   const [showProfileOverlay, setShowProfileOverlay] = useState(false);
+  const [isHoldingMysteryRestore, setIsHoldingMysteryRestore] = useState(false);
+  const [mysteryRestoreProgress, setMysteryRestoreProgress] = useState(0);
   const [showWorshipPrompt, setShowWorshipPrompt] = useState(false);
   const [worshipType, setWorshipType] = useState<'hymn' | 'prayer' | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState<string | null>(null);
@@ -70,8 +72,18 @@ export default function TodayPage() {
   
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const mysteryRestoreHoldRef = useRef<number | null>(null);
+  const mysteryRestoreIntervalRef = useRef<number | null>(null);
+  const mysteryRestoreHalfPulseRef = useRef(false);
   
   const todayEntries = getTodayEntries();
+  const streakShieldStatus = getStreakShieldStatus?.() || {
+    canUse: false,
+    mode: null as 'protect_today' | 'restore_48h' | null,
+    protectedDate: null,
+    hoursLeft: null,
+    reason: null,
+  };
   const today = format(new Date(), "EEEE, MMMM d, yyyy");
   const activeDates = useMemo(() => {
     const unique = [...new Set(entries.map((entry) => entry.date))];
@@ -117,6 +129,52 @@ export default function TodayPage() {
       }
     };
   }, [content, categories, scripture, photo, audioUrl, isPrayerRequest]);
+
+  const clearMysteryRestoreHold = useCallback(() => {
+    if (mysteryRestoreHoldRef.current !== null) {
+      window.clearTimeout(mysteryRestoreHoldRef.current);
+      mysteryRestoreHoldRef.current = null;
+    }
+    if (mysteryRestoreIntervalRef.current !== null) {
+      window.clearInterval(mysteryRestoreIntervalRef.current);
+      mysteryRestoreIntervalRef.current = null;
+    }
+    setIsHoldingMysteryRestore(false);
+    setMysteryRestoreProgress(0);
+    mysteryRestoreHalfPulseRef.current = false;
+  }, []);
+
+  const startMysteryRestoreHold = useCallback(() => {
+    clearMysteryRestoreHold();
+    setIsHoldingMysteryRestore(true);
+    const startedAt = performance.now();
+    mysteryRestoreIntervalRef.current = window.setInterval(() => {
+      const elapsed = performance.now() - startedAt;
+      const progress = Math.min(1, elapsed / 1000);
+      setMysteryRestoreProgress(progress);
+      if (progress >= 0.5 && !mysteryRestoreHalfPulseRef.current) {
+        mysteryRestoreHalfPulseRef.current = true;
+        void impact('light');
+      }
+    }, 16);
+    mysteryRestoreHoldRef.current = window.setTimeout(() => {
+      void impact('medium');
+      void useStreakShield();
+      if (mysteryRestoreIntervalRef.current !== null) {
+        window.clearInterval(mysteryRestoreIntervalRef.current);
+        mysteryRestoreIntervalRef.current = null;
+      }
+      setIsHoldingMysteryRestore(false);
+      setMysteryRestoreProgress(0);
+      mysteryRestoreHoldRef.current = null;
+    }, 1000);
+  }, [clearMysteryRestoreHold, impact, useStreakShield]);
+
+  useEffect(() => {
+    return () => {
+      clearMysteryRestoreHold();
+    };
+  }, [clearMysteryRestoreHold]);
   
   // Also save immediately when user leaves/closes the page
   useEffect(() => {
@@ -639,13 +697,47 @@ export default function TodayPage() {
             </div>
 
             <div className="rounded-lg border border-border/50 bg-muted/20 p-3">
-              <StreakBadge
-                currentStreak={streak.currentStreak}
-                longestStreak={streak.longestStreak}
-                streakShieldAvailable={isStreakShieldAvailable()}
-                onUseShield={useStreakShield}
-                showShield
-              />
+              <div className="flex items-center justify-between gap-3">
+                <StreakBadge
+                  currentStreak={streak.currentStreak}
+                  longestStreak={streak.longestStreak}
+                  streakShieldAvailable={isStreakShieldAvailable()}
+                  onUseShield={useStreakShield}
+                  showShield
+                />
+                {streakShieldStatus.canUse && streakShieldStatus.mode === 'restore_48h' && (
+                  <div className="relative">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "pointer-events-none absolute -inset-0.5 rounded-full",
+                        isHoldingMysteryRestore ? "opacity-100" : "opacity-0"
+                      )}
+                      style={{
+                        background: `conic-gradient(from 270deg, rgba(56, 189, 248, 0.95) ${mysteryRestoreProgress * 360}deg, rgba(148, 163, 184, 0.2) 0deg)`,
+                        WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0)',
+                        mask: 'radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0)',
+                        transition: 'opacity 120ms ease',
+                      }}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onPointerDown={startMysteryRestoreHold}
+                      onPointerUp={clearMysteryRestoreHold}
+                      onPointerLeave={clearMysteryRestoreHold}
+                      onPointerCancel={clearMysteryRestoreHold}
+                      aria-label="Special streak action"
+                      className={cn(
+                        "h-7 w-7 rounded-full text-muted-foreground/30 hover:text-muted-foreground/70",
+                        isHoldingMysteryRestore && "text-muted-foreground/80"
+                      )}
+                    >
+                      <Asterisk className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </DialogContent>

@@ -8,6 +8,7 @@ import { AdminNotifications } from '@/components/admin/AdminNotifications';
 import { AdminModeration } from '@/components/admin/AdminModeration';
 import { AdminContent } from '@/components/admin/AdminContent';
 import { AdminChallengeTemplates } from '@/components/admin/AdminChallengeTemplates';
+import { AdminMobileInstallEvents } from '@/components/admin/AdminMobileInstallEvents';
 import { Shield, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -43,9 +44,10 @@ export default function AdminPage() {
 
       <div className="max-w-7xl mx-auto px-4 py-6">
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 md:grid-cols-7 max-w-4xl">
+          <TabsList className="grid w-full grid-cols-4 md:grid-cols-8 max-w-5xl">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="installs">Installs</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="notifications">Push</TabsTrigger>
             <TabsTrigger value="moderation">Moderation</TabsTrigger>
@@ -58,6 +60,9 @@ export default function AdminPage() {
           </TabsContent>
           <TabsContent value="analytics">
             <AdminAnalytics />
+          </TabsContent>
+          <TabsContent value="installs">
+            <AdminMobileInstallEvents />
           </TabsContent>
           <TabsContent value="users">
             <AdminUsers />
