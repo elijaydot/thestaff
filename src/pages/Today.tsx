@@ -41,7 +41,7 @@ export default function TodayPage() {
   const isQuickAdd = searchParams.get('quick') === 'true';
   const { addEntry, getTodayEntries, streak, entries, settings } = useGratitude();
   const { user, signOut } = useAuth();
-  const { checkAndUnlockAchievements, isStreakShieldAvailable, useStreakShield, getStreakShieldStatus } = useAchievements();
+  const { checkAndUnlockAchievements, isStreakShieldAvailable, activateStreakShield, getStreakShieldStatus } = useAchievements();
   const { customCategories } = useCustomCategories();
   const { toast } = useToast();
   const { impact, notification: hapticNotification } = useNativeHaptics();
@@ -159,7 +159,7 @@ export default function TodayPage() {
     }, 16);
     mysteryRestoreHoldRef.current = window.setTimeout(() => {
       void impact('medium');
-      void useStreakShield();
+      void activateStreakShield();
       if (mysteryRestoreIntervalRef.current !== null) {
         window.clearInterval(mysteryRestoreIntervalRef.current);
         mysteryRestoreIntervalRef.current = null;
@@ -168,7 +168,7 @@ export default function TodayPage() {
       setMysteryRestoreProgress(0);
       mysteryRestoreHoldRef.current = null;
     }, 1000);
-  }, [clearMysteryRestoreHold, impact, useStreakShield]);
+  }, [clearMysteryRestoreHold, impact, activateStreakShield]);
 
   useEffect(() => {
     return () => {
@@ -702,7 +702,7 @@ export default function TodayPage() {
                   currentStreak={streak.currentStreak}
                   longestStreak={streak.longestStreak}
                   streakShieldAvailable={isStreakShieldAvailable()}
-                  onUseShield={useStreakShield}
+                  onUseShield={activateStreakShield}
                   showShield
                 />
                 {streakShieldStatus.canUse && streakShieldStatus.mode === 'restore_48h' && (

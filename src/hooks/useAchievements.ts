@@ -217,7 +217,6 @@ interface UseAchievementsReturn {
   checkAndUnlockAchievements: (entries: GratitudeEntry[], streak: number) => Promise<AchievementId[]>;
   getAchievementProgress: (achievementId: AchievementId, entries: GratitudeEntry[], streak: number) => number;
   activateStreakShield: () => Promise<boolean>;
-  useStreakShield: () => Promise<boolean>;
   isStreakShieldAvailable: () => boolean;
   getStreakShieldStatus: () => {
     canUse: boolean;
@@ -541,7 +540,6 @@ export function useAchievements(): UseAchievementsReturn {
     return true;
   }, [getStreakShieldStatus, toast, user?.id]);
 
-  const useStreakShield = activateStreakShield;
 
   // Calculate total points (each achievement has different point values based on tier)
   const getTotalPoints = useCallback((): number => {
@@ -582,7 +580,6 @@ export function useAchievements(): UseAchievementsReturn {
     checkAndUnlockAchievements,
     getAchievementProgress,
     activateStreakShield,
-    useStreakShield,
     isStreakShieldAvailable,
     getStreakShieldStatus,
     getTotalPoints,
