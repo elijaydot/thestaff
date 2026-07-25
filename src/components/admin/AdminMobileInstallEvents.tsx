@@ -357,7 +357,7 @@ export function AdminMobileInstallEvents() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-3">
-            <CardTitle className="text-lg flex items-center gap-2">
+            <CardTitle className="text-lg flex items-center gap-2 whitespace-nowrap shrink-0">
               <Smartphone className="w-5 h-5 text-accent" />
               Mobilitics (Last {rangeDays} Days)
             </CardTitle>
