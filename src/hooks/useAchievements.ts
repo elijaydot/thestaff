@@ -489,37 +489,6 @@ export function useAchievements(): UseAchievementsReturn {
     return newlyUnlocked;
   }, [achievements, getAchievementProgress, saveAchievements, toast]);
 
-  // Use streak shield
-  const activateStreakShield = useCallback(async (): Promise<boolean> => {
-    const status = getStreakShieldStatus();
-    if (!status.canUse || !status.protectedDate) {
-      toast({
-        title: 'Streak Shield unavailable',
-        description: status.reason || 'Shield cannot be used right now.',
-        variant: 'destructive',
-      });
-      return false;
-    }
-    
-    const usage: StreakShieldUsageRecord = {
-      usedAt: new Date().toISOString(),
-      protectedDate: status.protectedDate,
-    };
-
-    setStreakShieldUsage(usage);
-    setStoredStreakShieldUsage(usage, user?.id || null);
-    
-    toast({
-      title: status.mode === 'restore_48h' ? '🧩 Streak Restored' : '🛡️ Streak Shield Activated',
-      description:
-        status.mode === 'restore_48h'
-          ? 'Your missed day has been restored inside the 48-hour grace window.'
-          : 'Your streak has been protected for today.',
-    });
-    
-    return true;
-  }, [getStreakShieldStatus, toast, user?.id]);
-
   // Check if streak shield is available
   const isStreakShieldAvailable = useCallback((): boolean => {
     if (!streakShieldUsage?.usedAt) return true;
@@ -540,6 +509,37 @@ export function useAchievements(): UseAchievementsReturn {
       }),
     [entries, isStreakShieldAvailable, streak.lastEntryDate]
   );
+
+  // Use streak shield
+  const activateStreakShield = useCallback(async (): Promise<boolean> => {
+    const status = getStreakShieldStatus();
+    if (!status.canUse || !status.protectedDate) {
+      toast({
+        title: 'Streak Shield unavailable',
+        description: status.reason || 'Shield cannot be used right now.',
+        variant: 'destructive',
+      });
+      return false;
+    }
+
+    const usage: StreakShieldUsageRecord = {
+      usedAt: new Date().toISOString(),
+      protectedDate: status.protectedDate,
+    };
+
+    setStreakShieldUsage(usage);
+    setStoredStreakShieldUsage(usage, user?.id || null);
+
+    toast({
+      title: status.mode === 'restore_48h' ? '🧩 Streak Restored' : '🛡️ Streak Shield Activated',
+      description:
+        status.mode === 'restore_48h'
+          ? 'Your missed day has been restored inside the 48-hour grace window.'
+          : 'Your streak has been protected for today.',
+    });
+
+    return true;
+  }, [getStreakShieldStatus, toast, user?.id]);
 
   const useStreakShield = activateStreakShield;
 
