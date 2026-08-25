@@ -738,7 +738,7 @@ function MarketingPage() {
 
       <footer className="border-t border-white/10 py-6">
         <div className="container flex flex-col justify-between gap-4 text-sm text-foreground/70 md:flex-row">
-          <p>© {new Date().getFullYear()} The Staff Journal. Made for grateful hearts.</p>
+          <p>© {new Date().getFullYear()} All rights reserved. LIDEON Technologies for grateful hearts.</p>
           <div className="flex gap-4">
             <a href={PLAY_STORE_URL} target="_blank" rel="noreferrer">
               Google Play
