@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 
 export interface BlogPost {
   id: string;
@@ -77,7 +78,7 @@ export function useBlogPosts() {
     setError(null);
 
     const { data, error: queryError } = await supabase
-      .from('blog_posts' as never)
+      .from('blog_posts')
       .select('id, slug, title, excerpt, content, cover_image_url, status, published_at, created_at, updated_at')
       .eq('status', 'published')
       .order('published_at', { ascending: false, nullsFirst: false });
@@ -117,7 +118,7 @@ export function useBlogPostBySlug(slug: string | undefined) {
       setError(null);
 
       const { data, error: queryError } = await supabase
-        .from('blog_posts' as never)
+        .from('blog_posts')
         .select('id, slug, title, excerpt, content, cover_image_url, status, published_at, created_at, updated_at')
         .eq('slug', slug)
         .eq('status', 'published')
@@ -165,7 +166,7 @@ export function useAdminBlogPosts() {
     setError(null);
 
     const { data, error: queryError } = await supabase
-      .from('blog_posts' as never)
+      .from('blog_posts')
       .select('id, slug, title, excerpt, content, cover_image_url, status, published_at, created_at, updated_at')
       .order('updated_at', { ascending: false });
 
@@ -198,7 +199,7 @@ export function useAdminBlogPosts() {
       updated_by: user?.id ?? null,
     };
 
-    const { error: createError } = await supabase.from('blog_posts' as never).insert(payload);
+    const { error: createError } = await supabase.from('blog_posts').insert(payload);
     if (createError) throw createError;
     await load();
   }, [assertAdmin, load, user?.id]);
@@ -206,7 +207,7 @@ export function useAdminBlogPosts() {
   const updatePost = useCallback(async (id: string, updates: Partial<Pick<BlogPost, 'title' | 'slug' | 'excerpt' | 'content'>>) => {
     assertAdmin();
 
-    const payload: Record<string, unknown> = {
+    const payload: TablesUpdate<'blog_posts'> = {
       updated_by: user?.id ?? null,
     };
 
@@ -215,7 +216,7 @@ export function useAdminBlogPosts() {
     if (updates.excerpt !== undefined) payload.excerpt = updates.excerpt;
     if (updates.content !== undefined) payload.content = updates.content;
 
-    const { error: updateError } = await supabase.from('blog_posts' as never).update(payload).eq('id', id);
+    const { error: updateError } = await supabase.from('blog_posts').update(payload).eq('id', id);
     if (updateError) throw updateError;
     await load();
   }, [assertAdmin, load, user?.id]);
@@ -223,7 +224,7 @@ export function useAdminBlogPosts() {
   const setStatus = useCallback(async (id: string, status: BlogPost['status']) => {
     assertAdmin();
 
-    const payload: Record<string, unknown> = {
+    const payload: TablesUpdate<'blog_posts'> = {
       status,
       updated_by: user?.id ?? null,
     };
@@ -232,7 +233,7 @@ export function useAdminBlogPosts() {
       payload.published_at = new Date().toISOString();
     }
 
-    const { error: updateError } = await supabase.from('blog_posts' as never).update(payload).eq('id', id);
+    const { error: updateError } = await supabase.from('blog_posts').update(payload).eq('id', id);
     if (updateError) throw updateError;
     await load();
   }, [assertAdmin, load, user?.id]);

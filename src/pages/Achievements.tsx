@@ -42,7 +42,7 @@ export default function AchievementsPage() {
   const { 
     achievements, 
     getAchievementProgress, 
-    useStreakShield, 
+    activateStreakShield, 
     isStreakShieldAvailable,
     getTotalPoints,
     getLevel 
@@ -170,7 +170,7 @@ export default function AchievementsPage() {
                 currentStreak={streak.currentStreak}
                 longestStreak={streak.longestStreak}
                 streakShieldAvailable={isStreakShieldAvailable()}
-                onUseShield={useStreakShield}
+                onUseShield={activateStreakShield}
                 showShield
                 size="lg"
               />

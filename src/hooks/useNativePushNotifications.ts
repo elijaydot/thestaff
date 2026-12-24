@@ -280,9 +280,10 @@ function buildReminderPlan(time: string, preferences: ReminderPreferences): Plan
   const cappedDailyCandidates: Array<{ category: ReminderCategory; offsetMinutes: number }> = [
     { category: 'daily_entry', offsetMinutes: 0 },
     { category: 'verse_of_day', offsetMinutes: -30 },
-  ].filter((item) => categories[item.category]);
+  ] satisfies Array<{ category: ReminderCategory; offsetMinutes: number }>;
+  const enabledDailyCandidates = cappedDailyCandidates.filter((item) => categories[item.category]);
 
-  const selectedDaily = cappedDailyCandidates.slice(0, Math.max(1, preferences.dailyCap));
+  const selectedDaily = enabledDailyCandidates.slice(0, Math.max(1, preferences.dailyCap));
 
   // Streak reminders are explicitly user-controlled and should not disappear due to cap ordering.
   if (categories.streaks) {

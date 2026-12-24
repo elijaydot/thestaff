@@ -110,7 +110,7 @@ export function useChallengeTemplates() {
     setError(null);
 
     const { data, error: queryError } = await supabase
-      .from('challenge_templates' as never)
+      .from('challenge_templates')
       .select('id, slug, name, description, duration_days, icon, theme, status, is_active, created_at, updated_at, challenge_template_tasks(id, day_number, task_text)')
       .eq('status', 'published')
       .eq('is_active', true)
@@ -123,7 +123,7 @@ export function useChallengeTemplates() {
       return;
     }
 
-    setTemplates((data ?? []).filter(isTemplateRow).map(mapTemplate));
+    setTemplates((data ?? []).flatMap((row) => isTemplateRow(row) ? [mapTemplate(row)] : []));
     setLoading(false);
   }, []);
 
@@ -145,7 +145,7 @@ export function useAdminChallengeTemplates() {
     setError(null);
 
     const { data, error: queryError } = await supabase
-      .from('challenge_templates' as never)
+      .from('challenge_templates')
       .select('id, slug, name, description, duration_days, icon, theme, status, is_active, created_at, updated_at, challenge_template_tasks(id, day_number, task_text)')
       .order('updated_at', { ascending: false });
 
@@ -156,7 +156,7 @@ export function useAdminChallengeTemplates() {
       return;
     }
 
-    setTemplates((data ?? []).filter(isTemplateRow).map(mapTemplate));
+    setTemplates((data ?? []).flatMap((row) => isTemplateRow(row) ? [mapTemplate(row)] : []));
     setLoading(false);
   }, []);
 
@@ -175,7 +175,7 @@ export function useAdminChallengeTemplates() {
     const slug = toSlug(input.name);
 
     const { data: template, error: templateError } = await supabase
-      .from('challenge_templates' as never)
+      .from('challenge_templates')
       .insert({
         slug,
         name: input.name.trim(),
@@ -201,7 +201,7 @@ export function useAdminChallengeTemplates() {
         task_text: taskText,
       }));
 
-      const { error: tasksError } = await supabase.from('challenge_template_tasks' as never).insert(rows as unknown as never);
+      const { error: tasksError } = await supabase.from('challenge_template_tasks').insert(rows);
       if (tasksError) throw tasksError;
     }
 
@@ -222,7 +222,7 @@ export function useAdminChallengeTemplates() {
     const slug = toSlug(input.name);
 
     const { error: templateError } = await supabase
-      .from('challenge_templates' as never)
+      .from('challenge_templates')
       .update({
         slug,
         name: input.name.trim(),
@@ -237,7 +237,7 @@ export function useAdminChallengeTemplates() {
     if (templateError) throw templateError;
 
     const { error: deleteTasksError } = await supabase
-      .from('challenge_template_tasks' as never)
+      .from('challenge_template_tasks')
       .delete()
       .eq('template_id', id);
 
@@ -252,8 +252,8 @@ export function useAdminChallengeTemplates() {
       }));
 
       const { error: tasksError } = await supabase
-        .from('challenge_template_tasks' as never)
-        .insert(rows as unknown as never);
+        .from('challenge_template_tasks')
+        .insert(rows);
 
       if (tasksError) throw tasksError;
     }
@@ -263,7 +263,7 @@ export function useAdminChallengeTemplates() {
 
   const setTemplateStatus = useCallback(async (id: string, status: ChallengeTemplate['status']) => {
     const { error: updateError } = await supabase
-      .from('challenge_templates' as never)
+      .from('challenge_templates')
       .update({ status, updated_by: user?.id ?? null })
       .eq('id', id);
 
@@ -273,7 +273,7 @@ export function useAdminChallengeTemplates() {
 
   const setTemplateActive = useCallback(async (id: string, isActive: boolean) => {
     const { error: updateError } = await supabase
-      .from('challenge_templates' as never)
+      .from('challenge_templates')
       .update({ is_active: isActive, updated_by: user?.id ?? null })
       .eq('id', id);
 
@@ -293,7 +293,7 @@ export function useAdminChallengeTemplates() {
   const importFromStaticCatalog = useCallback(async () => {
     for (const challenge of GRATITUDE_CHALLENGES) {
       const { data: template, error: upsertError } = await supabase
-        .from('challenge_templates' as never)
+        .from('challenge_templates')
         .upsert({
           slug: toSlug(challenge.id),
           name: challenge.title,
@@ -305,14 +305,14 @@ export function useAdminChallengeTemplates() {
           is_active: true,
           created_by: user?.id ?? null,
           updated_by: user?.id ?? null,
-        } as unknown as never, { onConflict: 'slug' })
+        } , { onConflict: 'slug' })
         .select('id')
         .single();
 
       if (upsertError) throw upsertError;
 
       const { error: clearTasksError } = await supabase
-        .from('challenge_template_tasks' as never)
+        .from('challenge_template_tasks')
         .delete()
         .eq('template_id', template.id);
 
@@ -326,8 +326,8 @@ export function useAdminChallengeTemplates() {
 
       if (taskRows.length > 0) {
         const { error: insertTasksError } = await supabase
-          .from('challenge_template_tasks' as never)
-          .insert(taskRows as unknown as never);
+          .from('challenge_template_tasks')
+          .insert(taskRows);
 
         if (insertTasksError) throw insertTasksError;
       }

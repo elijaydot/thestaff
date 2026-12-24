@@ -190,7 +190,7 @@ export function buildGrooveRail(
   const normals: Point[] = [];
   const offsets: number[] = [];
 
-  let previousOffset = cfg.shaftOffset;
+  let previousOffset: number = cfg.shaftOffset;
 
   for (let i = 0; i < cfg.sampleCount; i += 1) {
     const t = i / Math.max(1, cfg.sampleCount - 1);
