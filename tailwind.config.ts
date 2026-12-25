@@ -53,6 +53,11 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        "staff-wood": "hsl(var(--staff-wood))",
+        "staff-wood-light": "hsl(var(--staff-wood-light))",
+        "staff-mark": "hsl(var(--staff-mark))",
+        parchment: "hsl(var(--parchment))",
+        "gold-glow": "hsl(var(--gold-glow))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

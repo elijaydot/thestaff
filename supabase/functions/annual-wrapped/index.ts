@@ -49,11 +49,11 @@ serve(async (req) => {
 
     const { year } = await req.json();
     const targetYear = year || new Date().getFullYear();
-    
+
     // Fetch user's entries for the year
     const startDate = `${targetYear}-01-01`;
     const endDate = `${targetYear}-12-31`;
-    
+
     const { data: entries, error: entriesError } = await supabase
       .from('gratitude_entries')
       .select('*')
@@ -78,7 +78,7 @@ serve(async (req) => {
 
     // Calculate statistics
     const totalEntries = entries.length;
-    
+
     // Category breakdown
     const categoryStats: Record<string, number> = {};
     entries.forEach(entry => {
@@ -98,17 +98,17 @@ serve(async (req) => {
       const month = new Date(entry.date).getMonth();
       monthlyStats[month] = (monthlyStats[month] || 0) + 1;
     });
-    
-    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
-                        'July', 'August', 'September', 'October', 'November', 'December'];
+
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'];
     const monthlyBreakdown = Object.entries(monthlyStats)
-      .map(([month, count]) => ({ 
-        month: parseInt(month), 
-        name: monthNames[parseInt(month)], 
-        count 
+      .map(([month, count]) => ({
+        month: parseInt(month),
+        name: monthNames[parseInt(month)],
+        count
       }))
       .sort((a, b) => a.month - b.month);
-    
+
     const bestMonth = monthlyBreakdown.reduce((max, m) => m.count > max.count ? m : max, monthlyBreakdown[0]);
 
     // Prayer stats
@@ -119,7 +119,7 @@ serve(async (req) => {
     let longestStreak = 0;
     let currentStreak = 0;
     let prevDate: Date | null = null;
-    
+
     const uniqueDates = [...new Set(entries.map(e => e.date))].sort();
     for (const dateStr of uniqueDates) {
       const date = new Date(dateStr);
@@ -140,7 +140,7 @@ serve(async (req) => {
 
     // Days with entries
     const daysWithEntries = uniqueDates.length;
-    const totalDaysInYear = targetYear === new Date().getFullYear() 
+    const totalDaysInYear = targetYear === new Date().getFullYear()
       ? Math.floor((Date.now() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24)) + 1
       : 365;
     const consistencyRate = Math.round((daysWithEntries / totalDaysInYear) * 100);
@@ -148,28 +148,28 @@ serve(async (req) => {
     // Word cloud data - top words
     const wordCounts: Record<string, number> = {};
     const stopWords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'is', 'was', 'are', 'were', 'been', 'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'shall', 'can', 'need', 'dare', 'ought', 'used', 'i', 'me', 'my', 'myself', 'we', 'our', 'ours', 'ourselves', 'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 'him', 'his', 'himself', 'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'they', 'them', 'their', 'theirs', 'themselves', 'what', 'which', 'who', 'whom', 'this', 'that', 'these', 'those', 'am', 'been', 'being', 'having', 'doing', 'so', 'than', 'too', 'very', 'just', 'also', 'now', 'today', 'thankful', 'grateful', 'thank', 'thanks', 'god', 'lord']);
-    
+
     entries.forEach(entry => {
       const words = (entry.content || '').toLowerCase()
         .replace(/[^\w\s]/g, '')
         .split(/\s+/)
         .filter((word: string) => word.length > 3 && !stopWords.has(word));
-      
+
       words.forEach((word: string) => {
         wordCounts[word] = (wordCounts[word] || 0) + 1;
       });
     });
-    
+
     const topWords = Object.entries(wordCounts)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 20)
       .map(([word, count]) => ({ word, count }));
 
     // Generate AI summary
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     let aiSummary = "";
-    
-    if (LOVABLE_API_KEY) {
+
+    if (GEMINI_API_KEY) {
       const sampleEntries = entries
         .filter((_, i) => i % Math.ceil(entries.length / 10) === 0)
         .slice(0, 10)
@@ -190,7 +190,7 @@ Be warm, celebratory, and include a relevant Scripture verse about faithfulness 
         const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            Authorization: `Bearer ${GEMINI_API_KEY}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -225,8 +225,8 @@ Be warm, celebratory, and include a relevant Scripture verse about faithfulness 
       prayers: {
         total: prayerRequests.length,
         answered: answeredPrayers.length,
-        answerRate: prayerRequests.length > 0 
-          ? Math.round((answeredPrayers.length / prayerRequests.length) * 100) 
+        answerRate: prayerRequests.length > 0
+          ? Math.round((answeredPrayers.length / prayerRequests.length) * 100)
           : 0
       },
       topWords,
@@ -237,8 +237,8 @@ Be warm, celebratory, and include a relevant Scripture verse about faithfulness 
 
   } catch (error) {
     console.error("Error in annual-wrapped function:", error);
-    return new Response(JSON.stringify({ 
-      error: error instanceof Error ? error.message : "An unexpected error occurred" 
+    return new Response(JSON.stringify({
+      error: error instanceof Error ? error.message : "An unexpected error occurred"
     }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

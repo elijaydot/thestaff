@@ -9,9 +9,17 @@ interface PhotoUploadProps {
   value?: string;
   onChange: (photo: string | undefined) => void;
   className?: string;
+  compact?: boolean;
+  hidePreview?: boolean;
 }
 
-export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
+export function PhotoUpload({
+  value,
+  onChange,
+  className,
+  compact = false,
+  hidePreview = false,
+}: PhotoUploadProps) {
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -104,7 +112,7 @@ export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
   };
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn(compact ? "inline-flex items-center" : "space-y-2", className)}>
       <input
         ref={inputRef}
         type="file"
@@ -113,18 +121,20 @@ export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
         className="hidden"
       />
 
-      {value ? (
+      {value && !hidePreview ? (
         <div className="relative inline-block">
           <img
             src={value}
             alt="Attached photo"
-            className="w-24 h-24 object-cover rounded-lg border border-border/30"
+            className="w-24 h-24 object-cover rounded-xl border border-border/60 shadow-sm"
           />
           <button
+            type="button"
             onClick={handleRemove}
-            className="absolute -top-2 -right-2 p-1 rounded-full bg-destructive text-destructive-foreground shadow-md hover:bg-destructive/90 transition-colors"
+            aria-label="Remove attached photo"
+            className="absolute -top-2 -right-2 h-7 w-7 flex items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md hover:bg-destructive/90 transition-colors"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : (
@@ -140,17 +150,29 @@ export function PhotoUpload({ value, onChange, className }: PhotoUploadProps) {
             }
           }}
           disabled={isLoading}
-          className="gap-2"
+          className={cn(
+            compact
+              ? cn(
+                  "min-h-[44px] rounded-full px-3.5 gap-1.5 text-xs font-semibold border transition-all",
+                  value
+                    ? "border-accent/45 bg-accent/12 text-foreground hover:bg-accent/20"
+                    : "border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                )
+              : "gap-2"
+          )}
         >
           {isLoading ? (
             <>
               <span className="animate-spin">⏳</span>
-              Processing...
+              {compact ? "..." : "Processing..."}
             </>
           ) : (
             <>
-              <Camera className="w-4 h-4" />
-              Add Photo
+              <Camera className={cn("w-4 h-4 shrink-0", compact && value && "text-accent")} />
+              <span>{compact ? "Photo" : "Add Photo"}</span>
+              {compact && value && (
+                <span className="h-2 w-2 rounded-full bg-accent shrink-0" aria-label="Photo attached" />
+              )}
             </>
           )}
         </Button>

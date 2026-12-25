@@ -30,10 +30,10 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
-    
+
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
+
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Invalid authentication token" }), {
         status: 401,
@@ -62,7 +62,7 @@ serve(async (req) => {
       const date = new Date(entry.created_at);
       const hour = date.getHours();
       const dayOfWeek = date.getDay();
-      
+
       hourCounts[hour] = (hourCounts[hour] || 0) + 1;
       const key = `${dayOfWeek}-${hour}`;
       dayHourCounts[key] = (dayHourCounts[key] || 0) + 1;
@@ -95,10 +95,10 @@ serve(async (req) => {
     });
 
     // Generate AI recommendation
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     let aiRecommendation = "";
-    
-    if (LOVABLE_API_KEY && entries && entries.length > 10) {
+
+    if (GEMINI_API_KEY && entries && entries.length > 10) {
       const prompt = `Based on this user's gratitude journaling patterns:
 - Most active hours: ${bestHours.map(h => `${h.label} (${h.count} entries)`).join(', ')}
 - Best day/time combinations: ${bestDayHours.slice(0, 3).map(d => `${d.label} (${d.count} entries)`).join(', ')}
@@ -110,7 +110,7 @@ Write a short, warm 2-sentence recommendation for the best time to journal. Be s
         const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            Authorization: `Bearer ${GEMINI_API_KEY}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -134,7 +134,7 @@ Write a short, warm 2-sentence recommendation for the best time to journal. Be s
     }
 
     // Calculate suggested reminder time
-    const suggestedTime = bestHours.length > 0 
+    const suggestedTime = bestHours.length > 0
       ? `${String(bestHours[0].hour).padStart(2, '0')}:00`
       : "09:00";
 
@@ -150,8 +150,8 @@ Write a short, warm 2-sentence recommendation for the best time to journal. Be s
 
   } catch (error) {
     console.error("Error in smart-reminders function:", error);
-    return new Response(JSON.stringify({ 
-      error: error instanceof Error ? error.message : "An unexpected error occurred" 
+    return new Response(JSON.stringify({
+      error: error instanceof Error ? error.message : "An unexpected error occurred"
     }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -326,10 +326,11 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
           size="icon"
           onClick={toggleListening}
           disabled={!isSupported}
-          title={!isSupported ? 'Voice dictation is not supported on this device/browser.' : undefined}
+          aria-label={isListening ? "Stop voice dictation" : "Dictate entry"}
+          title={!isSupported ? 'Voice dictation is not supported on this device/browser.' : 'Dictate entry'}
           className={cn(
-            "w-10 h-10 rounded-full transition-all duration-300",
-            isListening && "animate-pulse ring-4 ring-destructive/30"
+            "h-11 w-11 min-h-[44px] min-w-[44px] rounded-full border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground transition-all duration-300",
+            isListening && "animate-pulse ring-4 ring-destructive/30 border-destructive text-destructive-foreground bg-destructive hover:text-destructive-foreground"
           )}
         >
           {isListening ? (
@@ -345,6 +346,7 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
             variant="default"
             size="sm"
             onClick={handleDone}
+            className="min-h-[44px] rounded-full px-4"
           >
             Done
           </Button>

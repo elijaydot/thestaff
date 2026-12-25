@@ -24,39 +24,39 @@ interface InsightRequest {
 // Input validation and sanitization
 function validateAndSanitizeInput(data: InsightRequest): InsightRequest {
   const validTypes = ["weekly_summary", "pattern_analysis", "personalized_encouragement", "spiritual_reflection"];
-  
+
   if (!validTypes.includes(data.type)) {
     throw new Error("Invalid insight type");
   }
-  
+
   if (!Array.isArray(data.entries)) {
     throw new Error("Entries must be an array");
   }
-  
+
   if (data.entries.length > 100) {
     throw new Error("Too many entries provided (max 100)");
   }
-  
+
   // Sanitize each entry
   const sanitizedEntries = data.entries.map(entry => {
     if (!entry.content || typeof entry.content !== 'string') {
       throw new Error("Invalid entry content");
     }
-    
+
     return {
       content: entry.content
         .replace(/[<>]/g, '') // Remove potential injection chars
         .substring(0, 1000) // Enforce max length
         .trim(),
       date: typeof entry.date === 'string' ? entry.date.substring(0, 20) : '',
-      categories: Array.isArray(entry.categories) 
+      categories: Array.isArray(entry.categories)
         ? entry.categories.slice(0, 5).map(c => String(c).substring(0, 50))
         : [],
       isPrayerRequest: Boolean(entry.isPrayerRequest),
       isAnswered: Boolean(entry.isAnswered),
     };
   });
-  
+
   return {
     type: data.type,
     entries: sanitizedEntries,
@@ -75,7 +75,7 @@ serve(async (req) => {
     // Verify authentication
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ 
+      return new Response(JSON.stringify({
         error: "Authentication required",
         code: "UNAUTHORIZED"
       }), {
@@ -88,13 +88,13 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
-    
+
     const token = authHeader.replace('Bearer ', '');
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
+
     if (authError || !user) {
       console.error("Auth verification failed:", authError);
-      return new Response(JSON.stringify({ 
+      return new Response(JSON.stringify({
         error: "Invalid authentication token",
         code: "UNAUTHORIZED"
       }), {
@@ -108,17 +108,17 @@ serve(async (req) => {
     // Parse and validate input
     const rawData = await req.json();
     const { type, entries, streakDays, totalEntries } = validateAndSanitizeInput(rawData);
-    
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY is not configured");
+
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) {
+      console.error("GEMINI_API_KEY is not configured");
       throw new Error("AI service is not configured");
     }
 
     console.log(`Processing ${type} insight request with ${entries.length} entries for user ${user.id}`);
 
     // Build context from entries
-    const entrySummary = entries.slice(0, 50).map(e => 
+    const entrySummary = entries.slice(0, 50).map(e =>
       `[${e.date}] ${e.categories.join(", ")}: ${e.content.substring(0, 100)}${e.isPrayerRequest ? " (Prayer)" : ""}${e.isAnswered ? " ✓Answered" : ""}`
     ).join("\n");
 
@@ -201,7 +201,7 @@ Provide:
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        Authorization: `Bearer ${GEMINI_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -218,9 +218,9 @@ Provide:
     if (!response.ok) {
       const errorText = await response.text();
       console.error("AI Gateway error:", response.status, errorText);
-      
+
       if (response.status === 429) {
-        return new Response(JSON.stringify({ 
+        return new Response(JSON.stringify({
           error: "AI service is busy. Please try again in a moment.",
           code: "RATE_LIMITED"
         }), {
@@ -228,9 +228,9 @@ Provide:
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      
+
       if (response.status === 402) {
-        return new Response(JSON.stringify({ 
+        return new Response(JSON.stringify({
           error: "AI credits exhausted. Please try again later.",
           code: "CREDITS_EXHAUSTED"
         }), {
@@ -238,16 +238,16 @@ Provide:
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      
+
       throw new Error(`AI Gateway error: ${response.status}`);
     }
 
     const data = await response.json();
     const insight = data.choices?.[0]?.message?.content || "Unable to generate insight at this time.";
-    
+
     console.log(`Successfully generated ${type} insight for user ${user.id}`);
 
-    return new Response(JSON.stringify({ 
+    return new Response(JSON.stringify({
       insight,
       type,
       generatedAt: new Date().toISOString(),
@@ -257,7 +257,7 @@ Provide:
 
   } catch (error) {
     console.error("Error in ai-insights function:", error);
-    return new Response(JSON.stringify({ 
+    return new Response(JSON.stringify({
       error: error instanceof Error ? error.message : "An unexpected error occurred",
       code: "INTERNAL_ERROR"
     }), {

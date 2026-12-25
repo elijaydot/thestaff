@@ -110,7 +110,7 @@ supabase functions deploy ai-insights
 Each function requires:
 - `SUPABASE_URL`: Your Supabase project URL
 - `SUPABASE_SERVICE_ROLE_KEY`: Service role key (for DB queries)
-- `LOVABLE_API_KEY`: For AI-powered functions (ai-insights, annual-wrapped)
+- `GEMINI_API_KEY`: For AI-powered functions (ai-insights, annual-wrapped)
 - `ELEVENLABS_API_KEY`: For voice functions (elevenlabs-scribe-token)
 
 Set in `supabase/config.toml`:
