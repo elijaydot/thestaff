@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 interface VoiceRecorderProps {
   onTranscript: (text: string) => void;
   className?: string;
+  compact?: boolean;
 }
 
 // MediaRecorder polyfill types
@@ -192,7 +193,7 @@ export function VoiceRecorder({ onTranscript, className }: VoiceRecorderProps) {
 }
 
 // Live voice recorder using Web Speech API
-export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProps) {
+export function LiveVoiceRecorder({ onTranscript, className, compact = false }: VoiceRecorderProps) {
   const { toast } = useToast();
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -318,26 +319,29 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
   };
 
   return (
-    <div className={cn("flex flex-col items-center gap-2", className)}>
-      <div className="flex items-center gap-2">
+    <div className={cn(compact ? "inline-flex items-center gap-1.5" : "flex flex-col items-center gap-2", className)}>
+      <div className="flex items-center gap-1.5">
         <Button
           type="button"
           variant={isListening ? "destructive" : "outline"}
-          size="icon"
+          size={compact ? "sm" : "icon"}
           onClick={toggleListening}
           disabled={!isSupported}
           aria-label={isListening ? "Stop voice dictation" : "Dictate entry"}
           title={!isSupported ? 'Voice dictation is not supported on this device/browser.' : 'Dictate entry'}
           className={cn(
-            "h-11 w-11 min-h-[44px] min-w-[44px] rounded-full border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground transition-all duration-300",
+            compact
+              ? "min-h-[40px] h-10 rounded-full px-3 gap-1.5 text-xs font-medium border-border/60 bg-background/70 text-muted-foreground hover:border-brand-gold/40 hover:text-foreground transition-all duration-200"
+              : "h-11 w-11 min-h-[44px] min-w-[44px] rounded-full border-border/60 bg-background/65 text-muted-foreground hover:border-brand-gold/40 hover:text-foreground transition-all duration-300",
             isListening && "animate-pulse ring-4 ring-destructive/30 border-destructive text-destructive-foreground bg-destructive hover:text-destructive-foreground"
           )}
         >
           {isListening ? (
-            <MicOff className="w-4 h-4" />
+            <MicOff className="w-3.5 h-3.5 shrink-0" />
           ) : (
-            <Mic className="w-4 h-4" />
+            <Mic className="w-3.5 h-3.5 shrink-0" />
           )}
+          {compact && <span>{isListening ? "Listening" : "Dictate"}</span>}
         </Button>
         
         {isListening && transcript && (
@@ -346,14 +350,14 @@ export function LiveVoiceRecorder({ onTranscript, className }: VoiceRecorderProp
             variant="default"
             size="sm"
             onClick={handleDone}
-            className="min-h-[44px] rounded-full px-4"
+            className={cn("rounded-full px-3.5 text-xs", compact ? "min-h-[40px] h-10" : "min-h-[44px]")}
           >
             Done
           </Button>
         )}
       </div>
       
-      {isListening && (
+      {isListening && !compact && (
         <p className="text-xs text-muted-foreground text-center max-w-xs">
           {transcript || "Listening... speak your gratitude"}
         </p>

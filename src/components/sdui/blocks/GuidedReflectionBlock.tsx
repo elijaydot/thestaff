@@ -53,7 +53,7 @@ const CATEGORY_META: Record<
     getDefault: getDeepPrompt,
   },
   scripture: {
-    label: 'Scripture',
+    label: 'Verse',
     icon: Sparkles,
     pool: SCRIPTURE_PROMPTS,
     getDefault: getScripturePrompt,
@@ -74,10 +74,11 @@ export function GuidedReflectionBlockSkeleton() {
       <div className="flex items-center gap-2">
         <div className="h-3.5 w-32 rounded-full bg-muted/70 animate-pulse" />
       </div>
-      <div className="flex gap-2">
-        <div className="h-11 w-16 rounded-full bg-muted/70 animate-pulse" />
-        <div className="h-11 w-20 rounded-full bg-muted/60 animate-pulse" />
-        <div className="h-11 w-16 rounded-full bg-muted/50 animate-pulse" />
+      <div className="grid grid-cols-4 gap-1.5">
+        <div className="h-10 rounded-full bg-muted/70 animate-pulse" />
+        <div className="h-10 rounded-full bg-muted/60 animate-pulse" />
+        <div className="h-10 rounded-full bg-muted/50 animate-pulse" />
+        <div className="h-10 rounded-full bg-muted/50 animate-pulse" />
       </div>
       <div className="space-y-2">
         <div className="h-4 w-full rounded-md bg-muted/70 animate-pulse" />
@@ -163,7 +164,7 @@ export function GuidedReflectionBlock({
       {/* Eyebrow */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-accent/25 bg-accent/10 text-accent">
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-gold/30 bg-brand-gold/12 text-brand-gold">
             <Sparkles className="h-3.5 w-3.5" />
           </span>
           <span className="truncate text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -172,9 +173,15 @@ export function GuidedReflectionBlock({
         </div>
       </div>
 
-      {/* Category Pills (44px min height for comfortable mobile tapping) */}
+      {/* Equal 4-Column Category Grid (fits 360px–430px viewports with zero clipping) */}
       <div
-        className="flex gap-1.5 overflow-x-auto pb-0.5 -mx-1 px-1"
+        className={cn(
+          'grid gap-1.5',
+          categories.length === 1 && 'grid-cols-1',
+          categories.length === 2 && 'grid-cols-2',
+          categories.length === 3 && 'grid-cols-3',
+          categories.length >= 4 && 'grid-cols-4'
+        )}
         role="tablist"
         aria-label="Reflection prompt categories"
       >
@@ -191,14 +198,14 @@ export function GuidedReflectionBlock({
               aria-selected={isActive}
               onClick={() => handleCategoryChange(cat)}
               className={cn(
-                'inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap border transition-all duration-200',
+                'inline-flex min-h-[40px] w-full items-center justify-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap border transition-all duration-200',
                 isActive
-                  ? 'border-staff-wood/25 bg-primary text-primary-foreground shadow-sm'
-                  : 'border-border/60 bg-background/60 text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                  ? 'border-primary bg-primary text-primary-foreground shadow-sm font-semibold'
+                  : 'border-border/60 bg-background/65 text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
               )}
             >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              {meta.label}
+              <Icon className="h-3.5 w-3.5 shrink-0 hidden sm:inline-block" />
+              <span className="truncate">{meta.label}</span>
             </button>
           );
         })}
@@ -226,7 +233,7 @@ export function GuidedReflectionBlock({
           <Button
             type="button"
             onClick={handleUsePrompt}
-            className="w-full min-h-[44px] rounded-full gap-2 text-xs font-semibold tracking-wide bg-secondary text-secondary-foreground border border-border/60 hover:bg-accent hover:text-accent-foreground hover:border-accent/40 transition-colors"
+            className="w-full min-h-[44px] rounded-full gap-2 text-xs font-semibold tracking-wide bg-secondary text-secondary-foreground border border-border/60 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
             {props.ctaLabel}
@@ -240,7 +247,7 @@ export function GuidedReflectionBlock({
             size="icon"
             onClick={handleShuffle}
             aria-label="Shuffle reflection prompt"
-            className="h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full border-border/70 bg-background/70 hover:bg-background text-foreground/80 hover:text-accent"
+            className="h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 rounded-full border-border/70 bg-background/70 hover:bg-background text-foreground/80 hover:text-brand-gold"
           >
             <motion.span
               key={shuffleTick}

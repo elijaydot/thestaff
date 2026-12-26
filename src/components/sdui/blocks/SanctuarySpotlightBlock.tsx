@@ -27,9 +27,16 @@ const TONE_SURFACE_MAP = {
 
 const TONE_ICON_MAP = {
   parchment: 'border-staff-wood/20 bg-staff-wood/10 text-staff-wood',
-  gold: 'border-accent/35 bg-accent/15 text-accent',
-  sage: 'border-border/70 bg-background/75 text-staff-wood',
+  gold: 'border-brand-gold/35 bg-brand-gold/12 text-brand-gold',
+  sage: 'border-brand-sage/25 bg-brand-sage/12 text-brand-sage',
   wood: 'border-staff-wood/30 bg-staff-wood/15 text-staff-wood',
+} as const;
+
+const TONE_BADGE_MAP = {
+  parchment: 'border-brand-gold/30 bg-brand-gold/12 text-brand-gold',
+  gold: 'border-brand-gold/35 bg-brand-gold/15 text-brand-gold',
+  sage: 'border-brand-sage/30 bg-brand-sage/12 text-brand-sage',
+  wood: 'border-brand-gold/30 bg-brand-gold/12 text-brand-gold',
 } as const;
 
 const triggerLightHaptic = async () => {
@@ -68,6 +75,7 @@ export function SanctuarySpotlightBlock({
   const Icon = ICON_MAP[props.icon] || Sparkles;
   const surfaceClass = TONE_SURFACE_MAP[props.tone] || TONE_SURFACE_MAP.sage;
   const iconClass = TONE_ICON_MAP[props.tone] || TONE_ICON_MAP.sage;
+  const badgeClass = TONE_BADGE_MAP[props.tone] || TONE_BADGE_MAP.sage;
 
   const handlePress = async () => {
     await triggerLightHaptic();
@@ -86,7 +94,7 @@ export function SanctuarySpotlightBlock({
         onClick={handlePress}
         className={cn(
           'group w-full text-left overflow-hidden flex flex-col transition-all duration-300',
-          'hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+          'hover:border-brand-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           surfaceClass
         )}
       >
@@ -118,14 +126,19 @@ export function SanctuarySpotlightBlock({
             </div>
 
             {props.badgeLabel && (
-              <span className="shrink-0 rounded-full border border-accent/30 bg-accent/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-accent">
+              <span
+                className={cn(
+                  'shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em]',
+                  badgeClass
+                )}
+              >
                 {props.badgeLabel}
               </span>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <h3 className="font-display text-lg font-bold tracking-tight text-foreground group-hover:text-accent transition-colors">
+            <h3 className="font-display text-lg font-bold tracking-tight text-foreground group-hover:text-staff-wood dark:group-hover:text-brand-gold transition-colors">
               {props.title}
             </h3>
             <p className="text-sm leading-relaxed text-muted-foreground max-w-[65ch]">

@@ -106,7 +106,9 @@ export function DailyVerseHeroBlock({
       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
       className={cn(
         'relative overflow-hidden p-5 md:p-6 min-h-[228px] flex flex-col justify-between gap-5',
-        isGold ? 'surface-panel-gold' : 'surface-panel-parchment'
+        isGold
+          ? 'surface-panel-gold'
+          : 'surface-panel-parchment bg-gradient-to-br from-card via-card to-brand-gold/10'
       )}
     >
       {/* Subtle decorative left editorial bar */}
@@ -114,27 +116,27 @@ export function DailyVerseHeroBlock({
         aria-hidden="true"
         className={cn(
           'absolute left-0 top-5 bottom-5 w-1 rounded-r-full',
-          isGold ? 'bg-gold-glow' : 'bg-staff-wood/60'
+          isGold ? 'bg-brand-gold' : 'bg-staff-wood/65'
         )}
       />
 
-      {/* Ambient warm corner highlight */}
+      {/* Ambient warm parchment-to-gold corner wash */}
       <div
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full blur-3xl',
-          isGold ? 'bg-gold-glow/20' : 'bg-accent/12'
+          'pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full blur-3xl',
+          isGold ? 'bg-brand-gold-soft/22' : 'bg-brand-gold/12'
         )}
       />
 
-      {/* Eyebrow + Version pill */}
+      {/* Eyebrow + Warm Gold Version pill */}
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={cn(
               'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border',
               isGold
-                ? 'border-accent/35 bg-accent/15 text-accent'
+                ? 'border-brand-gold/35 bg-brand-gold/12 text-brand-gold'
                 : 'border-staff-wood/20 bg-staff-wood/10 text-staff-wood'
             )}
           >
@@ -145,34 +147,27 @@ export function DailyVerseHeroBlock({
           </span>
         </div>
 
-        <span
-          className={cn(
-            'shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em]',
-            isGold
-              ? 'border-accent/35 bg-accent/15 text-accent'
-              : 'border-border/70 bg-background/70 text-foreground/80'
-          )}
-        >
+        <span className="shrink-0 rounded-full border border-brand-gold/35 bg-brand-gold/12 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-brand-gold">
           {displayVersion}
         </span>
       </div>
 
       {/* Scripture Quote */}
       <blockquote className="relative space-y-3 max-w-[65ch]">
-        <p className="font-display text-lg md:text-[1.22rem] font-medium leading-relaxed tracking-[-0.01em] text-foreground">
+        <p className="font-display text-lg sm:text-xl font-medium leading-relaxed tracking-[-0.01em] text-foreground">
           “{displayText || 'His steadfast love endures forever.'}”
         </p>
         {displayReference && (
           <footer className="flex items-center gap-2">
-            <span className="h-px w-6 bg-accent/50" aria-hidden="true" />
-            <cite className="not-italic text-sm font-semibold tracking-tight text-accent">
+            <span className="h-px w-6 bg-brand-gold/60" aria-hidden="true" />
+            <cite className="not-italic text-sm font-semibold tracking-tight text-brand-gold">
               {displayReference}
             </cite>
           </footer>
         )}
       </blockquote>
 
-      {/* Actions (min 44px touch targets) */}
+      {/* Balanced 44px Actions */}
       {(props.showReflectButton || props.showReadChapterButton) && (
         <div className="relative flex flex-col sm:flex-row gap-2.5 pt-1">
           {props.showReflectButton && (
@@ -181,10 +176,7 @@ export function DailyVerseHeroBlock({
                 type="button"
                 onClick={handleReflect}
                 disabled={!displayReference}
-                className={cn(
-                  'w-full min-h-[44px] rounded-full gap-2 text-xs font-semibold tracking-wide transition-all',
-                  'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm'
-                )}
+                className="w-full min-h-[44px] rounded-full gap-2 text-xs font-semibold tracking-wide bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm border-0"
               >
                 <Feather className="h-4 w-4 shrink-0" />
                 Reflect on Verse
@@ -198,9 +190,9 @@ export function DailyVerseHeroBlock({
                 type="button"
                 variant="outline"
                 onClick={handleReadChapter}
-                className="w-full min-h-[44px] rounded-full gap-2 text-xs font-semibold tracking-wide border-border/70 bg-background/70 hover:bg-background text-foreground"
+                className="w-full min-h-[44px] rounded-full gap-2 text-xs font-semibold tracking-wide border-border/70 bg-background/80 hover:bg-background text-foreground"
               >
-                <BookOpen className="h-4 w-4 shrink-0 text-accent" />
+                <BookOpen className="h-4 w-4 shrink-0 text-brand-gold" />
                 Read Chapter
               </Button>
             </motion.div>

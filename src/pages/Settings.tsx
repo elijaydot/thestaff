@@ -141,11 +141,9 @@ export default function SettingsPage() {
     import.meta.env.DEV || import.meta.env.VITE_ENABLE_NOTIFICATION_DEBUG === 'true';
 
   useEffect(() => {
-    const accentColor = settings.appearance.accentColor || '38 70% 50%';
+    const accentColor = settings.appearance.accentColor || '38 70% 42%';
     document.documentElement.style.setProperty('--accent', accentColor);
     document.documentElement.style.setProperty('--ring', accentColor);
-    document.documentElement.style.setProperty('--gold-glow', accentColor);
-    document.documentElement.style.setProperty('--staff-mark', accentColor);
   }, [settings.appearance.accentColor]);
 
   useEffect(() => {

@@ -153,10 +153,10 @@ export function PhotoUpload({
           className={cn(
             compact
               ? cn(
-                  "min-h-[44px] rounded-full px-3.5 gap-1.5 text-xs font-semibold border transition-all",
+                  "min-h-[40px] h-10 rounded-full px-3 gap-1.5 text-xs font-medium border transition-all",
                   value
-                    ? "border-accent/45 bg-accent/12 text-foreground hover:bg-accent/20"
-                    : "border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                    ? "border-brand-gold/45 bg-brand-gold/12 text-foreground hover:bg-brand-gold/20 font-semibold"
+                    : "border-border/60 bg-background/70 text-muted-foreground hover:border-brand-gold/40 hover:text-foreground"
                 )
               : "gap-2"
           )}
@@ -168,10 +168,10 @@ export function PhotoUpload({
             </>
           ) : (
             <>
-              <Camera className={cn("w-4 h-4 shrink-0", compact && value && "text-accent")} />
+              <Camera className={cn("w-3.5 h-3.5 shrink-0", compact && value && "text-brand-gold")} />
               <span>{compact ? "Photo" : "Add Photo"}</span>
               {compact && value && (
-                <span className="h-2 w-2 rounded-full bg-accent shrink-0" aria-label="Photo attached" />
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-gold shrink-0" aria-label="Photo attached" />
               )}
             </>
           )}

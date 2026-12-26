@@ -1,48 +1,108 @@
-import { ReactNode, useState, useEffect, useRef } from "react";
-import { useLocation, Link } from "react-router-dom";
-import { Home, BookOpen, Book, Heart, HandHeart, Users, Settings, MoreHorizontal, Trophy, Sparkles, Mail, Flame, X, Shield, Bell, Newspaper } from "lucide-react";
+import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, Link } from "react-router-dom";
+import {
+  Home,
+  BookOpen,
+  Book,
+  Heart,
+  HandHeart,
+  Users,
+  Settings,
+  Trophy,
+  Sparkles,
+  Mail,
+  Flame,
+  Shield,
+  Bell,
+  Newspaper,
+  Plus,
+} from "lucide-react";
+import { Capacitor } from "@capacitor/core";
+import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { cn } from "@/lib/utils";
 import { useGratitudeLetters } from "@/hooks/useGratitudeLetters";
-import { platform } from "@/lib/platform";
-import staffLogoImage from "@/assets/staff-logo.png";
+import { useGratitude } from "@/contexts/GratitudeContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
-import { GlobalNotificationBell } from "@/components/GlobalNotificationBell";
 import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ShepherdStaffIcon } from "@/components/icons/ShepherdStaffIcon";
+import { supabase } from "@/integrations/supabase/client";
+import staffLogoImage from "@/assets/staff-logo.png";
+
+type PillarKey = "daily" | "sanctuary" | "reflection" | "fellowship";
 
 interface NavItem {
   path: string;
   label: string;
+  shortLabel?: string;
   icon: React.ComponentType<{ className?: string }>;
+  matchPrefixes?: string[];
 }
 
-const PRIMARY_LEFT: NavItem[] = [
-  { path: "/staff", label: "Staff", icon: ShepherdStaffIcon },
-  { path: "/bible", label: "Bible", icon: Book },
+interface NavPillar {
+  key: PillarKey;
+  heading: string;
+  items: NavItem[];
+}
+
+const NAV_PILLARS: NavPillar[] = [
+  {
+    key: "daily",
+    heading: "DAILY",
+    items: [{ path: "/", label: "Today", icon: Home }],
+  },
+  {
+    key: "sanctuary",
+    heading: "SANCTUARY",
+    items: [
+      { path: "/bible", label: "Bible", icon: Book },
+      { path: "/staff", label: "The Staff", shortLabel: "Staff", icon: ShepherdStaffIcon },
+      { path: "/prayers", label: "Prayers", icon: HandHeart },
+    ],
+  },
+  {
+    key: "reflection",
+    heading: "REFLECTION",
+    items: [
+      { path: "/entries", label: "Entries", icon: BookOpen },
+      { path: "/reflect", label: "Reflect", icon: Heart },
+      { path: "/insights", label: "Insights", icon: Sparkles },
+      { path: "/achievements", label: "Achievements", shortLabel: "Badges", icon: Trophy },
+    ],
+  },
+  {
+    key: "fellowship",
+    heading: "FELLOWSHIP",
+    items: [
+      { path: "/family", label: "Family", icon: Users },
+      { path: "/challenges", label: "Challenges", icon: Flame, matchPrefixes: ["/challenges"] },
+      { path: "/letters", label: "Letters", icon: Mail },
+      { path: "/blog", label: "Blog", icon: Newspaper, matchPrefixes: ["/blog"] },
+    ],
+  },
 ];
 
-const PRIMARY_RIGHT: NavItem[] = [
-  { path: "/reflect", label: "Reflect", icon: Heart },
-];
+function isRouteActive(pathname: string, item: NavItem): boolean {
+  if (item.path === "/") return pathname === "/";
+  if (pathname === item.path) return true;
+  if (item.matchPrefixes?.some((prefix) => pathname.startsWith(`${prefix}/`))) return true;
+  return false;
+}
 
-const SECONDARY_NAV_ITEMS: NavItem[] = [
-  { path: "/blog", label: "Blog", icon: Newspaper },
-  { path: "/entries", label: "Entries", icon: BookOpen },
-  { path: "/insights", label: "Insights", icon: Sparkles },
-  { path: "/letters", label: "Letters", icon: Mail },
-  { path: "/challenges", label: "Challenges", icon: Flame },
-  { path: "/prayers", label: "Prayers", icon: HandHeart },
-  { path: "/family", label: "Family", icon: Users },
-  { path: "/achievements", label: "Achievements", icon: Trophy },
-  { path: "/settings", label: "Settings", icon: Settings },
-];
+function getActivePillar(pathname: string): PillarKey | null {
+  for (const pillar of NAV_PILLARS) {
+    if (pillar.items.some((item) => isRouteActive(pathname, item))) {
+      return pillar.key;
+    }
+  }
+  return null;
+}
 
-const ALL_NAV_ITEMS: NavItem[] = [
-  { path: "/", label: "Today", icon: Home },
-  ...PRIMARY_LEFT,
-  ...PRIMARY_RIGHT,
-  ...SECONDARY_NAV_ITEMS,
-];
+const triggerHaptic = async (style: ImpactStyle = ImpactStyle.Light) => {
+  if (!Capacitor.isNativePlatform()) return;
+  await Haptics.impact({ style }).catch(() => {});
+};
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -50,291 +110,484 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
-  const [moreOpen, setMoreOpen] = useState(false);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { streak } = useGratitude();
   const { unreadCount } = useGratitudeLetters();
   const { isAdmin } = useAdminAuth();
   const { unreadCount: notifUnreadCount } = useGlobalNotifications();
   const prevUnreadCount = useRef(unreadCount);
 
-  // Play a sound when new letters are received
+  const [profileDisplayName, setProfileDisplayName] = useState<string | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
+
+  // Play notification sound when new letters arrive
   useEffect(() => {
     if (unreadCount > prevUnreadCount.current) {
-      const audio = new Audio('/sounds/notification.mp3');
+      const audio = new Audio("/sounds/notification.mp3");
       audio.play().catch(() => {});
     }
     prevUnreadCount.current = unreadCount;
   }, [unreadCount]);
 
-  const isSecondaryActive = SECONDARY_NAV_ITEMS.some(item => item.path === location.pathname);
+  useEffect(() => {
+    let active = true;
+    const loadProfile = async () => {
+      if (!user?.id) {
+        if (active) {
+          setProfileDisplayName(null);
+          setProfileAvatarUrl(null);
+        }
+        return;
+      }
 
-  const renderNavItem = (item: NavItem) => {
-    const isActive = location.pathname === item.path;
-    const Icon = item.icon;
+      const { data } = await supabase
+        .from("profiles")
+        .select("display_name, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
 
-    return (
-      <li key={item.path} className="flex-1">
-        <Link
-          to={item.path}
-          className={cn(
-            "flex flex-col items-center justify-center gap-0.5 py-2 transition-colors",
-            isActive
-              ? "text-accent"
-              : "text-muted-foreground"
-          )}
-        >
-          <Icon className={cn("w-5 h-5 transition-transform", isActive && "scale-110")} />
-          <span className="text-[10px] font-medium">{item.label}</span>
-        </Link>
-      </li>
-    );
+      if (active) {
+        setProfileDisplayName(data?.display_name || null);
+        setProfileAvatarUrl(data?.avatar_url || null);
+      }
+    };
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  const profileName =
+    profileDisplayName ||
+    (user?.user_metadata?.display_name as string | undefined) ||
+    user?.email?.split("@")[0] ||
+    "Shepherd";
+
+  const profileAvatarIsImage =
+    !!profileAvatarUrl &&
+    (profileAvatarUrl.startsWith("http://") ||
+      profileAvatarUrl.startsWith("https://") ||
+      profileAvatarUrl.startsWith("data:image/"));
+
+  const profileInitials =
+    profileName
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase())
+      .join("") || "TS";
+
+  const profileAvatarFallback = profileAvatarIsImage
+    ? profileInitials
+    : profileAvatarUrl || profileInitials;
+
+  const activePillarKey = useMemo(() => getActivePillar(location.pathname), [location.pathname]);
+
+  const contextualPillar = useMemo(() => {
+    if (
+      activePillarKey === "sanctuary" ||
+      activePillarKey === "reflection" ||
+      activePillarKey === "fellowship"
+    ) {
+      return NAV_PILLARS.find((p) => p.key === activePillarKey) || null;
+    }
+    return null;
+  }, [activePillarKey]);
+
+  const currentStreak = streak?.currentStreak ?? 0;
+
+  const handleQuickCarve = async () => {
+    await triggerHaptic(ImpactStyle.Medium);
+    navigate("/?quickAdd=true");
   };
 
   return (
-    <div className="min-h-screen app-shell-bg flex flex-col md:flex-row safe-area-x">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-[17rem] border-r border-border/70 bg-sidebar/85 backdrop-blur-xl">
-        <div className="p-5 border-b border-border/70 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3">
+    <div className="min-h-screen app-shell-bg flex flex-col lg:flex-row safe-area-x">
+      {/* ══════════════════════════════════════════════════════════════════
+          DESKTOP SIDEBAR (lg: — 248px Editorial Rail)
+          ══════════════════════════════════════════════════════════════════ */}
+      <aside className="hidden lg:flex lg:flex-col w-[248px] shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-border/60 bg-parchment/92 dark:bg-card/92 backdrop-blur-xl">
+        {/* Brand Header */}
+        <div className="px-5 py-5 border-b border-border/60">
+          <Link to="/" className="flex items-center gap-3 group">
             <img
               src={staffLogoImage}
               alt="THE STAFF Logo"
-              className="h-12 object-contain"
+              className="h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
             />
-            <div>
-              <h1 className="font-display text-lg font-bold gold-text">THE STAFF</h1>
-              <p className="text-xs text-foreground/60">Gratitude Journal</p>
+            <div className="min-w-0">
+              <p className="font-display text-base font-bold tracking-tight gold-text leading-tight">
+                THE STAFF
+              </p>
+              <p className="text-[11px] text-muted-foreground tracking-wide">
+                Gratitude Journal
+              </p>
             </div>
           </Link>
-          <GlobalNotificationBell />
         </div>
 
-        <nav className="flex-1 p-4">
-          <ul className="space-y-1.5">
-            {ALL_NAV_ITEMS.map((item) => {
-              const isActive = location.pathname === item.path;
-              const Icon = item.icon;
-
-              return (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    className={cn(
-                        "flex items-center gap-3 px-4 py-3 rounded-xl border border-transparent transition-all duration-300",
-                        "hover:bg-accent/8 hover:border-border/60",
-                      isActive
-                          ? "bg-accent/14 border-accent/30 text-foreground font-medium shadow-[0_6px_18px_hsl(var(--foreground)/0.06)]"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="font-body text-sm">{item.label}</span>
-                    {item.label === "Letters" && unreadCount > 0 && (
-                      <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                        {unreadCount}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-            {isAdmin && (
-              <li>
-                <Link
-                  to="/admin"
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200",
-                    "hover:bg-accent/10",
-                    location.pathname === "/admin"
-                      ? "bg-accent/20 text-accent font-medium"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <Shield className="w-5 h-5" />
-                  <span className="font-body">Admin</span>
-                </Link>
-              </li>
-            )}
-          </ul>
+        {/* 4-Pillar Navigation Rail */}
+        <nav className="flex-1 overflow-y-auto px-3.5 py-4 space-y-5" aria-label="Primary navigation">
+          {NAV_PILLARS.map((pillar) => (
+            <section key={pillar.key} aria-label={pillar.heading}>
+              <h2 className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">
+                {pillar.heading}
+              </h2>
+              <ul className="space-y-0.5">
+                {pillar.items.map((item) => {
+                  const active = isRouteActive(location.pathname, item);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.path}>
+                      <Link
+                        to={item.path}
+                        className={cn(
+                          "flex items-center gap-3 px-3 min-h-[40px] rounded-xl border transition-all duration-200 text-sm",
+                          active
+                            ? "bg-primary/10 text-primary font-semibold border-primary/15 shadow-xs"
+                            : "border-transparent text-muted-foreground hover:text-foreground hover:bg-background/60"
+                        )}
+                      >
+                        <Icon
+                          className={cn(
+                            "w-[18px] h-[18px] shrink-0 transition-colors",
+                            active ? "text-primary" : "text-muted-foreground/80"
+                          )}
+                        />
+                        <span className="font-body truncate">{item.label}</span>
+                        {item.path === "/letters" && unreadCount > 0 && (
+                          <span className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-gold text-primary-foreground px-1.5 text-[10px] font-bold">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </nav>
 
-        <div className="p-4 border-t border-border">
-          <p className="text-xs text-foreground/60 text-center italic">
-            "Your rod and your staff, they comfort me."
-          </p>
+        {/* Pinned User Profile & System Footer */}
+        <div className="border-t border-border/60 bg-background/40 dark:bg-background/25 p-3 space-y-2">
+          <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl">
+            <Avatar className="h-9 w-9 shrink-0 border border-border/70">
+              {profileAvatarIsImage ? (
+                <AvatarImage src={profileAvatarUrl || undefined} alt={profileName} />
+              ) : null}
+              <AvatarFallback className="text-xs font-semibold bg-brand-gold/15 text-brand-gold">
+                {profileAvatarFallback}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground truncate leading-tight">
+                {profileName}
+              </p>
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                <Flame className="w-3 h-3 text-brand-gold shrink-0" />
+                <span>
+                  {currentStreak} day{currentStreak === 1 ? "" : "s"}
+                </span>
+              </p>
+            </div>
+            <Link
+              to="/notifications"
+              aria-label="Notifications"
+              title="Notifications"
+              className={cn(
+                "relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors",
+                location.pathname === "/notifications"
+                  ? "bg-primary/10 border-primary/15 text-primary"
+                  : "border-transparent text-muted-foreground hover:bg-background/80 hover:text-foreground"
+              )}
+            >
+              <Bell className="w-[18px] h-[18px]" />
+              {notifUnreadCount > 0 && (
+                <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive text-destructive-foreground px-1 text-[9px] font-bold">
+                  {notifUnreadCount > 99 ? "99+" : notifUnreadCount}
+                </span>
+              )}
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Link
+              to="/settings"
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition-colors",
+                location.pathname === "/settings"
+                  ? "bg-primary/10 border-primary/15 text-primary"
+                  : "border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:bg-background"
+              )}
+            >
+              <Settings className="w-3.5 h-3.5" />
+              Settings
+            </Link>
+
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className={cn(
+                  "flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition-colors",
+                  location.pathname === "/admin"
+                    ? "bg-primary/10 border-primary/15 text-primary"
+                    : "border-border/50 bg-background/60 text-muted-foreground hover:text-foreground hover:bg-background"
+                )}
+              >
+                <Shield className="w-3.5 h-3.5 text-brand-gold" />
+                Admin
+              </Link>
+            )}
+          </div>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className={cn("flex-1 pb-24 md:pb-0 overflow-y-auto", platform.isNative && "safe-area-top")}>
-        {children}
-      </main>
+      {/* ══════════════════════════════════════════════════════════════════
+          RIGHT PANE: Mobile Sticky Header + Contextual Sub-Nav + Main Content
+          ══════════════════════════════════════════════════════════════════ */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Mobile Top Header (<lg) */}
+        <header className="lg:hidden sticky top-0 z-40 bg-parchment/92 dark:bg-background/92 backdrop-blur-xl border-b border-border/60 pt-[env(safe-area-inset-top,0px)]">
+          <div className="flex items-center justify-between gap-2 h-14 px-3.5">
+            <Link
+              to="/"
+              onClick={() => void triggerHaptic(ImpactStyle.Light)}
+              className="flex items-center gap-2 min-w-0"
+            >
+              <img
+                src={staffLogoImage}
+                alt="THE STAFF"
+                className="h-8 w-auto object-contain shrink-0"
+              />
+              <span className="font-display text-sm font-bold tracking-tight gold-text truncate">
+                THE STAFF
+              </span>
+            </Link>
 
-      {/* Mobile Bottom Navigation — Glassmorphism + Centered FAB */}
-      <nav className="fixed bottom-0 left-0 right-0 md:hidden z-50 mobile-bottom-nav transition-all duration-300">
-        {/* Backdrop for More Menu */}
-        {moreOpen && (
-          <div 
-            className="fixed inset-0 bg-background/60 backdrop-blur-sm z-[-1]"
-            onClick={() => setMoreOpen(false)}
-          />
-        )}
-
-        {/* More Menu - Full-width Bottom Sheet */}
-        <div
-          className={cn(
-            "fixed left-2 right-2 bottom-[5.25rem] rounded-3xl border border-border/50 shadow-2xl overflow-hidden transition-all duration-300 origin-bottom z-20",
-            moreOpen 
-              ? "opacity-100 scale-100 translate-y-0" 
-              : "opacity-0 scale-95 translate-y-8 pointer-events-none"
-          )}
-          style={{
-            background: 'hsl(var(--background) / 0.95)',
-            backdropFilter: 'blur(18px) saturate(170%)',
-          }}
-        >
-          <div className="p-2.5 flex flex-col gap-1 max-h-[66vh] overflow-y-auto">
-            <div className="py-1.5 flex justify-center">
-              <div className="w-12 h-1 rounded-full bg-muted-foreground/25" />
-            </div>
-            <div className="px-4 py-2.5 text-center text-lg font-medium text-foreground border-b border-border/40 mb-1">
-              Explore More
-            </div>
-            {/* Reflect goes here on mobile */}
-            {[{ path: "/reflect", label: "Reflect", icon: Heart }, ...SECONDARY_NAV_ITEMS].map((item, index) => {
-              const isActive = location.pathname === item.path;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setMoreOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3.5 rounded-2xl transition-all duration-300",
-                    isActive
-                      ? "bg-accent/20 text-accent font-medium translate-x-1"
-                      : "text-foreground/80 hover:bg-accent/10 hover:text-foreground hover:translate-x-1",
-                    moreOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
-                  )}
-                  style={{
-                    transitionDelay: moreOpen ? `${index * 35 + 50}ms` : '0ms'
-                  }}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-body text-sm">{item.label}</span>
-                  {item.label === "Letters" && unreadCount > 0 && (
-                    <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
-                      {unreadCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Premium Bottom Bar */}
-        <div
-          className="mx-2 rounded-2xl border border-border/60 safe-area-bottom shadow-[0_-8px_20px_hsl(var(--foreground)/0.06)]"
-          style={{
-            background: 'hsl(var(--background) / 0.9)',
-            backdropFilter: 'blur(14px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(14px) saturate(160%)',
-            marginBottom: platform.isNative ? '0px' : '8px',
-          }}
-        >
-          <ul className="flex items-center h-[4.2rem] px-1.5">
-            {/* Today */}
-            <li className="flex-1">
-              <Link
-                to="/"
-                className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
-                  location.pathname === "/"
-                    ? "text-accent bg-accent/12"
-                    : "text-muted-foreground"
-                )}
-              >
-                <Home className={cn("w-5 h-5 transition-transform", location.pathname === "/" && "scale-110")} />
-                <span className="text-[11px] font-medium">Home</span>
-              </Link>
-            </li>
-
-            {/* Staff */}
-            <li className="flex-1">
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Live Streak Pill */}
               <Link
                 to="/staff"
-                className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
-                  location.pathname === "/staff"
-                    ? "text-accent bg-accent/12"
-                    : "text-muted-foreground"
-                )}
+                onClick={() => void triggerHaptic(ImpactStyle.Light)}
+                aria-label={`${currentStreak} day streak`}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-brand-gold/30 bg-brand-gold/10 px-2.5 text-xs font-bold text-brand-gold"
               >
-                <ShepherdStaffIcon className={cn("w-5 h-5 transition-transform", location.pathname === "/staff" && "scale-110")} />
-                <span className="text-[11px] font-medium">Staff</span>
+                <Flame className="w-3.5 h-3.5 shrink-0" />
+                <span>{currentStreak}</span>
               </Link>
-            </li>
 
-            {/* Bible */}
-            <li className="flex-1">
-              <Link
-                to="/bible"
-                className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
-                  location.pathname === "/bible"
-                    ? "text-accent bg-accent/12"
-                    : "text-muted-foreground"
-                )}
-              >
-                <Book className={cn("w-5 h-5 transition-transform", location.pathname === "/bible" && "scale-110")} />
-                <span className="text-[11px] font-medium">Bible</span>
-              </Link>
-            </li>
-
-            {/* Right side: Notifications */}
-            <li className="flex-1">
+              {/* Notifications Bell */}
               <Link
                 to="/notifications"
+                onClick={() => void triggerHaptic(ImpactStyle.Light)}
+                aria-label="Notifications"
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition-all",
+                  "relative inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors",
                   location.pathname === "/notifications"
-                    ? "text-accent bg-accent/12"
-                    : "text-muted-foreground"
+                    ? "border-primary/25 bg-primary/10 text-primary"
+                    : "border-transparent text-muted-foreground hover:bg-background/60 hover:text-foreground"
                 )}
               >
-                <div className="relative">
-                  <Bell className={cn("w-5 h-5 transition-transform", location.pathname === "/notifications" && "scale-110")} />
-                  {notifUnreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1.5 w-[14px] h-[14px] rounded-full bg-destructive text-destructive-foreground text-[8px] font-bold flex items-center justify-center">
-                      {notifUnreadCount > 9 ? '9+' : notifUnreadCount}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10px] font-medium">Alerts</span>
+                <Bell className="w-[18px] h-[18px]" />
+                {notifUnreadCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive text-destructive-foreground px-1 text-[9px] font-bold">
+                    {notifUnreadCount > 99 ? "99+" : notifUnreadCount}
+                  </span>
+                )}
               </Link>
-            </li>
 
-            {/* More Menu */}
-            <li className="flex-1">
-              <button
-                onClick={() => setMoreOpen(!moreOpen)}
-                className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl w-full transition-all",
-                  moreOpen || isSecondaryActive || location.pathname === "/reflect"
-                    ? "text-accent bg-accent/12"
-                    : "text-muted-foreground"
-                )}
+              {/* Profile Avatar -> /settings */}
+              <Link
+                to="/settings"
+                onClick={() => void triggerHaptic(ImpactStyle.Light)}
+                aria-label="Profile and settings"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full"
               >
-                {moreOpen ? (
-                   <X className="w-5 h-5 transition-transform scale-110" />
-                ) : (
-                   <MoreHorizontal className={cn("w-5 h-5 transition-transform", (isSecondaryActive || location.pathname === "/reflect") && "scale-110")} />
+                <Avatar className="h-8 w-8 border border-border/70">
+                  {profileAvatarIsImage ? (
+                    <AvatarImage src={profileAvatarUrl || undefined} alt={profileName} />
+                  ) : null}
+                  <AvatarFallback className="text-[11px] font-semibold bg-brand-gold/15 text-brand-gold">
+                    {profileAvatarFallback}
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
+            </div>
+          </div>
+
+          {/* Contextual Sub-Navigation Pill Bar (Sanctuary / Reflection / Fellowship) */}
+          {contextualPillar && (
+            <nav
+              aria-label={`${contextualPillar.heading} sections`}
+              className="border-t border-border/45 bg-background/55 dark:bg-card/55"
+            >
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none h-[44px] px-3">
+                {contextualPillar.items.map((item) => {
+                  const active = isRouteActive(location.pathname, item);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => void triggerHaptic(ImpactStyle.Light)}
+                      className={cn(
+                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap border transition-all duration-200",
+                        active
+                          ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                          : "bg-card/70 text-muted-foreground border-border/60 hover:text-foreground"
+                      )}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{item.shortLabel || item.label}</span>
+                      {item.path === "/letters" && unreadCount > 0 && (
+                        <span
+                          className={cn(
+                            "ml-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                            active
+                              ? "bg-brand-gold text-primary-foreground"
+                              : "bg-brand-gold/20 text-brand-gold"
+                          )}
+                        >
+                          {unreadCount > 99 ? "99+" : unreadCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+        </header>
+
+        {/* Main Scrollable Viewport */}
+        <main className="flex-1 min-w-0 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-0">
+          {children}
+        </main>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════════
+          MOBILE BOTTOM TAB BAR (<lg — 5 Fixed Slots + Center + Carve CTA)
+          ══════════════════════════════════════════════════════════════════ */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 left-0 right-0 lg:hidden z-50 mobile-bottom-nav border-t border-border/60 bg-parchment/94 dark:bg-card/94 backdrop-blur-xl pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-8px_28px_-14px_hsl(var(--staff-wood)/0.25)]"
+      >
+        <ul className="grid grid-cols-5 items-end h-[64px] px-1 max-w-lg mx-auto">
+          {/* Slot 1: Today */}
+          <li className="h-full flex items-center justify-center">
+            <Link
+              to="/"
+              onClick={() => void triggerHaptic(ImpactStyle.Light)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 w-full min-h-[48px] rounded-xl transition-colors",
+                activePillarKey === "daily"
+                  ? "text-primary font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Home
+                className={cn(
+                  "w-5 h-5 transition-transform",
+                  activePillarKey === "daily" && "scale-105"
                 )}
-                <span className="text-[10px] font-medium">{moreOpen ? "Close" : "More"}</span>
-              </button>
-            </li>
-          </ul>
-        </div>
+              />
+              <span className="text-[11px] leading-tight">Today</span>
+            </Link>
+          </li>
+
+          {/* Slot 2: Bible (Sanctuary Pillar) */}
+          <li className="h-full flex items-center justify-center">
+            <Link
+              to="/bible"
+              onClick={() => void triggerHaptic(ImpactStyle.Light)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 w-full min-h-[48px] rounded-xl transition-colors",
+                activePillarKey === "sanctuary"
+                  ? "text-primary font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Book
+                className={cn(
+                  "w-5 h-5 transition-transform",
+                  activePillarKey === "sanctuary" && "scale-105"
+                )}
+              />
+              <span className="text-[11px] leading-tight">Bible</span>
+            </Link>
+          </li>
+
+          {/* Slot 3: Center Elevated + Carve Quick-Capture Button */}
+          <li className="h-full flex flex-col items-center justify-end pb-1.5">
+            <button
+              type="button"
+              onClick={() => void handleQuickCarve()}
+              aria-label="Carve a remembrance"
+              className="group flex flex-col items-center gap-0.5 -mt-5 focus-visible:outline-none"
+            >
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground ring-2 ring-brand-gold/80 ring-offset-2 ring-offset-parchment dark:ring-offset-card shadow-[0_8px_22px_-6px_hsl(var(--staff-wood)/0.65)] transition-transform duration-150 group-active:scale-95">
+                <Plus className="w-6 h-6 stroke-[2.5]" />
+              </span>
+              <span className="text-[10px] font-semibold tracking-tight text-primary leading-tight">
+                Carve
+              </span>
+            </button>
+          </li>
+
+          {/* Slot 4: Journal (Reflection Pillar) */}
+          <li className="h-full flex items-center justify-center">
+            <Link
+              to="/entries"
+              onClick={() => void triggerHaptic(ImpactStyle.Light)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 w-full min-h-[48px] rounded-xl transition-colors",
+                activePillarKey === "reflection"
+                  ? "text-primary font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <BookOpen
+                className={cn(
+                  "w-5 h-5 transition-transform",
+                  activePillarKey === "reflection" && "scale-105"
+                )}
+              />
+              <span className="text-[11px] leading-tight">Journal</span>
+            </Link>
+          </li>
+
+          {/* Slot 5: Community (Fellowship Pillar) */}
+          <li className="h-full flex items-center justify-center">
+            <Link
+              to="/family"
+              onClick={() => void triggerHaptic(ImpactStyle.Light)}
+              className={cn(
+                "relative flex flex-col items-center justify-center gap-0.5 w-full min-h-[48px] rounded-xl transition-colors",
+                activePillarKey === "fellowship"
+                  ? "text-primary font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <div className="relative">
+                <Users
+                  className={cn(
+                    "w-5 h-5 transition-transform",
+                    activePillarKey === "fellowship" && "scale-105"
+                  )}
+                />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-2 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-gold text-primary-foreground px-1 text-[9px] font-bold">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] leading-tight">Community</span>
+            </Link>
+          </li>
+        </ul>
       </nav>
     </div>
   );

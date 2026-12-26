@@ -75,28 +75,28 @@ export function AudioMemoRecorder({
     return (
       <div
         className={cn(
-          "flex items-center gap-1.5 border border-accent/35 bg-accent/12",
-          compact ? "min-h-[44px] rounded-full px-2" : "px-3 py-2 rounded-lg"
+          "flex items-center gap-1 border border-brand-gold/40 bg-brand-gold/12",
+          compact ? "min-h-[40px] h-10 rounded-full pl-1.5 pr-1" : "px-3 py-2 rounded-lg"
         )}
       >
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className={cn(compact ? "h-9 w-9 rounded-full" : "h-8 w-8")}
+          className={cn(compact ? "h-8 w-8 rounded-full" : "h-8 w-8")}
           onClick={togglePlay}
           aria-label={isPlaying ? "Pause voice memo" : "Play voice memo"}
         >
-          {isPlaying ? <Pause className="w-4 h-4 text-accent" /> : <Play className="w-4 h-4 text-accent" />}
+          {isPlaying ? <Pause className="w-3.5 h-3.5 text-brand-gold" /> : <Play className="w-3.5 h-3.5 text-brand-gold" />}
         </Button>
-        <span className={cn("text-xs font-medium text-foreground/85", compact ? "pr-1" : "flex-1")}>
-          {compact ? "Memo" : "Voice memo attached"}
+        <span className={cn("text-xs font-medium text-foreground/85", compact ? "pr-0.5" : "flex-1")}>
+          {compact ? "Voice" : "Voice memo attached"}
         </span>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className={cn("text-destructive hover:text-destructive", compact ? "h-9 w-9 rounded-full" : "h-8 w-8")}
+          className={cn("text-destructive hover:text-destructive", compact ? "h-8 w-8 rounded-full" : "h-8 w-8")}
           onClick={handleRemove}
           aria-label="Remove voice memo"
         >
@@ -107,16 +107,16 @@ export function AudioMemoRecorder({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="inline-flex items-center gap-1.5">
       {isUploading ? (
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled
-          className={cn("gap-1.5", compact && "min-h-[44px] rounded-full px-3.5 text-xs font-semibold")}
+          className={cn("gap-1.5", compact && "min-h-[40px] h-10 rounded-full px-3 text-xs font-medium")}
         >
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
           Saving...
         </Button>
       ) : isRecording ? (
@@ -126,9 +126,9 @@ export function AudioMemoRecorder({
             variant="destructive"
             size="sm"
             onClick={handleStop}
-            className={cn("gap-1.5", compact && "min-h-[44px] rounded-full px-3.5 text-xs font-semibold")}
+            className={cn("gap-1.5", compact && "min-h-[40px] h-10 rounded-full px-3 text-xs font-medium")}
           >
-            <Square className="w-3.5 h-3.5" />
+            <Square className="w-3 h-3" />
             Stop
           </Button>
           <span className="text-xs font-mono text-destructive animate-pulse">
@@ -144,13 +144,13 @@ export function AudioMemoRecorder({
           disabled={!canRecord}
           className={cn(
             compact
-              ? "min-h-[44px] rounded-full px-3.5 gap-1.5 text-xs font-semibold border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground"
+              ? "min-h-[40px] h-10 rounded-full px-3 gap-1.5 text-xs font-medium border-border/60 bg-background/70 text-muted-foreground hover:border-brand-gold/40 hover:text-foreground"
               : "gap-2"
           )}
           title={!canRecord ? 'Voice memo recording is not supported on this device/browser.' : undefined}
         >
-          <Mic className="w-4 h-4 shrink-0" />
-          {compact ? "Voice Memo" : "Voice Memo"}
+          <Mic className="w-3.5 h-3.5 shrink-0" />
+          {compact ? "Voice" : "Voice Memo"}
         </Button>
       )}
     </div>

@@ -66,6 +66,12 @@ html {
     --parchment: 40 30% 94%;
     --gold-glow: 38 80% 60%;
 
+    /* Immutable editorial brand tokens (never overridden by user accent picker) */
+    --brand-gold: 38 70% 42%;
+    --brand-gold-soft: 38 78% 56%;
+    --brand-sage: 85 25% 38%;
+    --brand-sage-soft: 85 25% 88%;
+
     --sidebar-background: 36 33% 97%;
     --sidebar-foreground: 25 30% 15%;
     --sidebar-primary: 25 45% 25%;
@@ -114,6 +120,12 @@ html {
     --staff-mark: 38 80% 60%;
     --parchment: 25 20% 16%;
     --gold-glow: 38 85% 65%;
+
+    /* Immutable editorial brand tokens (Dark Mode parity) */
+    --brand-gold: 38 76% 56%;
+    --brand-gold-soft: 38 82% 66%;
+    --brand-sage: 85 26% 58%;
+    --brand-sage-soft: 85 18% 20%;
   }
 }
 
@@ -192,9 +204,9 @@ html {
   .gold-text {
     background: linear-gradient(
       135deg,
-      hsl(var(--accent)) 0%,
-      hsl(var(--gold-glow)) 50%,
-      hsl(var(--accent)) 100%
+      hsl(var(--brand-gold)) 0%,
+      hsl(var(--brand-gold-soft)) 55%,
+      hsl(var(--brand-gold)) 100%
     );
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -274,26 +286,28 @@ html {
   }
 
   .surface-panel-gold {
-    @apply rounded-2xl border border-accent/35 backdrop-blur-md;
-    background: linear-gradient(
-      145deg,
-      hsl(var(--gold-glow) / 0.16) 0%,
-      hsl(var(--parchment) / 0.96) 48%,
-      hsl(var(--card) / 0.94) 100%
-    );
+    @apply rounded-2xl border border-brand-gold/30 backdrop-blur-md;
+    background:
+      radial-gradient(circle at 92% 8%, hsl(var(--brand-gold) / 0.14), transparent 52%),
+      linear-gradient(
+        145deg,
+        hsl(var(--card)) 0%,
+        hsl(var(--parchment) / 0.96) 55%,
+        hsl(var(--brand-gold) / 0.1) 100%
+      );
     box-shadow:
-      0 1px 0 0 hsl(var(--gold-glow) / 0.25) inset,
-      0 16px 40px -22px hsl(var(--accent) / 0.28),
+      0 1px 0 0 hsl(var(--brand-gold-soft) / 0.22) inset,
+      0 16px 40px -24px hsl(var(--staff-wood) / 0.26),
       0 2px 12px -4px hsl(var(--staff-wood) / 0.08);
   }
 
   .surface-panel-sage {
-    @apply rounded-2xl border border-border/60 backdrop-blur-md;
+    @apply rounded-2xl border border-brand-sage/25 backdrop-blur-md;
     background: linear-gradient(
       145deg,
-      hsl(var(--secondary) / 0.72) 0%,
-      hsl(var(--parchment) / 0.92) 58%,
-      hsl(var(--card) / 0.95) 100%
+      hsl(var(--brand-sage-soft) / 0.65) 0%,
+      hsl(var(--parchment) / 0.94) 58%,
+      hsl(var(--card) / 0.96) 100%
     );
     box-shadow:
       0 1px 0 0 hsl(var(--background) / 0.6) inset,
@@ -316,36 +330,34 @@ html {
   }
 
   .cta-carve {
-    background: linear-gradient(
-      135deg,
-      hsl(var(--staff-wood)) 0%,
-      hsl(var(--primary)) 55%,
-      hsl(var(--accent)) 100%
-    );
-    color: hsl(var(--primary-foreground));
+    @apply bg-primary text-primary-foreground;
     box-shadow:
-      0 1px 0 0 hsl(var(--gold-glow) / 0.35) inset,
-      0 10px 26px -10px hsl(var(--staff-wood) / 0.55);
+      0 1px 0 0 hsl(var(--brand-gold-soft) / 0.28) inset,
+      0 8px 20px -10px hsl(var(--staff-wood) / 0.45);
   }
 
   .cta-carve:hover:not(:disabled) {
     filter: brightness(1.06);
     box-shadow:
-      0 1px 0 0 hsl(var(--gold-glow) / 0.45) inset,
-      0 14px 30px -10px hsl(var(--accent) / 0.55);
+      0 1px 0 0 hsl(var(--brand-gold-soft) / 0.38) inset,
+      0 12px 24px -10px hsl(var(--staff-wood) / 0.52);
   }
 
   .dark .cta-carve {
-    background: linear-gradient(
-      135deg,
-      hsl(var(--accent)) 0%,
-      hsl(var(--staff-mark)) 55%,
-      hsl(var(--gold-glow)) 100%
-    );
+    background-color: hsl(var(--brand-gold));
     color: hsl(var(--primary-foreground));
     box-shadow:
-      0 1px 0 0 hsl(var(--background) / 0.25) inset,
-      0 10px 28px -10px hsl(var(--gold-glow) / 0.45);
+      0 1px 0 0 hsl(var(--background) / 0.2) inset,
+      0 10px 24px -10px hsl(var(--brand-gold) / 0.42);
+  }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 
   .cta-carve-success {

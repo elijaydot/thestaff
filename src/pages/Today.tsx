@@ -189,7 +189,8 @@ function formatEntryTime(isoString?: string, timestamp?: number): string | null 
 
 export default function TodayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const isQuickAdd = searchParams.get("quick") === "true";
+  const isQuickAdd =
+    searchParams.get("quick") === "true" || searchParams.get("quickAdd") === "true";
   const { addEntry, getTodayEntries, streak, entries, settings } = useGratitude();
   const { user, signOut } = useAuth();
   const {
@@ -620,9 +621,9 @@ export default function TodayPage() {
     categories.length > 0 || Boolean(scripture.trim()) || Boolean(photo);
 
   return (
-    <div className="page-shell pb-[calc(6.75rem+env(safe-area-inset-bottom,0px))] md:pb-12">
+    <div className="page-shell pb-8 lg:pb-12">
       {/* Editorial Sanctuary Header */}
-      <header className="page-hero">
+      <header className="page-hero pt-5 pb-4 lg:pt-8 lg:pb-6">
         <div className="page-hero-inner max-w-7xl">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="text-center lg:text-left">
@@ -630,24 +631,26 @@ export default function TodayPage() {
                 {today}
               </p>
               <h1 className="page-title mt-1.5 text-staff-wood dark:text-foreground tracking-tight">
-                What are you <span className="gold-text">grateful</span> for?
+                What are you{" "}
+                <span className="italic font-semibold text-brand-gold">grateful</span> for?
               </h1>
               <p className="page-subtitle mt-2 max-w-[65ch] mx-auto lg:mx-0">
                 Capture one clear remembrance before the day closes.
               </p>
             </div>
 
-            <div className="flex items-center justify-center lg:justify-end gap-2.5">
+            {/* Desktop only — mobile displays Streak & Avatar in the sticky AppLayout header */}
+            <div className="hidden lg:flex items-center justify-end gap-2.5">
               <Button
                 variant="outline"
-                className="min-h-[44px] rounded-full px-4 gap-2 border-border/60 bg-card/80 backdrop-blur-sm hover:bg-card hover:border-accent/40 shadow-sm"
+                className="min-h-[44px] rounded-full px-4 gap-2 border-border/60 bg-card/80 backdrop-blur-sm hover:bg-card hover:border-brand-gold/40 shadow-sm"
                 onClick={() => {
                   void impact("light");
                   setShowStreakOverlay(true);
                 }}
                 aria-label="Open streak calendar overlay"
               >
-                <Flame className="w-4 h-4 text-accent" />
+                <Flame className="w-4 h-4 text-brand-gold" />
                 <span className="text-sm font-semibold">
                   {streak.currentStreak} day{streak.currentStreak === 1 ? "" : "s"}
                 </span>
@@ -655,7 +658,7 @@ export default function TodayPage() {
 
               <Button
                 variant="outline"
-                className="min-h-[44px] rounded-full pl-2 pr-3 gap-2 border-border/60 bg-card/80 backdrop-blur-sm hover:bg-card hover:border-accent/40 shadow-sm"
+                className="min-h-[44px] rounded-full pl-2 pr-3 gap-2 border-border/60 bg-card/80 backdrop-blur-sm hover:bg-card hover:border-brand-gold/40 shadow-sm"
                 onClick={() => {
                   void impact("light");
                   setShowProfileOverlay(true);
@@ -666,7 +669,7 @@ export default function TodayPage() {
                   {profileAvatarIsImage ? (
                     <AvatarImage src={profileAvatarUrl || undefined} alt={profileName} />
                   ) : null}
-                  <AvatarFallback className="text-[11px] bg-accent/12 text-accent font-semibold">
+                  <AvatarFallback className="text-[11px] bg-brand-gold/15 text-brand-gold font-semibold">
                     {profileAvatarFallback}
                   </AvatarFallback>
                 </Avatar>
@@ -703,10 +706,10 @@ export default function TodayPage() {
               {/* Soft warm parchment aura */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -inset-1 rounded-[1.4rem] bg-gradient-to-br from-gold-glow/15 via-accent/8 to-transparent blur-xl opacity-50 group-focus-within:opacity-85 transition-opacity duration-500"
+                className="pointer-events-none absolute -inset-1 rounded-[1.4rem] bg-gradient-to-br from-brand-gold/12 via-brand-gold-soft/6 to-transparent blur-xl opacity-50 group-focus-within:opacity-85 transition-opacity duration-500"
               />
 
-              <div className="relative surface-panel overflow-hidden transition-all duration-300 group-focus-within:border-accent/45">
+              <div className="relative surface-panel overflow-hidden transition-all duration-300 group-focus-within:border-brand-gold/45">
                 {/* Main Writing Canvas */}
                 <div className="p-5 md:p-6 pb-4 space-y-4">
                   <div className="flex items-center justify-between gap-2">
@@ -714,7 +717,7 @@ export default function TodayPage() {
                       Sacred Capture
                     </span>
                     {isPrayerRequest && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-gold-glow/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/35 bg-brand-gold/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
                         <HandHeart className="h-3 w-3" />
                         Prayer Request
                       </span>
@@ -739,8 +742,8 @@ export default function TodayPage() {
                         transition={{ duration: 0.2 }}
                         className="overflow-hidden"
                       >
-                        <div className="rounded-xl border border-accent/25 bg-accent/5 p-3">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-2">
+                        <div className="rounded-xl border border-brand-gold/25 bg-brand-gold/6 p-3">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-gold mb-2">
                             Scripture suggestions
                           </p>
                           <ScriptureSuggestionsList
@@ -770,7 +773,7 @@ export default function TodayPage() {
                             key={cat}
                             type="button"
                             onClick={() => handleCategoryToggle(cat)}
-                            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/20 transition-colors"
+                            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-brand-gold/30 bg-brand-gold/10 px-3 py-1 text-xs font-medium text-brand-gold hover:bg-brand-gold/20 transition-colors"
                           >
                             {cat}
                             <X className="w-3 h-3" />
@@ -856,7 +859,7 @@ export default function TodayPage() {
 
                 {/* Compact Action Dock Toolbar */}
                 <div className="border-t border-border/50 bg-parchment/60 dark:bg-muted/25 px-4 py-3.5 md:px-6 flex flex-col gap-3">
-                  {/* Action Pills (44x44px min touch targets) */}
+                  {/* Intentional, Uniform Action Pills (min-h-[40px] px-3 text-xs) */}
                   <div className="flex flex-wrap items-center gap-2">
                     {/* 1. + Category Popover (max 3) */}
                     <Popover>
@@ -865,20 +868,20 @@ export default function TodayPage() {
                           type="button"
                           variant="outline"
                           className={cn(
-                            "min-h-[44px] rounded-full px-3.5 gap-1.5 text-xs font-semibold border transition-all",
+                            "min-h-[40px] h-10 rounded-full px-3 gap-1.5 text-xs font-medium border transition-all",
                             categories.length > 0
-                              ? "border-accent/45 bg-accent/12 text-foreground hover:bg-accent/20"
-                              : "border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                              ? "border-brand-gold/45 bg-brand-gold/12 text-foreground hover:bg-brand-gold/20 font-semibold"
+                              : "border-border/60 bg-background/70 text-muted-foreground hover:border-brand-gold/40 hover:text-foreground"
                           )}
                         >
                           {categories.length > 0 ? (
-                            <Tags className="w-4 h-4 text-accent shrink-0" />
+                            <Tags className="w-3.5 h-3.5 text-brand-gold shrink-0" />
                           ) : (
-                            <Plus className="w-4 h-4 shrink-0" />
+                            <Plus className="w-3.5 h-3.5 shrink-0" />
                           )}
                           <span>Category</span>
                           {categories.length > 0 && (
-                            <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent text-accent-foreground px-1.5 text-[10px] font-bold">
+                            <span className="ml-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-gold text-primary-foreground px-1 text-[10px] font-bold">
                               {categories.length}
                             </span>
                           )}
@@ -899,7 +902,7 @@ export default function TodayPage() {
                                 className={cn(
                                   "w-full text-left px-3 min-h-[40px] text-sm rounded-xl flex items-center justify-between transition-colors",
                                   selected
-                                    ? "bg-accent/12 text-accent font-semibold"
+                                    ? "bg-brand-gold/12 text-brand-gold font-semibold"
                                     : "hover:bg-muted text-foreground/85"
                                 )}
                               >
@@ -912,7 +915,7 @@ export default function TodayPage() {
                       </PopoverContent>
                     </Popover>
 
-                    {/* 2. + Scripture Toggle */}
+                    {/* 2. Scripture Toggle */}
                     <Button
                       type="button"
                       variant="outline"
@@ -922,29 +925,31 @@ export default function TodayPage() {
                         setShowScriptureDrawer((open) => !open);
                       }}
                       className={cn(
-                        "min-h-[44px] rounded-full px-3.5 gap-1.5 text-xs font-semibold border transition-all",
+                        "min-h-[40px] h-10 rounded-full px-3 gap-1.5 text-xs font-medium border transition-all",
                         showScriptureDrawer || scripture.trim()
-                          ? "border-accent/45 bg-accent/12 text-foreground hover:bg-accent/20"
-                          : "border-border/60 bg-background/65 text-muted-foreground hover:border-accent/40 hover:text-foreground"
+                          ? "border-brand-gold/45 bg-brand-gold/12 text-foreground hover:bg-brand-gold/20 font-semibold"
+                          : "border-border/60 bg-background/70 text-muted-foreground hover:border-brand-gold/40 hover:text-foreground"
                       )}
                     >
                       <BookOpen
                         className={cn(
-                          "w-4 h-4 shrink-0",
-                          (showScriptureDrawer || scripture.trim()) && "text-accent"
+                          "w-3.5 h-3.5 shrink-0",
+                          (showScriptureDrawer || scripture.trim()) && "text-brand-gold"
                         )}
                       />
                       <span>Scripture</span>
                       {scripture.trim() && (
                         <span
-                          className="h-2 w-2 rounded-full bg-accent shrink-0"
+                          className="h-1.5 w-1.5 rounded-full bg-brand-gold shrink-0"
                           aria-label="Scripture attached"
                         />
                       )}
                     </Button>
 
-                    {/* 3. Photo & Voice Controls (preserving existing handlers) */}
+                    {/* 3. Photo */}
                     <PhotoUpload value={photo} onChange={setPhoto} compact hidePreview />
+
+                    {/* 4. Voice (Memo + Dictate, uniform pill styling) */}
                     <AudioMemoRecorder
                       onAudioSaved={(url) => setAudioUrl(url)}
                       existingUrl={audioUrl}
@@ -952,12 +957,13 @@ export default function TodayPage() {
                       compact
                     />
                     <LiveVoiceRecorder
+                      compact
                       onTranscript={(text) =>
                         setContent((prev) => (prev ? `${prev} ${text}` : text))
                       }
                     />
 
-                    {/* 4. Prayer Request Toggle Pill */}
+                    {/* 5. Prayer Request Toggle Pill */}
                     <PrayerToggle
                       checked={isPrayerRequest}
                       onChange={(checked) => {
@@ -968,7 +974,7 @@ export default function TodayPage() {
                     />
                   </div>
 
-                  {/* Primary CTA Row */}
+                  {/* Primary CTA Row — solid rich wood-brown */}
                   <div className="flex items-center justify-end pt-1">
                     <motion.div
                       whileTap={{ scale: 0.97 }}
@@ -980,9 +986,11 @@ export default function TodayPage() {
                         onClick={handleSubmit}
                         disabled={!content.trim() || isSubmitting}
                         className={cn(
-                          "w-full sm:w-auto min-h-[48px] px-7 rounded-full gap-2.5 text-sm font-semibold tracking-wide transition-all duration-300 border-0",
-                          showSuccess ? "cta-carve-success" : "cta-carve",
-                          "disabled:opacity-50 disabled:shadow-none"
+                          "w-full sm:w-auto min-h-[46px] px-7 rounded-full gap-2.5 text-sm font-semibold tracking-wide transition-all duration-200 border-0",
+                          showSuccess
+                            ? "cta-carve-success"
+                            : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+                          "disabled:opacity-55 disabled:shadow-none"
                         )}
                       >
                         {isSubmitting ? (
@@ -1012,7 +1020,7 @@ export default function TodayPage() {
                     <h2 className="font-display text-xl font-bold tracking-tight text-staff-wood dark:text-foreground">
                       Today's Blessings
                     </h2>
-                    <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full border border-accent/30 bg-accent/12 px-2 text-xs font-bold text-accent">
+                    <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full border border-brand-gold/30 bg-brand-gold/12 px-2 text-xs font-bold text-brand-gold">
                       {todayEntries.length}
                     </span>
                   </div>
@@ -1042,7 +1050,7 @@ export default function TodayPage() {
                             className={cn(
                               "absolute left-0 top-3.5 bottom-3.5 w-1 rounded-r-full transition-all duration-300",
                               entry.isPrayerRequest
-                                ? "bg-gold-glow shadow-[0_0_10px_hsl(var(--gold-glow)/0.55)]"
+                                ? "bg-brand-gold shadow-[0_0_10px_hsl(var(--brand-gold)/0.45)]"
                                 : "bg-staff-wood/70 group-hover:bg-staff-wood"
                             )}
                           />
@@ -1051,7 +1059,7 @@ export default function TodayPage() {
                           {(entry.isPrayerRequest || entryTime || entry.photo || entry.audioUrl) && (
                             <div className="flex flex-wrap items-center gap-2 mb-2.5">
                               {entry.isPrayerRequest && (
-                                <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-gold-glow/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-brand-gold/35 bg-brand-gold/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-gold">
                                   <HandHeart className="w-3 h-3" />
                                   Prayer Request
                                 </span>
@@ -1095,7 +1103,7 @@ export default function TodayPage() {
                               ))}
 
                               {entry.scripture?.reference && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-accent/30 bg-accent/10 text-accent">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-brand-gold/30 bg-brand-gold/10 text-brand-gold">
                                   <BookOpen className="w-3 h-3 shrink-0" />
                                   {entry.scripture.reference}
                                 </span>
@@ -1186,7 +1194,7 @@ export default function TodayPage() {
         <DialogContent className="sm:max-w-lg rounded-2xl border-border/60">
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
-              <CalendarDays className="w-5 h-5 text-accent" />
+              <CalendarDays className="w-5 h-5 text-brand-gold" />
               Streak Calendar
             </DialogTitle>
             <DialogDescription>
@@ -1198,7 +1206,7 @@ export default function TodayPage() {
             <div className="grid grid-cols-3 gap-3">
               <div className="rounded-xl border border-border/50 bg-parchment/70 dark:bg-muted/30 p-3 text-center">
                 <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Current</p>
-                <p className="text-xl font-bold text-accent">{streak.currentStreak}</p>
+                <p className="text-xl font-bold text-brand-gold">{streak.currentStreak}</p>
               </div>
               <div className="rounded-xl border border-border/50 bg-parchment/70 dark:bg-muted/30 p-3 text-center">
                 <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Longest</p>
@@ -1222,7 +1230,7 @@ export default function TodayPage() {
                   active: activeDates,
                 }}
                 modifiersClassNames={{
-                  active: "bg-accent/20 text-accent font-semibold",
+                  active: "bg-brand-gold/20 text-brand-gold font-semibold",
                 }}
               />
             </div>
@@ -1245,7 +1253,7 @@ export default function TodayPage() {
                         isHoldingMysteryRestore ? "opacity-100" : "opacity-0"
                       )}
                       style={{
-                        background: `conic-gradient(from 270deg, hsl(var(--accent)) ${mysteryRestoreProgress * 360}deg, hsl(var(--muted-foreground) / 0.2) 0deg)`,
+                        background: `conic-gradient(from 270deg, hsl(var(--brand-gold)) ${mysteryRestoreProgress * 360}deg, hsl(var(--muted-foreground) / 0.2) 0deg)`,
                         WebkitMask:
                           "radial-gradient(farthest-side, transparent calc(100% - 2px), hsl(var(--foreground)) 0)",
                         mask: "radial-gradient(farthest-side, transparent calc(100% - 2px), hsl(var(--foreground)) 0)",
@@ -1280,7 +1288,7 @@ export default function TodayPage() {
         <DialogContent className="sm:max-w-md rounded-2xl border-border/60">
           <DialogHeader>
             <DialogTitle className="font-display flex items-center gap-2">
-              <UserCircle2 className="w-5 h-5 text-accent" />
+              <UserCircle2 className="w-5 h-5 text-brand-gold" />
               Profile
             </DialogTitle>
             <DialogDescription>Manage your identity and account access.</DialogDescription>
@@ -1292,7 +1300,7 @@ export default function TodayPage() {
                 {profileAvatarIsImage ? (
                   <AvatarImage src={profileAvatarUrl || undefined} alt={profileName} />
                 ) : null}
-                <AvatarFallback className="bg-accent/12 text-accent font-semibold">
+                <AvatarFallback className="bg-brand-gold/15 text-brand-gold font-semibold">
                   {profileAvatarFallback}
                 </AvatarFallback>
               </Avatar>
@@ -1314,7 +1322,7 @@ export default function TodayPage() {
                   Best Streak
                 </p>
                 <p className="text-lg font-semibold flex items-center justify-center gap-1">
-                  <Trophy className="w-4 h-4 text-accent" />
+                  <Trophy className="w-4 h-4 text-brand-gold" />
                   {streak.longestStreak}
                 </p>
               </div>
@@ -1391,7 +1399,7 @@ export default function TodayPage() {
                 className="h-auto min-h-[56px] py-3.5 justify-start gap-4 rounded-xl border-border/60"
                 onClick={() => setWorshipType("prayer")}
               >
-                <div className="p-2.5 bg-accent/15 text-accent rounded-full">
+                <div className="p-2.5 bg-brand-gold/15 text-brand-gold rounded-full">
                   <HandHeart className="w-5 h-5" />
                 </div>
                 <div className="text-left">

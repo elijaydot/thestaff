@@ -58,6 +58,10 @@ export default {
         "staff-mark": "hsl(var(--staff-mark))",
         parchment: "hsl(var(--parchment))",
         "gold-glow": "hsl(var(--gold-glow))",
+        "brand-gold": "hsl(var(--brand-gold))",
+        "brand-gold-soft": "hsl(var(--brand-gold-soft))",
+        "brand-sage": "hsl(var(--brand-sage))",
+        "brand-sage-soft": "hsl(var(--brand-sage-soft))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
